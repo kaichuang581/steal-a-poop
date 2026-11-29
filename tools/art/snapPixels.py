@@ -14,7 +14,8 @@
 # pictures are made that way, so the bake manifest's model for them is that file's text.
 #
 # The link preview (public/og.png) was made this way on 2026-11-29, from a picture Brian made with ChatGPT:
-# 240 x 126 cells, scale 5, 48 colours, then by hand: the moon's stray teal and pale pixels taken out.
+# 240 x 126 cells, scale 5, 48 colours, then by hand: the moon's stray teal and pale pixels taken out. Later that day
+# its title was redrawn as Home's letter tiles and its colours moved onto the --hm-* ramps, on the same grid (CLAUDE.md).
 # Needs Pillow and numpy.
 import sys
 

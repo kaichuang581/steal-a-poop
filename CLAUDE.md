@@ -3091,20 +3091,25 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
   code-drawn 'og' scene and tools/renderOgArt.mjs are gone. Picture models draw pixels of several sizes and soft
   edges; never ship one without this pass.
 - Link previews cache the picture by its address (Discord kept showing the old farm screenshot after the new og.png was
-  live). index.html and public/about/index.html name it `og.png?v=3`; when og.png changes again, raise the number in
+  live). index.html and public/about/index.html name it `og.png?v=4`; when og.png changes again, raise the number in
   all four places and pin the fences again (`node tools/gate/fences.mjs --write`: index.html is fenced). Discord also
   keeps each pasted page link's whole preview for a while, so a link already posted shows the old picture even after
-  the number is raised; a new link (`fleeced.io/?v=3`) fetches it fresh.
+  the number is raised; a new link (`fleeced.io/?v=4`) fetches it fresh.
 - Then (same day): "fix the letters 'fleeced' and the color scheme on that preview, its pretty awful and all of the
-  colors clash with each other". Edited on og.png's own 240 x 126 grid, no new picture:
-  - The title is Home's: seven wool letter tiles (HomeTitle), bold 12 x 15 letters in --hm-night, ink edge, a
-    --hm-wool-lip lip, Home's lifts (its tilts don't survive as pixels), the last tile fleeced (corner cut in three
-    steps, three tufts drifting off). No corner numbers: at the size Discord shows it (about 400 px wide) they were
-    noise. The old cream-and-orange-drip lettering is gone.
-  - Every colour is on the --hm-* ramps: the foreground snow was the wool's peach cream (warm snow in front of cool
-    snow) and is now cool snow like the rest; one red (barn and scarf, --hm-barn); one warm light (barn glow, yellow
-    scarf, spark: the --hm-lantern ramp) in place of seven saturated oranges; pines a quieter night green; the ice bomb
-    keeps Brian's ice-icon blues. The far hills' top, one flat line across the picture, rolls.
+  colors clash with each other". All edits are on og.png's own 240 x 126 grid; the scene's drawing is unchanged.
+  - Home's wool letter tiles as the title (PR #87) got "you just made it infinitely worse ... keep the frosted letters
+    concept but shape the letters better so they look more curved instead of ... all on a flat line". Don't use tiles.
+  - The title now (Brian: "the text itself is great"): Nunito (public/fonts, the game's body font) at weight 900, cap
+    height 20 cells, each letter turned to follow an arch 7 cells high and snapped to the grid (8x supersampled,
+    thresholded); a snow cap on each top facing the sky (three cells deep, heaped one or two above, a few drips), a
+    cream face, an amber side two to three cells deep only under the letters' bottoms (in the E's gaps it read as
+    stripes), a one-cell ink outline round the whole word.
+  - The colours (Brian: "everything clashes ... should be a lot more coherent"; he chose "Moonlight" of three
+    palettes): every colour of the picture was given a role (sky, snow shade, wool, wood, barn red, lantern, pine, ice)
+    and the roles drawn from three connected ramps: indigo night to lavender snow (sky #161936, snow #E2E6F4), warm
+    wool to dark wood (#FBF1DC to #2C1E2A), barn red to lantern gold (#A8414A to #FCDA94). Pines are blue-teal
+    (#2A4C58), the ice bomb sits in the snow's blues, and the foreground snow (it was the wool's peach) is the same
+    snow as the rest. The far hills' top, one flat line across the picture, rolls.
 - The game's sheep has a cream face, tan ears and dark-brown legs (Brian's own sheep head), not a dark face.
 - The chooser's Casual picture is Brian's ChatGPT picture too (same day): `snapPixels.py <in> <out> 160 176 5 48
   --crop 88,0,1140,1254 --js casual` writes tools/art/pixels/casual.js (a palette and run-length rows), which

@@ -4,7 +4,7 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
-- The link preview's title is the game's own wool letter tiles, and its colours are the game's: cool snow throughout, one red, one warm lantern light.
+- The link preview's snow-capped title has rounder letters on an arch, and the picture's colours are one moonlit palette: an indigo night and lavender snow, warm only in the wool, the wood and the lantern light.
 - Settings has a Graphics section: Auto, Low, Medium or High. Auto lets the game choose as before; a chosen level stays on this device, so High keeps the full lighting and shadows.
 - No welcome form when you arrive: you go straight onto the farm as a guest. Your username, country and age are asked only when you make an account.
 - Counting Sheep's sign is a small wooden board hanging from its post's chains, built from the same blocks and lit like the rest of the farm, with the starting letters standing on it in cream; they turn gold when your word counts.

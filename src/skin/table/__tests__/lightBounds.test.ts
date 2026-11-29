@@ -105,14 +105,15 @@ describe('the hour grades', () => {
 
 // Plan file 02, changes 3 and 4.
 describe('the effects by tier', () => {
-  it('keeps today on High, a 2048 map and narrower bloom on Medium, 1024 once a shot and no bloom on Low', () => {
+  it('keeps today on High, a 2048 map and narrower bloom on Medium, 1024 on the clock and a small bloom on Low', () => {
     expect(sunPlan('high', false, false, 'home')).toEqual({ size: 4096, redraw: 'clock' });
     expect(sunPlan('high', true, false, 'home')).toEqual({ size: 2048, redraw: 'clock' });
     expect(sunPlan('medium', false, false, 'home')).toEqual({ size: 2048, redraw: 'clock' });
-    expect(sunPlan('low', false, false, 'home')).toEqual({ size: 1024, redraw: 'shot' });
+    // Every animal casts on every tier (2026-11-29), so Low's map is redrawn on the clock as well.
+    expect(sunPlan('low', false, false, 'home')).toEqual({ size: 1024, redraw: 'clock' });
     expect(effectsPlan('high', false)).toEqual({ bloomMaxW: 720, tiltShift: true });
     expect(effectsPlan('medium', false)).toEqual({ bloomMaxW: 480, tiltShift: true });
-    expect(effectsPlan('low', false)).toEqual({ bloomMaxW: 0, tiltShift: false });
+    expect(effectsPlan('low', false)).toEqual({ bloomMaxW: 320, tiltShift: false });
   });
 
   it('redraws the table every picture on every tier', () => {

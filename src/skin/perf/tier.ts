@@ -86,7 +86,8 @@ export function setTier(next: Tier): boolean {
   if (moved && moved !== dir) return false;
   moved = dir;
   current = next;
-  if (next === 'high' || next === 'low') {
+  // Medium is written too when it is climbed to, so a remembered Low is replaced and the next visit starts on Medium.
+  if (next === 'high' || next === 'low' || dir === 'up') {
     try {
       localStorage.setItem(GFX_KEY, `${next}@${Date.now()}`);
     } catch {
@@ -172,21 +173,22 @@ function due(r: Run, span: number): number[] | null {
 
 /**
  * The tier rules, pure: fed every picture a scene draws (the frames to leave out, doors shut, a dip, the build, are the
- * caller's to leave out). Returns the tier the frames earn, or null. Only Medium moves: High and Low are kept for the
- * session.
+ * caller's to leave out). Returns the tier the frames earn, or null. Medium earns High or falls to Low; Low earns
+ * Medium back by the same steady run that earns High (2026-11-29: a device that fell to Low once stayed there for a
+ * week and could never climb, so its animals stood on dark patches with no shadows). High is kept for the session.
  */
 export function createTierJudge() {
   const steady = run(), slow = run();
   return {
     frame(s: FrameSample, tier: Tier): Tier | null {
-      if (tier !== 'medium' || !(s.ms > 0) || !(s.targetMs > 0)) return null;
+      if (tier === 'high' || !(s.ms > 0) || !(s.targetMs > 0)) return null;
       if (s.ms > GAP_MS) { clear(steady); clear(slow); return null; }
       if (s.atMax) {
         push(steady, s, HIGH_STEADY_MS);
         const sorted = due(steady, HIGH_STEADY_MS);
-        if (sorted && quantile(sorted, 0.5) <= HIGH_MEDIAN_X && quantile(sorted, 0.95) <= HIGH_P95_X) return 'high';
+        if (sorted && quantile(sorted, 0.5) <= HIGH_MEDIAN_X && quantile(sorted, 0.95) <= HIGH_P95_X) return tier === 'low' ? 'medium' : 'high';
       } else clear(steady);
-      if (s.atMin) {
+      if (tier === 'medium' && s.atMin) {
         push(slow, s, LOW_WINDOW_MS);
         const sorted = due(slow, LOW_WINDOW_MS);
         if (sorted && quantile(sorted, 0.5) > LOW_MEDIAN_X) return 'low';

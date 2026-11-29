@@ -43,6 +43,14 @@ describe('the Graphics choice in Settings', () => {
     expect(getTier()).toBe('medium');
   });
 
+  it('a session that starts on a remembered Low and climbs to Medium replaces the memory', () => {
+    resetTierForTests('low');
+    proposeTier('medium');
+    expect(applyPendingTier()).toBe(true);
+    expect(getTier()).toBe('medium');
+    expect(readRemembered(store.get(GFX_KEY) ?? null)).toBe('medium');
+  });
+
   it('Auto forgets the choice and a remembered Low, and starts on Medium with the frames judging', () => {
     store.set(GFX_KEY, `low@${Date.now()}`);
     chooseGfx('low');

@@ -73,9 +73,16 @@ describe('Low is fallen to', () => {
 });
 
 describe('the tiers move once a session', () => {
-  it('only from Medium', () => {
+  it('High stays; Low never falls further', () => {
     expect(feed(createTierJudge(), 12, () => at(T60), 'high')).toBeNull();
     expect(feed(createTierJudge(), 12, () => at(T60 * 3, { atMin: true, atMax: false }), 'low')).toBeNull();
+  });
+
+  it('Low climbs back to Medium after the same steady run that earns High (2026-11-29)', () => {
+    const j = createTierJudge();
+    expect(feed(j, 9.5, () => at(T60), 'low')).toBeNull();
+    expect(feed(j, 1.5, () => at(T60), 'low')).toBe('medium');
+    expect(feed(createTierJudge(), 12, () => at(T60 * 1.6), 'low')).toBeNull();
   });
 
   it('waits for a dip or a scene change, and never goes back the other way', () => {

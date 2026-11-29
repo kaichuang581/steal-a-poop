@@ -3025,12 +3025,29 @@ make the winning screen better with that same philosophy cuz rn it looks awful, 
   icicles from the top edge, a dithered cold haze inside it and glints that come and go; it deepens with the turn's
   last three seconds (it reads `turnClock()` as it draws) and beats twice a second in the last one. Nothing random per
   frame. The `.sk-frost` bars are gone.
-- The word bar (InputStrip.tsx, the `.sk-input` rules in hud-overlays.css): the format stays (floating letters, the
-  letter it must start with above, a line under, Enter below). The chain letter is a lantern tile that bobs on your
-  turn; the typed letters are wool cut out in a solid ink outline with a drop under them and pop in as typed; the line
-  is a fuse, an ink bar with stepped ends whose lantern burns down with your turn's clock (InputStrip writes `--left`
-  each frame from `turnClock().fraction`) and goes barn red and beats in the last three seconds, frost off your turn;
-  Enter is a wool keycap. Endless animations here move only transform and opacity (motion.test.ts).
+- The word bar, version 2 (Brian, the same day, of version 1's outlined letters, lantern block and heavy fuse: "the
+  typing thing looks worse when bolded. make it flashier and sleeker not weirder"; InputStrip.tsx, the `.sk-input` rules
+  in hud-overlays.css): the format stays (floating letters, what it must start with above, a line under, Enter below).
+  The letters are wool on one ink step and a wide soft shadow, no outline; each rises in with a lantern flash. "Starts
+  with" is small frost capitals beside a slim lantern key that breathes on your turn. On your turn, before you type, the
+  required letter stands ghosted in the line (`.sk-ghost`, a lantern stroke) where "type your word" used to be. The
+  line is a 4 px fuse whose lantern burns down from the right with a spark at its end (InputStrip writes `--left` each
+  frame from `turnClock().fraction`; the fill is translated, not scaled, so the spark keeps its size), barn red in the
+  last three seconds, frost off your turn. Enter is a wool keycap. Blurred glows are allowed only in rules that name a
+  `.kit-` piece (the kit audit); endless animations move only transform and opacity (motion.test.ts). Do not go back to
+  outlined letters.
+- The middle of the table (Brian, the same day: "the wool and wood thing in the middle needs to be changed or reworked.
+  firstly it super ugly, secondly it serves no purpose"): the wool pile and its round boards belonged to the old points
+  rules and are gone (`pileGeometry`, `platformGeometry`, the tufts that flew to and from it). In their place stands a
+  weathervane on a millstone (voxel/spinner.ts; BarnTable `Centre`; Home's BarnGame too): a brass arrow with a red head,
+  a brass tail vane and an iron rooster on the pivot. The arrow points at whoever has the floor (the speaker, else the
+  dazed sheep, else the one up next) on a spring, spins when a bomb goes off, and its head glows red in the last three
+  seconds. The centre's spot light and its casters are unchanged. The close shots stand in the middle of the ring, so
+  it is seen in the wide shots (the intro, between rounds, Home).
+- A played word (`.sk-word-burst` in skin.css): wool capitals on one ink step with a lantern glow, the name tag's small
+  dark label under it (yours lantern, with a cheer), square sparks; no wood outline and no hand font.
+- Your own speech bubble shows only once you type (PaintedGame `say`); the empty "a word with S" bubble over your head
+  said what the word bar says.
 - The winning screen (table/Podium.tsx): the top three take the leaderboards' rigged poses (boards/poses.ts), placed
   on their blocks' tops by `placement` (the blocks have the leaderboards' crates' footprint, 1.4 x 1.2): first is
   `CHAMPION` (reared up, front legs in a V, hopping) with the floating, glowing trophy over it (boards/Prize.tsx; the

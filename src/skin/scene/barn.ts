@@ -310,7 +310,7 @@ function floor(blocked: (x: number, y: number, z: number) => boolean): Grid {
       if (blocked(x, 0, z)) continue;
       const mx = (x + 0.5) * S, mz = (z + 0.5) * S;
       const h2 = hash3(x >> 1, 0, z >> 1, 54);
-      if (Math.hypot(mx - HEAP[0], mz - HEAP[2]) < 1.45 + (h2 - 0.5) * 0.2) continue; // bare boards under the platform
+      if (Math.hypot(mx - HEAP[0], mz - HEAP[2]) < 0.78 + (h2 - 0.5) * 0.16) continue; // bare boards swept round the spinner's millstone
       const seatAt = seatGap(x, z), inside = matEdge(mx, mz);
       if (inside < 0 && seatAt > 0.3) continue; // bare planks
       // Trodden (darker) where the animals stand and walk round the ring; fresh (lighter) in patches elsewhere.

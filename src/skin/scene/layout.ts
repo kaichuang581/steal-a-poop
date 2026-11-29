@@ -26,7 +26,7 @@ export const BARN = {
   beamY: 4.4,
 };
 
-/** The wool pile sits on its platform in the middle of the ring, on the camera axis. */
+/** The middle of the ring, on the camera axis: the spinner stands here (voxel/spinner.ts). */
 export const HEAP = [0, 0, 0.6] as const;
 
 /** Seated sheep are drawn 1.3×: the nearest spans about a fifth of the frame, the far one an eighth. */

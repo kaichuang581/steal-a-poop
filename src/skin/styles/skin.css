@@ -166,25 +166,29 @@
 
 /* ---------- Word moments over the table ---------- */
 /* A played word: stamped big in gold, a burst of light and wool tufts behind it, then it floats off. */
+/* A played word (Brian, 2026-11-29: the old stamp, its wood outline and its hand-lettered line, was the old look): wool
+   capitals on one ink step with a lantern glow, stamped in; under them the name tag's small dark label (yours lantern,
+   with a cheer); a ring of light and square sparks of wool and lantern thrown out. */
 .sk-word-burst { position: relative; display: grid; place-items: center; animation: sk-burst-life 1300ms var(--ease-out) forwards; }
 .sk-word-burst-word {
   position: relative; z-index: 1; font-family: var(--skin-font-display); font-weight: 800; letter-spacing: 0.06em; line-height: 1;
-  color: #FFF4DC; -webkit-text-stroke: 2px var(--wood-ink); paint-order: stroke fill;
-  text-shadow: 0 4px 0 var(--wood-ink), 0 0 18px rgba(255, 217, 138, 0.95), 0 0 42px rgba(255, 196, 90, 0.8);
+  color: var(--hm-wool-hi); text-shadow: 0 4px 0 var(--hm-ink), 0 0 22px color-mix(in srgb, var(--hm-lantern) 75%, transparent), 0 0 48px color-mix(in srgb, var(--hm-lantern) 45%, transparent);
   animation: sk-burst-stamp 420ms var(--ease-spring) both;
 }
-.sk-word-burst-mine .sk-word-burst-word { color: var(--glow); }
+.sk-word-burst-mine .sk-word-burst-word { color: var(--hm-lantern-hi); }
 .sk-word-burst-ring {
   position: absolute; width: 120px; height: 120px; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 233, 170, 0.95) 0%, rgba(255, 196, 90, 0.5) 35%, transparent 70%);
   animation: sk-burst-ring 700ms var(--ease-out) forwards;
 }
-.sk-word-burst-tuft {
-  position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--sheep-wool);
-  box-shadow: inset -2px -2px 0 var(--sheep-wool-dark), 0 0 6px rgba(255, 255, 255, 0.8);
-  animation: sk-burst-tuft 800ms var(--ease-out) forwards;
+.sk-word-burst-tuft { position: absolute; width: 8px; height: 8px; background: var(--hm-wool-hi); box-shadow: 0 0 8px var(--hm-lantern); animation: sk-burst-tuft 800ms var(--ease-out) forwards; }
+.sk-word-burst-tuft:nth-child(odd) { background: var(--hm-lantern-hi); width: 6px; height: 6px; }
+.sk-word-burst-by {
+  margin-top: 10px; padding: 5px 10px 4px; background: var(--hm-ink); color: var(--hm-frost); font: 800 14px/1.1 var(--skin-font-body); letter-spacing: 0.02em; text-shadow: none;
+  clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+  animation: sk-callout-sub 260ms ease-out 160ms both;
 }
-.sk-word-burst-by { margin-top: 4px; font-family: var(--skin-font-hand); font-size: 18px; color: var(--button-text); text-shadow: 0 1px 3px rgba(30, 18, 8, 0.9); }
+.sk-word-burst-mine .sk-word-burst-by { background: var(--hm-lantern); color: var(--hm-ink); }
 @keyframes sk-burst-stamp { 0% { transform: scale(2.2); opacity: 0; filter: blur(4px); } 60% { transform: scale(0.94); opacity: 1; filter: none; } 100% { transform: scale(1); } }
 @keyframes sk-burst-ring { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(3.2); opacity: 0; } }
 @keyframes sk-burst-tuft { 0% { transform: translate(0, 0) scale(0.4); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
@@ -1053,7 +1057,7 @@
 }
 /* Frost in the last three seconds: components/FrostRim.tsx, a canvas of pixel ice. */
 .sk-frost-rim { position: fixed; inset: 0; z-index: 35; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
-.sk-word-burst[data-rare] .sk-word-burst-word { color: var(--amber); }
+.sk-word-burst[data-rare] .sk-word-burst-word { color: var(--hm-lantern); }
 
 
 /* This round's rule beside the letter (InputStrip `rule`; Brian, 2026-11-23: "make it clearer what event is in play"):

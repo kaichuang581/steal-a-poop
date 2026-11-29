@@ -26,7 +26,8 @@ import { bonkStar } from '../dream/bonk';
 import { tuftGeometry } from '../voxel/characters';
 import { voxelMaterial } from '../voxel/material';
 import { T } from '../voxel/palette';
-import { BOARD, boardFontReady, letterBoardGeometry, pileGeometry, pileWidth, PLATFORM_HEIGHT, platformGeometry } from '../voxel/table';
+import { BOARD, boardFontReady, letterBoardGeometry } from '../voxel/table';
+import { spinnerArrowGeometry, spinnerBaseGeometry } from '../voxel/spinner';
 import { DevStats } from './DevStats';
 import { ScreenAnchor, SlipLayer, useSlipRefs } from './Anchors';
 import { Festive } from './Festive';
@@ -314,7 +315,7 @@ export function Building() {
   );
 }
 
-function Scene({ bombSize, seats, pile, speaker, dazed = null, upNext = null, fraction, secondsLeft, letter, isTrap, hour, reduced, phone, blizzard, moments, children, world: w, anchors }: Props & { world: World; anchors: Anchors }) {
+function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction, secondsLeft, letter, isTrap, hour, reduced, phone, blizzard, moments, children, world: w, anchors }: Props & { world: World; anchors: Anchors }) {
   // Who the table is turned to: the speaker, or in the beat after a bomb the dazed sheep and then the one up next.
   const focus = speaker ?? dazed ?? upNext;
   useLooksVersion(); // the admin avatars' name plates follow the forehead's length
@@ -356,7 +357,7 @@ function Scene({ bombSize, seats, pile, speaker, dazed = null, upNext = null, fr
       <Lights hour={hour} phone={phone} viewYaw={0} lampRef={(i, l) => { lamps.current[i] = l; }} />
       <Sky hour={hour} reduced={reduced} blizzard={blizzard} />
       <Farm world={w} reduced={reduced} />
-      <Pile world={w} pile={pile} pulseKey={moments.tuftIn?.key} reduced={reduced} />
+      <Centre world={w} n={n} focus={focus} secondsLeft={secondsLeft} boomKey={moments.boom?.key} reduced={reduced} />
       <LetterBoard letter={letter} isTrap={isTrap} reduced={reduced} beamY={BARN.beamY + hang.drop} hook={hang.at} />
       <Bomb speaker={speaker} n={n} phone={phone} fraction={fraction} red={false} reduced={reduced} boomKey={moments.boom?.key} secondsLeft={secondsLeft} size={bombSize ?? 1} power={moments.boom?.power ?? 1} />
       {seats.map((s) => {
@@ -487,25 +488,46 @@ function SeatGroup({ index, n, active, reduced, drawScale = 1, children }: { ind
  * The hero: the mound of wool on its wooden platform under its own spotlight, with the count on a paper tag anchored
  * above it (plan V3.2 Part 3). The spot brightens and the tag pops on an accepted word.
  */
-function Pile({ world, pile, pulseKey, reduced }: { world: World; pile: number; pulseKey?: number; reduced: boolean }) {
+/**
+ * The middle of the table: the weathervane spinner on its millstone (voxel/spinner.ts) under the centre's spot light.
+ * The arrow points at whoever has the floor (the speaker, or in the beat after a bomb the dazed sheep and then the one
+ * up next), swinging round on a spring as the floor passes; a bomb going off sends it spinning before it settles; its
+ * head burns red in the last three seconds. Under reduced motion it points without swinging and never spins.
+ */
+function Centre({ world, n, focus, secondsLeft, boomKey, reduced }: { world: World; n: number; focus: number | null; secondsLeft: number | null; boomKey?: number; reduced: boolean }) {
   const mat = useMemo(() => voxelMaterial(), []);
-  const platform = useMemo(() => platformGeometry(), []);
-  const width = pileWidth(pile);
-  const mound = useMemo(() => pileGeometry(width), [width]);
+  const hot = useMemo(() => voxelMaterial({ emissive: '#FF3A1A', emissiveIntensity: 0 }), []);
+  const base = useMemo(() => spinnerBaseGeometry(), []);
+  const body = useMemo(() => spinnerArrowGeometry('body'), []);
+  const head = useMemo(() => spinnerArrowGeometry('head'), []);
+  const arm = useRef<Group>(null);
+  const turn = useRef({ a: 0, v: 0, boom: boomKey, ready: false });
   const spot = useRef<SpotLight>(null);
   const target = useMemo(() => new Object3D(), []);
-  const pulseAt = useRef(-10);
-  useEffect(() => { if (pulseKey !== undefined) pulseAt.current = performance.now() / 1000; }, [pulseKey]);
-  useFrame(() => {
-    if (!spot.current) return;
-    const e = performance.now() / 1000 - pulseAt.current;
-    spot.current.intensity = 90 * (e < 0.4 && !reduced ? 1.25 : 1);
+  useFrame(({ clock }, dt) => {
+    const g = arm.current;
+    if (!g) return;
+    const s = turn.current, h = Math.min(Math.max(dt, 0), 0.05);
+    let want = s.a;
+    if (focus !== null) { const p = seatPosition(focus, n); want = Math.atan2(p.x - HEAP[0], p.z - HEAP[2]); }
+    if (!s.ready) { s.a = want; s.ready = true; }
+    if (boomKey !== s.boom) { s.boom = boomKey; if (!reduced) s.v += 24; }
+    const d = ((((want - s.a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    if (reduced) { s.a = want; s.v = 0; }
+    // Spinning fast it only slows; once slow, a spring swings it onto its sheep with a little overshoot.
+    else if (Math.abs(s.v) > 6) { s.v -= s.v * 1.6 * h; s.a += s.v * h; }
+    else { s.v += (d * 42 - s.v * 8) * h; s.a += s.v * h; }
+    g.rotation.y = s.a;
+    hot.emissiveIntensity = focus !== null && secondsLeft !== null && secondsLeft <= 3 ? (reduced ? 0.9 : 0.5 + 0.7 * Math.max(0, Math.sin(clock.elapsedTime * 12))) : 0;
   });
   useSpotCasters(spot, world);
   return (
     <group position={[HEAP[0], 0, HEAP[2]]}>
-      <mesh geometry={platform} material={mat} castShadow receiveShadow />
-      <mesh geometry={mound} material={mat} position={[0, PLATFORM_HEIGHT, 0]} castShadow receiveShadow />
+      <mesh geometry={base} material={mat} castShadow receiveShadow />
+      <group ref={arm}>
+        <mesh geometry={body} material={mat} castShadow />
+        <mesh geometry={head} material={hot} castShadow />
+      </group>
       <primitive object={target} position={[0, 0, 0]} />
       <spotLight ref={spot} position={[0, 6.0, 0]} target={target} color="#FFD9A0" intensity={90} angle={0.42} penumbra={0.7} distance={9} decay={2} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
     </group>
@@ -636,7 +658,7 @@ function Robin({ geo, reduced, mat }: { geo: BufferGeometry; reduced: boolean; m
   return <mesh ref={r} geometry={geo} material={mat} position={ROBIN_SPOT} castShadow />;
 }
 
-/** Tufts and the gust, each a short one-shot from its key. */
+/** The gust, a short one-shot from its key. (The tufts that flew to and from the wool pile went with the pile.) */
 function Moments({ moments, n }: { moments: BarnMoments; n: number }) {
   const mat = useMemo(() => voxelMaterial(), []);
   const tuft = useMemo(() => tuftGeometry(3), []);
@@ -644,7 +666,6 @@ function Moments({ moments, n }: { moments: BarnMoments; n: number }) {
   const refs = useRef<Record<string, Group | null>>({});
   const set = (k: string) => (g: Group | null) => { refs.current[k] = g; };
   const seat = (i: number) => { const p = seatPosition(i, n); return [p.x, 0, p.z] as const; };
-  const pileTop = [HEAP[0], PLATFORM_HEIGHT + 0.3, HEAP[2]] as const;
 
   useFrame(() => {
     const now = performance.now() / 1000;
@@ -660,17 +681,11 @@ function Moments({ moments, n }: { moments: BarnMoments; n: number }) {
     };
     const arc = (g: Group, a: readonly number[], b: readonly number[], p: number, h: number) =>
       g.position.set(a[0] + (b[0] - a[0]) * p, 0.9 + Math.sin(p * Math.PI) * h + (a[1] + (b[1] - a[1]) * p), a[2] + (b[2] - a[2]) * p);
-    run('tuftIn', 0.8, (e, g) => arc(g, seat(moments.tuftIn!.from), pileTop, Math.min(1, e / 0.8), 1.2));
-    run('tuftOut', 1.1, (e, g) => arc(g, pileTop, seat(moments.tuftOut!.to), Math.min(1, e / 1.1), 1.6));
     run('gust', 0.9, (e, g) => arc(g, seat(moments.gust!.at), [0, 1.2, BARN.maxZ + 2], Math.min(1, e / 0.9), 0.6));
   });
 
   return (
     <>
-      <group ref={set('tuftIn')} visible={false}><mesh geometry={tuft} material={mat} /></group>
-      <group ref={set('tuftOut')} visible={false}>
-        {[0, 1, 2].map((i) => <mesh key={i} geometry={tuft} material={mat} position={[i * 0.12 - 0.12, i * 0.05, 0]} />)}
-      </group>
       <group ref={set('gust')} visible={false}><mesh geometry={tuft} material={mat} /></group>
     </>
   );

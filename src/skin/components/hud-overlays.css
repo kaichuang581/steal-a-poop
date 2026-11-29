@@ -120,47 +120,67 @@
 .sk-input .sk-input-prompt b { color: var(--hm-lantern-hi); }
 .sk-input .kit-float-need small { font: 800 14px/1 var(--skin-font-body); color: var(--hm-wool); }
 .sk-input .kit-float-ph { font: 800 clamp(17px, 1.5vw, 22px)/1.2 var(--skin-font-body); letter-spacing: 0.01em; color: var(--hm-wool); opacity: 0.85; }
-/* The fuse under the word (Brian, 2026-11-29: "i like the current format ... but it looks low effort, so make it a little
-   better and flashier"): an ink bar with stepped ends, lantern burning down from the right as your turn's clock runs
-   (InputStrip writes --left each frame), barn red and beating in its last three seconds. Off your turn it rests, frost. */
-.sk-input .kit-float-rule.sk-fuse {
-  --left: 1; position: relative; display: block; width: min(100%, 560px); height: 10px; padding: 3px; box-sizing: border-box; background: var(--hm-ink); filter: none; box-shadow: none; opacity: 1;
-  clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
-}
-.sk-fuse > i { display: block; height: 100%; background: var(--hm-lantern); box-shadow: inset 0 2px 0 var(--hm-lantern-hi); transform: scaleX(var(--left)); transform-origin: 0 50%; }
-.sk-fuse[data-mode="wait"] > i, .sk-fuse[data-mode="out"] > i { background: var(--hm-night-3); box-shadow: inset 0 2px 0 var(--hm-frost); opacity: 0.7; }
-.sk-fuse[data-low] > i { background: var(--hm-barn); box-shadow: inset 0 2px 0 var(--dr-ember-hi, var(--hm-lantern-hi)); animation: sk-fuse-beat 0.5s steps(2) infinite; }
-@keyframes sk-fuse-beat { 50% { opacity: 0.5; } }
-/* The letter the word must start with: a lantern tile, as the dream's sign letters are, bobbing on your turn. */
+/* ---------- The word bar, version 2 (Brian, 2026-11-29, of version 1's outlined letters and blocky fuse: "the typing thing
+   looks worse when bolded. make it flashier and sleeker not weirder"). Clean wool letters on a soft dark glow, each
+   rising in with a lantern flash; on your turn, before you type, the letter your word must start with stands ghosted
+   in the line with the caret after it; under the word one slim lantern fuse burns down with your turn's clock, a spark
+   at its end, barn red in its last three seconds. Glows are blurred shadows: every rule that draws one names a .kit-
+   piece, as the kit audit allows. ---------- */
+.sk-input .kit-float { gap: 10px; }
+.sk-input .kit-float-need { gap: 9px; min-height: 34px; }
+.sk-input .kit-float-need small { font: 800 11.5px/1 var(--skin-font-body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--hm-frost); text-shadow: 0 1px 0 var(--hm-ink); }
+/* The letter it must start with: a slim lantern key with a glow round it, breathing on your turn. */
 .sk-input .kit-float-chain.sk-chain-tile {
-  --c: 3px; position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 42px; height: 46px; padding-bottom: 5px; box-sizing: border-box;
-  color: var(--hm-ink); text-shadow: none; font: 800 28px/1 var(--skin-font-display);
+  position: relative; display: inline-grid; place-items: center; width: 32px; height: 34px; padding-bottom: 3px; box-sizing: border-box;
+  color: var(--hm-ink); text-shadow: none; font: 800 21px/1 var(--skin-font-display); background: var(--hm-lantern);
+  box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 -5px 0 var(--hm-lantern-lip), inset 0 4px 0 var(--hm-lantern-hi);
 }
-.sk-chain-tile::before {
-  content: ''; position: absolute; z-index: -1; inset: 0; background: var(--hm-lantern) var(--knit) 0 0 / var(--knit-size);
-  clip-path: polygon(0 var(--c), var(--c) var(--c), var(--c) 0, calc(100% - var(--c)) 0, calc(100% - var(--c)) var(--c), 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, var(--c) calc(100% - var(--c)), 0 calc(100% - var(--c)));
-  box-shadow: inset 0 0 0 var(--c) var(--hm-ink), inset 0 calc(2 * var(--c)) 0 var(--hm-lantern-hi), inset 0 calc(-1 * (5px + var(--c))) 0 var(--hm-lantern-lip);
-}
-.sk-chain-tile[data-mode="mine"] { animation: sk-chain-bob 1.2s ease-in-out infinite; }
-.sk-chain-tile[data-mode="wait"]::before { filter: saturate(0.55) brightness(0.85); }
-@keyframes sk-chain-bob { 50% { translate: 0 -4px; } }
-/* The typed word: wool letters cut out in a solid ink outline with a drop under it, each popping in as it is typed. */
+.sk-input .kit-float-chain.sk-chain-tile::after { content: ''; position: absolute; z-index: -1; inset: -2px; box-shadow: 0 0 22px 2px var(--hm-lantern); opacity: 0.45; }
+.sk-input .kit-float-chain.sk-chain-tile[data-mode="mine"]::after { animation: kit-float-breathe 1.4s ease-in-out infinite; }
+.sk-input .kit-float-chain.sk-chain-tile[data-mode="wait"] { background: var(--hm-night-3); color: var(--hm-wool); box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 -5px 0 var(--hm-night-deep), inset 0 4px 0 var(--hm-dusk); }
+.sk-input .kit-float-chain.sk-chain-tile[data-mode="wait"]::after { opacity: 0; }
+@keyframes kit-float-breathe { 50% { opacity: 0.95; } }
+/* The word: wool letters, one ink step under them and a wide soft shadow behind, so they read over any part of the barn. */
 .sk-input .kit-float-word {
-  color: var(--hm-wool-hi);
-  text-shadow: 3px 0 0 var(--hm-ink), -3px 0 0 var(--hm-ink), 0 3px 0 var(--hm-ink), 0 -3px 0 var(--hm-ink), 3px 3px 0 var(--hm-ink), -3px 3px 0 var(--hm-ink), 3px -3px 0 var(--hm-ink), -3px -3px 0 var(--hm-ink), 0 7px 0 var(--hm-ink);
+  color: var(--hm-wool-hi); letter-spacing: 0.06em;
+  text-shadow: 0 3px 0 var(--hm-ink), 0 0 24px color-mix(in srgb, var(--hm-ink) 85%, transparent);
 }
-.sk-input .kit-float-word [data-hit] { color: var(--hm-lantern-hi); }
-/* The words that wait for yours ("type your word...", "type ahead...") stay quiet: frost on one ink step, no outline. */
-.sk-input .kit-float-word .kit-float-ph { color: var(--hm-frost); text-shadow: 0 2px 0 var(--hm-ink), 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink); opacity: 1; }
-.sk-input .sk-type-tile { display: inline-block; animation: sk-letter-pop 200ms cubic-bezier(0.22, 1.6, 0.4, 1) both; }
-@keyframes sk-letter-pop { 0% { transform: translateY(-10px) scale(1.5) rotate(-6deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.sk-input .sk-type-caret { width: 5px; background: var(--hm-lantern-hi); box-shadow: 0 0 0 2px var(--hm-ink); }
-.sk-input .kit-float.sk-accept-flash .kit-float-word { color: var(--hm-lantern-hi); }
-:root.reduce-motion .sk-chain-tile, :root.reduce-motion .sk-input .sk-type-tile, :root.reduce-motion .sk-fuse > i { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sk-chain-tile, .sk-input .sk-type-tile, .sk-fuse > i { animation: none; } }
+.sk-input .kit-float-word [data-hit] { color: var(--hm-lantern-hi); text-shadow: 0 3px 0 var(--hm-ink), 0 0 26px color-mix(in srgb, var(--hm-lantern) 70%, transparent); }
+.sk-input .kit-float-word .sk-type-tile { display: inline-block; animation: kit-float-rise 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+@keyframes kit-float-rise {
+  0% { opacity: 0; transform: translateY(16px) scale(0.8); color: var(--hm-lantern-hi); text-shadow: 0 0 30px var(--hm-lantern); }
+  55% { opacity: 1; color: var(--hm-lantern-hi); }
+  100% { transform: none; }
+}
+/* Before you type: the letter it must start with, ghosted in the line where your word will go. */
+.sk-input .kit-float-word .sk-ghost {
+  color: color-mix(in srgb, var(--hm-lantern) 30%, transparent); -webkit-text-stroke: 3px var(--hm-lantern-hi); paint-order: stroke fill;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--hm-lantern) 60%, transparent); animation: kit-float-breathe-ghost 1.4s ease-in-out infinite;
+}
+@keyframes kit-float-breathe-ghost { 50% { opacity: 0.5; } }
+.sk-input .kit-float-word .kit-float-ph { font: 800 clamp(16px, 1.35vw, 20px)/1.2 var(--skin-font-body); color: var(--hm-frost); text-shadow: 0 2px 0 var(--hm-ink); opacity: 1; }
+.sk-input .kit-float .sk-type-caret { width: 4px; height: 0.8em; margin-left: 5px; background: var(--hm-lantern-hi); box-shadow: 0 0 12px var(--hm-lantern); }
+.sk-input .kit-float.sk-accept-flash .kit-float-word { color: var(--hm-lantern-hi); text-shadow: 0 3px 0 var(--hm-ink), 0 0 34px var(--hm-lantern); }
+/* The fuse: a slim track, the lantern burning down it from the right with a spark at its end. */
+.sk-input .kit-float-rule.sk-fuse {
+  --left: 1; position: relative; display: block; width: min(100%, 520px); height: 4px; padding: 0; box-sizing: border-box; opacity: 1; filter: none;
+  background: color-mix(in srgb, var(--hm-wool) 20%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--hm-ink) 70%, transparent);
+  clip-path: inset(-14px 0 -14px 0);
+}
+.sk-input .kit-float-rule.sk-fuse > i { position: absolute; inset: 0; background: var(--hm-lantern-hi); box-shadow: 0 0 12px 1px var(--hm-lantern); transform: translateX(calc((var(--left) - 1) * 100%)); }
+.sk-input .kit-float-rule.sk-fuse > i::after {
+  content: ''; position: absolute; right: -4px; top: 50%; width: 8px; height: 8px; translate: 0 -50%; background: var(--hm-wool-hi);
+  box-shadow: 0 0 10px 4px var(--hm-lantern-hi); animation: kit-float-spark 0.18s steps(2) infinite;
+}
+@keyframes kit-float-spark { 50% { opacity: 0.55; transform: scale(0.7); } }
+.sk-input .kit-float-rule.sk-fuse[data-low] > i { background: var(--hm-barn); box-shadow: 0 0 16px 2px var(--hm-barn); }
+.sk-input .kit-float-rule.sk-fuse[data-low] > i::after { box-shadow: 0 0 12px 5px var(--hm-barn); }
+.sk-input .kit-float-rule.sk-fuse:is([data-mode="wait"], [data-mode="out"]) > i { background: color-mix(in srgb, var(--hm-frost) 35%, transparent); box-shadow: none; }
+.sk-input .kit-float-rule.sk-fuse:is([data-mode="wait"], [data-mode="out"]) > i::after { display: none; }
+:root.reduce-motion .sk-input .kit-float * , :root.reduce-motion .sk-input .kit-float *::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .sk-input .kit-float *, .sk-input .kit-float *::after { animation: none !important; } }
 @media (max-width: 640px) {
-  .sk-input .kit-float-chain.sk-chain-tile { width: 34px; height: 38px; font-size: 22px; padding-bottom: 4px; }
-  .sk-input .kit-float-rule.sk-fuse { height: 8px; padding: 2px; }
+  .sk-input .kit-float-chain.sk-chain-tile { width: 28px; height: 30px; font-size: 18px; }
 }
 .sk-input .kit-float-go { gap: 7px; min-height: 32px; font: 800 13px/1 var(--skin-font-body); color: var(--hm-wool); text-shadow: 0 2px 0 var(--hm-ink), 0 0 6px rgba(14, 21, 40, 0.7); }
 /* Enter: a keycap, a wool key in an ink outline with its side under it, pressed down as you press it. */

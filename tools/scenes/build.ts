@@ -716,14 +716,14 @@ const SCENES_BUILT: Record<SceneName, (L: Layout, load: Load, shared: Shared, de
     await putFarm(L, load, shared);
     mirrors('src/skin/table/BarnTable.tsx', [
       '<group position={[HEAP[0], 0, HEAP[2]]}>',
-      '<mesh geometry={platform} material={mat} castShadow receiveShadow />',
+      '<mesh geometry={base} material={mat} castShadow receiveShadow />',
       "export function LetterBoard({ letter, isTrap, reduced, beamY = BARN.beamY, hook = [HEAP[0], BARN.beamY - 0.15, 1.0] }: {",
     ]);
     const layout = await load<typeof import('../../src/skin/scene/layout')>('src/skin/scene/layout.ts');
-    const table = await load<typeof import('../../src/skin/voxel/table')>('src/skin/voxel/table.ts');
-    L.put(table.platformGeometry(), 'table.platform', { at: [layout.HEAP[0], 0, layout.HEAP[2]] });
+    const spinner = await load<typeof import('../../src/skin/voxel/spinner')>('src/skin/voxel/spinner.ts');
+    L.put(spinner.spinnerBaseGeometry(), 'table.spinner', { at: [layout.HEAP[0], 0, layout.HEAP[2]] });
     await putLetterBoard(L, load, layout.BARN.beamY, [layout.HEAP[0], layout.BARN.beamY - 0.15, 1.0]);
-    L.notes.push('table.pile: not laid out: the wool pile changes with the game (pileGeometry)');
+    L.notes.push('table.spinner arrow: not laid out: it turns to whoever has the floor (spinnerArrowGeometry)');
   },
 
   /** Home: the same farm, and everything src/skin/table/Farmstead.tsx adds to it, built in the order it builds them. */

@@ -2,75 +2,11 @@ import type { BufferGeometry } from 'three';
 import { buildGeometry } from './mesher';
 import { T } from './palette';
 import { shade } from './paint';
-import { ellipsoid, Grid, hash3, helix, norm, rng } from './primitives';
-import type { Paint, RGB, V3 } from './primitives';
+import { Grid } from './primitives';
+import type { RGB } from './primitives';
 
-/** Pieces of the table itself (plan V3.2 Parts 3 and 4): the platform, the wool pile, the letter board and its ropes. */
-
-export const PLATFORM_RADIUS = 1.3;
-export const PLATFORM_HEIGHT = 0.15;
-
-let platform: BufferGeometry | null = null;
-/** A round platform of dark boards with 1-voxel gaps, 2.6 m across and 0.15 m high, on the 0.05 m grid. */
-export function platformGeometry(): BufferGeometry {
-  if (platform) return platform;
-  const s = 0.05;
-  const g = new Grid(s);
-  const R = PLATFORM_RADIUS / s, H = Math.round(PLATFORM_HEIGHT / s);
-  for (let x = Math.floor(-R); x <= Math.ceil(R); x++)
-    for (let z = Math.floor(-R); z <= Math.ceil(R); z++) {
-      if ((x + 0.5) ** 2 + (z + 0.5) ** 2 > R * R) continue;
-      const board = Math.floor((z + 100) / 5); // boards four voxels wide along x, one voxel gap between them
-      const gap = ((z + 100) % 5) === 4;
-      const r = hash3(board, 0, 0, 3), tone = shade(T.beam[r < 0.1 ? 0 : r < 0.45 ? 1 : 2]); // dark wood, one tone per board
-      for (let y = 0; y < H; y++) {
-        if (gap && y === H - 1) continue; // the gap only shows on top; the rim stays solid
-        g.set(x, y, z, y === H - 1 ? tone : shade(T.beam[2]));
-      }
-    }
-  platform = buildGeometry(g.map, s);
-  return platform;
-}
-
-const piles = new Map<number, BufferGeometry>();
-/** The mound of wool: `width` across (0.9 to 2.2 m), built from the wool primitives with locks and curls, resting at y = 0. */
-export function pileGeometry(width: number): BufferGeometry {
-  const w = Math.round(Math.max(0.9, Math.min(2.2, width)) * 10) / 10;
-  const hit = piles.get(w);
-  if (hit) return hit;
-  const s = 0.04;
-  const g = new Grid(s);
-  const h = 0.3 + ((w - 0.9) / 1.3) * 0.5;
-  const wool: Paint = (_x, y) => (y < 0 ? null : shade(T.wool[0]));
-  const rx = w / 2, rz = w / 2 * 0.9;
-  ellipsoid(g, [0, h * 0.25, 0], [rx, h * 0.85, rz], wool);
-  // Locks: evenly spread bumps over the mound, each one tone.
-  const r = rng(73);
-  const n = Math.round(w * 22);
-  for (let i = 0; i < n; i++) {
-    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.92;
-    const px = Math.cos(a) * rx * d, pz = Math.sin(a) * rz * d;
-    const py = h * 0.25 + h * 0.85 * Math.sqrt(Math.max(0, 1 - (px / rx) ** 2 - (pz / rz) ** 2));
-    const toneR = hash3(i, 0, 0, 75);
-    const c = shade(toneR < 0.55 ? T.wool[0] : toneR < 0.9 ? T.wool[1] : T.wool[2]);
-    ellipsoid(g, [px, py, pz], [0.09, 0.075, 0.09], (_x, y) => (y < 0 ? null : c));
-  }
-  // A few curls on top.
-  for (let i = 0; i < Math.round(w * 4); i++) {
-    const a = r() * Math.PI * 2, d = r() * 0.6;
-    const p: V3 = [Math.cos(a) * rx * d, h * 1.05, Math.sin(a) * rz * d];
-    helix(g, p, norm([Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3]), () => shade(T.wool[0]), 0.035, 0.025, 1.5);
-  }
-  const geo = buildGeometry(g.map, s);
-  piles.set(w, geo);
-  return geo;
-}
-
-/** The mound's width for a pile of `points` (plan V3.2 Part 3: 0.9 m at 0 to 9 points, 2.2 m at 80). */
-export function pileWidth(points: number): number {
-  if (points < 10) return 0.9;
-  return 0.9 + Math.min(1, (points - 10) / 70) * 1.3;
-}
+/** Pieces of the table itself (plan V3.2 Parts 3 and 4): the letter board and its ropes. (The platform and the wool pile
+ * are gone: the middle of the table is the spinner, voxel/spinner.ts.) */
 
 /** The classic 5 x 7 capitals, one string per row. */
 const FONT: Record<string, string[]> = {

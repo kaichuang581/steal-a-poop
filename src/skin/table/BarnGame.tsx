@@ -6,7 +6,7 @@ import { animalModel } from '../voxel/animals';
 import { BOMB_RADIUS, BOMB_TOSS_S } from '../voxel/bomb';
 import { makeBomb } from '../tp/bomb';
 import { voxelMaterial } from '../voxel/material';
-import { pileGeometry, pileWidth, PLATFORM_HEIGHT, platformGeometry } from '../voxel/table';
+import { spinnerArrowGeometry, spinnerBaseGeometry, SPINNER } from '../voxel/spinner';
 import { LetterBoard } from './BarnTable';
 import { Sheep } from './Sheep';
 
@@ -29,7 +29,7 @@ function bombAt(seat: number): [number, number, number] {
 
 /**
  * A game going on inside the barn, as Home sees it through the doors and from the shot inside: sheep in the table's own
- * ring round the wool pile, the letter board over it, the bomb passed to whoever's turn it is. Nothing is played: the
+ * ring round the spinner, the letter board over it, the bomb passed to whoever's turn it is. Nothing is played: the
  * turn moves on every few seconds through a fixed chain of words. (Brian, 2026-11-20, of the one sheep that stood in
  * the doorway: "make his placement there more intentional, add more sheep in there and make it look like theyre
  * actually playing the game".)
@@ -54,8 +54,9 @@ export function BarnGame({ reduced, phone, sleepy }: { reduced: boolean; phone: 
 
   const mat = useMemo(() => voxelMaterial(), []);
   useEffect(() => () => { mat.dispose(); }, [mat]);
-  const platform = useMemo(() => platformGeometry(), []);
-  const mound = useMemo(() => pileGeometry(pileWidth(6 + (turn % WORDS.length))), [turn]);
+  const stone = useMemo(() => spinnerBaseGeometry(), []);
+  const vane = useMemo(() => spinnerArrowGeometry('body'), []);
+  const tip = useMemo(() => spinnerArrowGeometry('head'), []);
   // The starter skin (docs/trading-post-practice/T2), its face showing 10: nobody's seconds run in this game.
   const ice = useMemo(() => makeBomb('ice', { rest: true, lit: mat }), [mat]);
 
@@ -66,6 +67,18 @@ export function BarnGame({ reduced, phone, sleepy }: { reduced: boolean; phone: 
     const g = bomb.current;
     toss.current = { from: g ? [g.position.x, BOMB_RADIUS * BOMB_SCALE, g.position.z] : bombAt(speaker), to: bombAt(speaker), at: performance.now() / 1000 };
   }, [speaker]);
+  // The spinner in the middle swings round to point at whoever has the floor, as at the table.
+  const arm = useRef<Group>(null);
+  const swing = useRef({ a: 0, v: 0, ready: false });
+  useFrame((_, dt) => {
+    const g = arm.current;
+    if (!g) return;
+    const p = seatPosition(speaker), want = Math.atan2(p.x - HEAP[0], p.z - HEAP[2]), s = swing.current, h = Math.min(Math.max(dt, 0), 0.05);
+    if (!s.ready || reduced) { s.a = want; s.v = 0; s.ready = true; }
+    const d = ((((want - s.a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    s.v += (d * 42 - s.v * 8) * h; s.a += s.v * h;
+    g.rotation.y = s.a;
+  });
   useFrame(() => {
     const g = bomb.current;
     if (!g) return;
@@ -75,13 +88,16 @@ export function BarnGame({ reduced, phone, sleepy }: { reduced: boolean; phone: 
   });
 
   const head = useMemo((): [number, number, number] => { const p = seatPosition(speaker); return [p.x, 0.85 * SHEEP_SCALE, p.z]; }, [speaker]);
-  const pileTop = useMemo((): [number, number, number] => [HEAP[0], 0.6, HEAP[2]], []);
+  const pileTop = useMemo((): [number, number, number] => [HEAP[0], SPINNER.shaftY + 0.2, HEAP[2]], []);
   const sheepScale = SHEEP_SCALE * animalModel('sheep').drawScale;
   return (
     <>
       <group position={[HEAP[0], 0, HEAP[2]]}>
-        <mesh geometry={platform} material={mat} castShadow receiveShadow />
-        <mesh geometry={mound} material={mat} position={[0, PLATFORM_HEIGHT, 0]} castShadow receiveShadow />
+        <mesh geometry={stone} material={mat} castShadow receiveShadow />
+        <group ref={arm}>
+          <mesh geometry={vane} material={mat} castShadow />
+          <mesh geometry={tip} material={mat} castShadow />
+        </group>
       </group>
       <LetterBoard letter={WORDS[turn % WORDS.length][0]} isTrap={false} reduced={reduced} hook={BOARD_HOOK} />
       <group ref={bomb} position={bombAt(speaker)} scale={BOMB_SCALE}>

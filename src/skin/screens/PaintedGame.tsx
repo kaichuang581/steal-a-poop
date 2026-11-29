@@ -476,7 +476,9 @@ export function PaintedGame() {
               label: (() => {
                 const speaking = p.id === view.currentPlayerId;
                 const typed = p.isYou ? input.typed : speaking ? botTyped : '';
-                const say = p.isYou ? (speaking && !p.frozen) || !!input.typed : speaking && !!typed;
+                // Yours only once you type: before that the word bar under the table says it, and an empty bubble over
+                // your head was the same line twice (Brian, 2026-11-29, of the screen's clutter).
+                const say = p.isYou ? !p.frozen && !!input.typed : speaking && !!typed;
                 const L = (view.letter ?? '').toLowerCase();
                 return (
                   <div className="sk-head" data-speaker={speaking || undefined} data-frozen={p.frozen || undefined}>

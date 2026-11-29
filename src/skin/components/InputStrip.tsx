@@ -111,7 +111,7 @@ export function InputStrip({ letter, typed, myTurn, turnName, onChange, onSubmit
                 data-hit={i === 0 && ch.toLowerCase() === letter.toLowerCase() ? '' : undefined}
                 data-miss={i === 0 && ch.toLowerCase() !== letter.toLowerCase() ? '' : undefined}
                 data-first={i === 0 ? (ch.toLowerCase() === letter.toLowerCase() ? 'ok' : 'bad') : undefined}>{ch.toUpperCase()}</span>
-            )) : placeholder ? <span className="kit-float-ph sk-input-placeholder">{placeholder}</span> : null}
+            )) : mode === 'mine' ? <span className="sk-ghost" aria-hidden="true">{L}</span> : placeholder ? <span className="kit-float-ph sk-input-placeholder">{placeholder}</span> : null}
             {!out && <span className="sk-type-caret" aria-hidden="true" />}
             <input
               ref={ref}

@@ -3079,11 +3079,18 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
   meet brow to brow at the impact star; the stands are three rows of farm animals' heads (sheep, cow, pig, hen, goat) on
   shoulders in their side's shirt, dimmed by row, a rim of floodlight on each head, now and then a flag. The bunting that
   was in the code never drew (it read `by` before it was set) and is gone.
-- The link preview is the 'og' scene of the same file, 240 x 126 (`OG_ART`), baked 5 times up to 1200 x 630 by
-  `node tools/renderOgArt.mjs` (PW_CHROMIUM may name a Chromium: /opt/pw-browsers/chromium-1243/chrome-linux64/chrome
-  here). It is not in the bake manifest (not a model's photograph). The name is in bold 5 x 7 capitals on wool letter
-  tiles on a rack, the D in lantern gold; "CHAIN WORDS." and "KEEP YOUR WOOL." under it; a night farm, the barn's doors
-  lit; one sheep's bubble says WOOL with the L lit, the next sheep's bubble has an L and a cursor, and the ice bomb (3 on
-  its face, fuse sparking) sits between them. Checked at 400 px wide, the size Discord shows it.
-- `PLAY_ART`'s line must stay as it is: tools/bake/stale.ts copies it. The preview's size is its own line, `OG_ART`.
+- `PLAY_ART`'s line must stay as it is: tools/bake/stale.ts copies it.
+- Then (same day), of the link preview I had drawn in code: "they look awful still, why are the legs like protruding out of
+  it ... the sheeps heads are so big ... ur not being self critical enough". Drawing pixel art pixel by pixel in code,
+  with no drawing tool, was not good enough, so Brian made the picture with ChatGPT from prompts I wrote, with a style
+  sheet of his own pixel art attached (the six heads in src/skin/assets/heads and the menu icons in
+  src/skin/assets/menu, with the --hm-* colours). Two rounds: the first had a chimney on the barn, a snow-capped bomb,
+  mirror-image sheep, curved lines inside the wool, evenly spaced pines and wavy streaks on the snow.
+- public/og.png is now that picture, made into true pixel art by tools/art/snapPixels.py (240 x 126 cells, 5x, 48
+  colours: one pixel size, no blur, few colours), then by hand: the moon's stray teal and pale pixels removed. The
+  code-drawn 'og' scene and tools/renderOgArt.mjs are gone. Picture models draw pixels of several sizes and soft
+  edges; never ship one without this pass.
+- The game's sheep has a cream face, tan ears and dark-brown legs (Brian's own sheep head), not a dark face. The
+  chooser's Casual and Ranked pictures are still drawn in code with the dark-faced `sheepFigure`, which Brian has not
+  accepted; the way forward is the same as the preview's: his ChatGPT pictures from the style sheet, then snapPixels.
 

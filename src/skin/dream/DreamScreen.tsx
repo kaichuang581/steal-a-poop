@@ -38,7 +38,7 @@ import type { DreamWorldState, WorldN } from './world3d/state';
 import { lapAt, worldAt } from './worlds';
 import { horizonOf, moonIn, PLAN_M, projectDream } from './camera';
 import { Results } from './Results';
-import { placeSigns, signLayout, Signs, SLOTS } from './Signs';
+import { placeSigns, Signs, SLOTS } from './Signs';
 import { DRIFT, dreamView, OPENING, PX, screenX, SHEEP_CENTRE, WAKE, worldX } from './stage';
 import { SkyStars } from './SkyStars';
 import type { KeepOut } from './SkyStars';
@@ -135,10 +135,6 @@ export function DreamScreen() {
   // The signs' boards: one tag a slot, moved to its fence every frame; how high they hang in this view.
   const signTags = useMemo(() => Array.from({ length: SLOTS }, () => createRef<HTMLDivElement>()), []);
   const signRoot = useRef<HTMLDivElement>(null);
-  const signs = useMemo(() => signLayout(view, frame), [view, frame]);
-  const signsRef = useRef(signs);
-  signsRef.current = signs;
-  useEffect(() => { signRoot.current?.toggleAttribute('data-compact', !signs.plank); });
   const low = useTier() === 'low';
   const sceneRef = useRef({ low, phone: frame.phone });
   sceneRef.current = { low, phone: frame.phone };
@@ -149,11 +145,10 @@ export function DreamScreen() {
     el.style.transformOrigin = origin;
     el.animate(frames, { duration: ms, easing: 'linear' });
   }, []);
-  /** Where a fence's sign is on screen: its word plank, or its board where the window is too short for a plank. */
+  /** Where a fence's sign is on screen: its painted line, where your word lands. */
   const signRect = useCallback((index: number): DOMRect | null => {
     const tag = stageEl.current?.querySelector(`.dr-sign-tag[data-fence="${index}"]`);
-    const plank = tag?.querySelector('.dr-sign-plank')?.getBoundingClientRect();
-    return (plank && plank.width > 0 ? plank : tag?.querySelector('.dr-sign-board')?.getBoundingClientRect()) ?? null;
+    return (tag?.querySelector('.dr-sign-line') ?? tag?.querySelector('.dr-sign-board'))?.getBoundingClientRect() ?? null;
   }, []);
   const [glow, setGlow] = useState(0);
   /** A bump: the window shakes 6 px each way four times in 240 ms, and an ember glow shows round its inside edge, once. */
@@ -292,8 +287,8 @@ export function DreamScreen() {
     const w = tries.find((t) => check(dict, a!.f, t, L.used).ok) ?? tries[0] ?? typed;
     const v = a ? check(dict, a.f, w, L.used) : ({ ok: false, reason: 'wait' } as const);
     if (a && v.ok) {
-      // The typed tiles fly to the sign's plank (06, section 2); as the first lands a ring spreads from the sign and
-      // the window swells about it. Under reduced motion the word simply appears on the plank.
+      // The typed tiles fly to the sign (06, section 2); as the first lands a ring spreads from the sign and
+      // the window swells about it. Under reduced motion the word simply appears on the sign.
       const index = a.index, layer = flyLayer.current;
       const landed = () => {
         const r = signRect(index), st = stageEl.current?.getBoundingClientRect(), bb = bubbleEl.current?.getBoundingClientRect();
@@ -395,9 +390,13 @@ export function DreamScreen() {
       },
     };
 
+    // Development only: `window.__dreamHold`, when set, is how many more ms of the dream's clock may pass (0 holds it
+    // still), so a script can step through a change of world frame by frame on a slow machine.
+    const hold = import.meta.env.DEV ? (window as unknown as { __dreamHold?: number }) : null;
     const step = (now: number) => {
-      const dt = Math.min(50, now - last);
+      let dt = Math.min(50, now - last);
       last = now;
+      if (hold && typeof hold.__dreamHold === 'number') { dt = Math.min(dt, hold.__dreamHold); hold.__dreamHold -= dt; }
       const L = live.current;
       const ph = phaseRef.current;
       if (ph === 'running' || ph === 'ready' || ph === 'crashed' || ph === 'drifting') { L.t += dt; beat.current.beats = advance(beat.current.beats, dt, stageNow); }
@@ -460,7 +459,7 @@ export function DreamScreen() {
     return () => cancelAnimationFrame(raf);
   }, [seed, finish, reduced, length, show, jolt, nudge, signTags, worldOf, lapOf]);
 
-  // One star for each sheep: as a sheep is counted its star sets off from its sign's plank (or from over the sheep, if
+  // One star for each sheep: as a sheep is counted its star sets off from its sign (or from over the sheep, if
   // the sign has gone), and every tenth sheep is a moon show, when the stars all twinkle in a wave.
   useEffect(() => {
     if (!counted) return;

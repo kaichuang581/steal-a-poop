@@ -42,7 +42,9 @@ export const LIGHT_GAIN = { fill: 2.2, sun: 3.0 };
 const easeIn = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k; };
 const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 2;
 const easeBack = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k < 0.6 ? 1.1 * easeOut(k / 0.6) : 1.1 - 0.1 * easeOut((k - 0.6) / 0.4); };
-const lerpColour = (a: string, b: string, k: number) => new Color(a).lerp(new Color(b), Math.min(1, Math.max(0, k)));
+/** `out` set to a, b mixed by k: in place, so the frame makes no new colours. */
+const MIX = new Color();
+const lerpColour = (out: Color, a: string, b: string, k: number) => out.set(a).lerp(MIX.set(b), Math.min(1, Math.max(0, k)));
 
 /** Which model the sheep jumps for a look in a world (v3/03, section 8; the build's rule for which look follows which). */
 const OBSTACLE: Record<WorldN, Record<Look | 'crate', string>> = {
@@ -133,6 +135,7 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
   const gates = useMemo(() => gateKit(festive), [festive]);
   const particles = useMemo(() => particleKit(low || phone), [low, phone]);
   const moonSheep = useMemo(() => moonSheepKit(), []);
+  const waveMemo = useMemo(() => new Map<number, Wave>(), []);
 
   useEffect(() => {
     const prev = scene.fog;
@@ -151,7 +154,9 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
     // Under reduced motion a change of world is a cut (v3/07, section 3.5): the old world is gone at once.
     if (changing && ch && !reduced) shown.add(ch.from);
     const sceneX = (dist: number) => worldX(dist - L.dist) / PLAN_M;
-    const gateX = ch ? sceneX(ch.dist) : 0;
+    // The wave of this change (anim.ts `uGateX`): from where the sheep runs, across the whole window in WAVE_COVER
+    // seconds each way, at the lane's speed as it was when the change began.
+    const wave = waveFor(ch, L, v, A, camX, waveMemo);
     const beats = S.beats;
 
     // ---- the strips, laid end to end along the lane in each world shown
@@ -193,7 +198,10 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
       for (const [, u] of b.uniforms) { u.uBob.value = n === 2 && !reduced ? 1 : 0; u.uTurn.value = n === 3 && !reduced ? 1 : 0; }
       // At rest, unless a change of world below says otherwise.
       for (const g of Object.values(r.sub)) { g.position.y = 0; g.rotation.x = 0; g.visible = true; }
-      for (const [, u] of b.uniforms) { u.uGrow.value = 1; u.uLift.value = 1; u.uPop.value = 0; u.uRise.value = 0; u.uReveal.value = 0; u.uWaveT.value = 1e4; u.uGateX.value = gateX; u.uDropT.value = 1e4; u.uDropDir.value = 1; }
+      for (const [, u] of b.uniforms) {
+        u.uGrow.value = 1; u.uLift.value = 1; u.uPop.value = 0; u.uRise.value = 0; u.uReveal.value = 0; u.uWaveT.value = 1e4; u.uDropT.value = 1e4; u.uDropDir.value = 1;
+        u.uGateX.value = wave.from; u.uFwd.value = wave.fwd; u.uBack.value = wave.back; u.uScroll.value = wave.scroll; u.uCam.value = DREAM_CAM.CAM; u.uCamX.value = camX;
+      }
     }
     const uni = (n: WorldN, tag: Tag) => builds[n]?.uniforms.get(tag);
     const sub = (n: WorldN, tag: Tag) => roots[n]?.sub[tag];
@@ -203,8 +211,15 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
         for (const tag of ['ground', 'far'] as Tag[]) { const g = sub(1, tag); if (g) g.position.y = -9 * easeIn(chT / 0.9); }
         const f = sub(1, 'fence');
         if (f) { f.position.y = -6 * easeIn(chT / 0.6); f.rotation.x = -0.7 * easeIn(chT / 0.6); }
-        for (const tag of ['track', 'farm', 'string', 'sails'] as Tag[]) { const g = sub(1, tag); if (g) g.visible = false; }
-        for (const [tag, u] of builds[2]?.uniforms ?? []) { u.uGrow.value = easeOut(chT / (tag === 'lane' ? 0.5 : 0.4)); u.uLift.value = easeBack((chT - 0.4) / 0.6); }
+        // The farm's track, buildings, bulbs and sails roll away behind the wave as the floating lane rolls in and its
+        // bays rise into place (Brian, 2026-11-29: as world 3's quilt rolls out, now at every change of world).
+        for (const tag of ['track', 'farm', 'string', 'sails'] as Tag[]) { const u = uni(1, tag); if (u) { u.uReveal.value = -1; u.uWaveT.value = chT; } }
+        for (const [tag, u] of builds[2]?.uniforms ?? []) {
+          if (tag === 'aurora') continue;
+          u.uReveal.value = 1; u.uWaveT.value = chT;
+          if (tag === 'lane') u.uRise.value = 1;
+          else { u.uGrow.value = easeOut(chT / 0.4); u.uLift.value = easeBack((chT - 0.4) / 0.6); }
+        }
         AURORA.rise.value = chT - 0.4;
       } else if (ch.to === 3) {
         for (const tag of ['islands', 'string', 'sails', 'aurora'] as Tag[]) { const g = sub(2, tag); if (g) g.position.y = -12 * easeIn(chT / 0.9); }
@@ -245,15 +260,15 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
     const from = changing && ch && !reduced ? ch.from : S.world, k = changing && ch && !reduced ? Math.min(1, chT / 1.2) : 1;
     const skyA = MODELS_SKY[from], skyB = MODELS_SKY[S.world];
     const su = (sky.material as ShaderMaterial).uniforms;
-    for (const key of ['top', 'mid', 'horizon', 'below'] as const) (su[`u_${key}`].value as Color).copy(lerpColour(skyA[key], skyB[key], k));
+    for (const key of ['top', 'mid', 'horizon', 'below'] as const) lerpColour(su[`u_${key}`].value as Color, skyA[key], skyB[key], k);
     su.uHorizon.value = horizonOf(v) / v.h;
-    fog.color.copy(lerpColour(skyA.fog, skyB.fog, k));
+    lerpColour(fog.color, skyA.fog, skyB.fog, k);
     const fA = FOG[from], fB = FOG[S.world];
     fog.near = fA.start + (fB.start - fA.start) * k; fog.far = fA.end + (fB.end - fA.end) * k;
     const la = LIGHT[from], lb = LIGHT[S.world];
-    lights.hemi.color.copy(lerpColour(la.sky, lb.sky, k)); lights.hemi.groundColor.copy(lerpColour(la.ground, lb.ground, k));
+    lerpColour(lights.hemi.color, la.sky, lb.sky, k); lerpColour(lights.hemi.groundColor, la.ground, lb.ground, k);
     lights.hemi.intensity = (la.fill + (lb.fill - la.fill) * k) * LIGHT_GAIN.fill;
-    lights.sun.color.copy(lerpColour(la.sun, lb.sun, k));
+    lerpColour(lights.sun.color, la.sun, lb.sun, k);
     lights.sun.intensity = (la.power + (lb.power - la.power) * k) * LIGHT_GAIN.sun;
     const dir = la.from.map((c, i) => c + (lb.from[i] - c) * k);
     const sheepX = worldX(FIELD.sheepX + FIELD.sheepW / 2) / PLAN_M;
@@ -311,6 +326,29 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
       <primitive object={particles.group} />
     </>
   );
+}
+
+/** The wave of a change of world takes this long to cross the window each way; nothing in view is left for the end. */
+export const WAVE_COVER = 0.8;
+/** The nearest the dream's scenery comes to the camera (scene z): what scrolls past fastest on screen. */
+const Z_NEAR = 4;
+interface Wave { from: number; fwd: number; back: number; scroll: number }
+/**
+ * The wave for a change of world (anim.ts `uGateX`), fixed when the change begins: it starts where the sheep runs, its
+ * right-hand front reaches the window's right edge and its left-hand one the left edge in WAVE_COVER seconds, and the
+ * left-hand one always outruns the scenery scrolling under it, so nothing it has shown is hidden again.
+ */
+function waveFor(ch: DreamWorldState['change'], L: StageLive, v: DreamView, A: number, camX: number, memo: Map<number, Wave>): Wave {
+  if (!ch) return { from: 0, fwd: 16, back: 16, scroll: 0 };
+  let w = memo.get(ch.at);
+  if (!w) {
+    const from = worldX(FIELD.sheepX + FIELD.sheepW / 2) / PLAN_M, half = v.w / (2 * A);
+    const scroll = Math.max(0, (L.speed * PX) / PLAN_M), fastest = (scroll * DREAM_CAM.CAM) / (DREAM_CAM.CAM - Z_NEAR);
+    w = { from, scroll, fwd: Math.max(8, (camX + half - from) / WAVE_COVER), back: Math.max(fastest + 6, (from - (camX - half)) / WAVE_COVER) };
+    memo.clear();
+    memo.set(ch.at, w);
+  }
+  return w;
 }
 
 const MODELS_SKY: Record<WorldN, { top: string; mid: string; horizon: string; below: string; fog: string }> = {

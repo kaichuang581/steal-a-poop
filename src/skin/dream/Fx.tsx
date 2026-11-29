@@ -28,7 +28,7 @@ const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 export const Fx = forwardRef<FxHandle, Props>(function Fx({ w, h, reduced, children }, ref) {
   const over = useRef<HTMLCanvasElement>(null);
-  const S = useMemo(() => ({ rings: [] as Ring[], t: 0 }), []);
+  const S = useMemo(() => ({ rings: [] as Ring[], t: 0, drawn: false }), []);
   const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1);
   useImperativeHandle(ref, () => ({
     ring(x, y, wide) {
@@ -41,9 +41,13 @@ export const Fx = forwardRef<FxHandle, Props>(function Fx({ w, h, reduced, child
       const o = over.current?.getContext('2d');
       if (!o) return;
       S.rings = S.rings.filter((r) => t - r.at < r.ms);
+      // Nothing to draw and nothing drawn last frame: leave the canvas alone. Clearing a window-sized canvas every frame
+      // made the browser send all of it to the screen again each time, rings or not (Brian, 2026-11-29: "really laggy").
+      if (!S.rings.length && !S.drawn) return;
       o.setTransform(1, 0, 0, 1, 0, 0);
       o.clearRect(0, 0, o.canvas.width, o.canvas.height);
-      if (!S.rings.length) return;
+      S.drawn = S.rings.length > 0;
+      if (!S.drawn) return;
       o.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const r of S.rings) {
         // A ring of 2 px squares, never a smooth line: from nothing to its size, fading.

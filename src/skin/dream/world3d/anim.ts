@@ -21,9 +21,23 @@ export interface AnimUniforms {
   uLift: { value: number };
   /** Islands bob (1) or not (0). */
   uBob: { value: number };
-  /** The gate the wave runs from, world x in metres; seconds since it began (1e4 at rest). */
+  /**
+   * The wave of a change of world (Brian, 2026-11-29: the road "sort of like rolls ... make that for each map
+   * transition ... sometimes that glitches out"). It is reckoned on the screen, not along the lane: `uGateX` is where it
+   * starts (scene x on the plane z = 0, where the sheep runs), and from there one front runs right at `uFwd` and one
+   * left at `uBack`, in metres a second on that plane, while the scenery goes on scrolling left at `uScroll` (scene
+   * metres a second). A point at depth z is placed on that plane by the camera, `uCam` metres back at `uCamX`. So the
+   * fronts always cross the whole window in the same time, however fast the lane runs, and a point once shown stays
+   * shown (`uBack` is kept faster than anything scrolls). `uWaveT`: seconds since it began (1e4 at rest). With `uCam`
+   * huge and `uScroll` 0 it is the old plain distance from `uGateX` at 16 m a second (the moon's fill uses that).
+   */
   uGateX: { value: number };
   uWaveT: { value: number };
+  uFwd: { value: number };
+  uBack: { value: number };
+  uScroll: { value: number };
+  uCam: { value: number };
+  uCamX: { value: number };
   /** Squares behind the wave pop up (1) or drop flat (-1); 0 none. */
   uPop: { value: number };
   /** New track bays rise 0.3 m into place as the wave reaches them (1). */
@@ -38,20 +52,37 @@ export interface AnimUniforms {
 }
 export const animUniforms = (): AnimUniforms => ({
   uBeat: { value: 0 }, uGrow: { value: 1 }, uLift: { value: 1 }, uBob: { value: 0 }, uGateX: { value: 0 }, uWaveT: { value: 1e4 },
+  uFwd: { value: 16 }, uBack: { value: 16 }, uScroll: { value: 0 }, uCam: { value: 1e9 }, uCamX: { value: 0 },
   uPop: { value: 0 }, uRise: { value: 0 }, uReveal: { value: 0 }, uDropT: { value: 1e4 }, uDropDir: { value: 1 }, uTurn: { value: 0 },
 });
 
+/**
+ * Seconds since the wave reached the point at world x, z (negative: not yet). See `uGateX`: on the plane z = 0 the point
+ * is at u, scrolling left at c; it was at u + c t when the wave began, right of the start (reached by the front going
+ * right) or left of it (by the front going left).
+ */
+const WAVE = /* glsl */ `
+uniform float uGateX, uWaveT, uFwd, uBack, uScroll, uCam, uCamX;
+float waveAt( float x, float z ) {
+  float k = max( 0.05, ( uCam - z ) / uCam );
+  float u = uCamX + ( x - uCamX ) / k, c = uScroll / k, t = min( uWaveT, 1e3 );
+  float u0 = u + c * t;
+  return u0 >= uGateX ? t - ( u0 - uGateX ) / ( uFwd + c ) : t - ( uGateX - u0 ) / max( 0.01, uBack - c );
+}
+`;
 const VERT_PARS = /* glsl */ `
 attribute vec4 anim;
 attribute vec3 spin;
-uniform float uBeat, uGrow, uLift, uBob, uGateX, uWaveT, uPop, uRise, uReveal, uDropT, uDropDir, uTurn;
+uniform float uBeat, uGrow, uLift, uBob, uPop, uRise, uReveal, uDropT, uDropDir, uTurn;
 varying float vWorldX;
+varying float vWorldZ;
+${WAVE}
 `;
 const VERT = /* glsl */ `#include <begin_vertex>
 {
   vec4 w0 = modelMatrix * vec4( transformed, 1.0 );
-  // The wave from a gate, 16 m a second; a quilt row 40 ms after the one before it.
-  float tw = uWaveT - abs( w0.x - uGateX ) / 16.0 - max( anim.z, 0.0 ) * 0.04;
+  // The wave (see waveAt); a quilt row 40 ms after the one before it.
+  float tw = uWaveT > 1e3 ? 1e4 : waveAt( w0.x, w0.z ) - max( anim.z, 0.0 ) * 0.04;
   if ( anim.x > -999.0 ) {
     if ( uPop > 0.5 ) {
       float s = tw < 0.0 ? 0.0 : tw < 0.11 ? 1.15 * tw / 0.11 : tw < 0.22 ? 1.15 - 0.15 * ( tw - 0.11 ) / 0.11 : 1.0;
@@ -78,14 +109,17 @@ const VERT = /* glsl */ `#include <begin_vertex>
     transformed.y += ( 1.0 - k ) * 9.0;
   }
   vWorldX = w0.x;
+  vWorldZ = w0.z;
 }`;
 const FRAG_PARS = /* glsl */ `
-uniform float uGateX, uWaveT, uReveal;
+uniform float uReveal;
 varying float vWorldX;
+varying float vWorldZ;
+${WAVE}
 `;
 const FRAG = /* glsl */ `
   if ( uReveal != 0.0 ) {
-    float inside = abs( vWorldX - uGateX ) < uWaveT * 16.0 ? 1.0 : -1.0;
+    float inside = uWaveT > 1e3 || waveAt( vWorldX, vWorldZ ) >= 0.0 ? 1.0 : -1.0;
     if ( inside * uReveal < 0.0 ) discard;
   }
 #include <clipping_planes_fragment>`;

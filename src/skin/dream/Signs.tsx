@@ -15,23 +15,26 @@ import type { DreamView } from './stage';
 export const SLOTS = 4;
 
 /**
- * A sign's board (docs/dream/v3/08, section 5), the same in every world because it is the thing you read: level, its
- * top at the post's chain ends; the letters your word must start with as lantern tiles, three sunk squares for the
- * letters that are yours, and a plank your accepted word lands on. No tick badge: the filled plank and the obstacle's
- * lit lanterns say the word counted.
+ * A sign's board (Brian, 2026-11-29: "make the sign where u see the word better, i like the fence post but i dont like
+ * the blue and orange thing also it has these weird 3 gaps on the sign"), the same in every world because it is the
+ * thing you read. A board of two planks hung from the post's chains, in the post's own wood, nailed at its top corners,
+ * with one line painted on it: the letters your word must start with in gold, then "…". When your word is taken the
+ * rest of it is painted on after them in cream, letter by letter as the tiles arrive, and the "…" goes. No sunk
+ * squares, no empty plank, no navy face and no ember outline.
  */
 export function SignBoard({ view }: { view: FenceView }) {
-  const word = view.locked ? view.word.toUpperCase() : '';
+  const must = view.letters.map((ch) => ch.toUpperCase());
+  const rest = view.locked ? [...view.word.toUpperCase()].slice(must.length) : [];
   return (
     <div className="dr-sign" data-wrong={view.wrong || undefined} data-done={view.locked || undefined}>
       <div className="dr-sign-board">
-        <div className="dr-sign-letters">
-          {view.letters.map((ch, i) => <span key={i} className="dr-tile dr-tile--lantern">{ch.toUpperCase()}</span>)}
-          <span className="dr-sign-dots"><i /><i /><i /></span>
-        </div>
-        {/* Your word lands here: the sign's own letters with the first tile to arrive, then each tile as it flies in. */}
-        <div className="dr-sign-plank" style={{ '--n': Math.max(1, word.length) } as CSSProperties}>
-          {[...word].map((ch, i) => <span key={i} className="dr-sign-word" style={{ animationDelay: `${FLIGHT.ms + Math.max(0, i - view.letters.length) * FLIGHT.stagger}ms` }}>{ch}</span>)}
+        <i className="dr-sign-seam" />
+        <i className="dr-sign-nail" data-side="l" /><i className="dr-sign-nail" data-side="r" />
+        <div className="dr-sign-line" style={{ '--n': must.length + Math.max(1, rest.length) } as CSSProperties}>
+          {must.map((ch, i) => <b key={`m${i}`} className="dr-sign-ch" data-must>{ch}</b>)}
+          {view.locked
+            ? rest.map((ch, i) => <b key={`r${i}`} className="dr-sign-ch dr-sign-ch--in" style={{ animationDelay: `${FLIGHT.ms + i * FLIGHT.stagger}ms` }}>{ch}</b>)
+            : <b className="dr-sign-ch dr-sign-more" aria-hidden="true" />}
         </div>
       </div>
     </div>
@@ -49,16 +52,26 @@ export function Signs({ fences, tags, root }: { fences: readonly FenceView[]; ta
 
 /**
  * How high a sign hangs in a view: its board's top, CSS px above the ground line, so that the board's bottom clears
- * the standing sheep by a gap; and whether the window is tall enough for the word plank at all (a small phone with
- * its keyboard up drops it). The sheep leaps through that height, so a jumped fence's board gives way to it.
+ * the standing sheep by a gap. The sheep leaps through that height, so a jumped fence's board gives way to it.
  */
-export function signLayout(v: DreamView, ui: { u: number; phone: boolean }): { hang: number; plank: boolean } {
+export function signLayout(v: DreamView, ui: { u: number; phone: boolean }): { hang: number } {
   const gap = ui.phone ? 10 : 16 * ui.u, stand = ART * SHEEP_ART.hat * v.s;
-  const plank = v.ground - (ui.phone ? 52 : 60 * ui.u) >= stand + gap + signHeight(ui.phone, ui.u, true);
-  return { hang: stand + gap + signHeight(ui.phone, ui.u, plank), plank };
+  return { hang: stand + gap + signHeight(ui.phone, ui.u) };
 }
 
 const FW = FIELD.fenceW, near = FIELD.sheepX + FIELD.sheepW;
+/**
+ * A board's size, measured once for what it says: reading it every frame made the browser lay the page out again
+ * each frame the sheep was near a sign.
+ */
+const sizes = new WeakMap<HTMLElement, { key: string; w: number; h: number }>();
+function boardSize(board: HTMLElement): { w: number; h: number } {
+  const key = `${board.textContent}|${board.hasAttribute('data-done')}`, was = sizes.get(board);
+  if (was && was.key === key) return was;
+  const now = { key, w: board.offsetWidth, h: board.offsetHeight };
+  sizes.set(board, now);
+  return now;
+}
 /**
  * The last guard of v3/08, section 5: whether the drawn sheep's box (its hat included, at its height in the leap) and
  * a board hung at `mid`, `top` overlap on screen, so the board fades to 35% while they do. The board's size is read
@@ -69,7 +82,7 @@ function overSheep(L: StageLive, v: DreamView, mid: number, top: number, tag: HT
   if (Math.abs(mid - (x0 + x1) / 2) > (x1 - x0) / 2 + 200) return false;
   const lift = L.jumpAt === null ? 0 : drawnLift(L.t - L.jumpAt), board = tag.firstElementChild as HTMLElement | null;
   if (!board) return false;
-  const w = board.offsetWidth, h = board.offsetHeight, y0 = v.ground - (lift + ART * SHEEP_ART.hat) * v.s;
+  const { w, h } = boardSize(board), y0 = v.ground - (lift + ART * SHEEP_ART.hat) * v.s;
   return mid - w / 2 < x1 && mid + w / 2 > x0 && top < v.ground - lift * v.s && top + h > y0;
 }
 /**

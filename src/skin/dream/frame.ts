@@ -19,7 +19,7 @@ export const SHADE = 4;
 
 /** The tray's parts, in the plan's px (times `u`). */
 export const TRAY = {
-  computer: { tile: 40, side: 6, gap: 6, sizes: [40, 36, 32, 28], padX: 16, padTop: 14, padBottom: 12, band: 8, jump: 96, jumpGap: 14, meter: 8, meterGap: 8, slots: 7, bottom: 14 },
+  computer: { tile: 44, side: 6, gap: 6, sizes: [44, 40, 36, 32, 28, 24], padX: 16, padTop: 14, padBottom: 12, band: 8, jump: 100, jumpGap: 14, meter: 8, meterGap: 10, slots: 6, bottom: 14 },
   phone: { tile: 28, side: 4, gap: 5, sizes: [28, 24, 20], padX: 10, padTop: 9, padBottom: 8, band: 8, jump: 76, jumpGap: 8, meter: 6, meterGap: 6, slots: 0, bottom: 6 },
 } as const;
 
@@ -287,20 +287,21 @@ export function pixelDisc(d: number): string {
 // ---------- the sign ----------
 
 /**
- * The sign's board (v3/08, section 5), in the plan's px (times `u`): what `signHeight` and the stylesheet both lay out.
- * Its top is where the post's chains end: no bar or chains of its own. `dot`, `dgap`: the three sunk squares.
+ * The sign's board (Brian, 2026-11-29), in the plan's px (times `u`): what `signHeight` and the stylesheet both lay out.
+ * Its top is where the post's chains end. One painted line: `letter` its type size, a capital about 0.78 of it wide and
+ * the "…" about 0.9.
  */
 export const SIGN_BOARD = {
-  computer: { tile: 42, side: 6, gap: 8, padTop: 12, padX: 20, padBottom: 10, plank: 20, plankGap: 8, dot: 10, dgap: 4, depth: 6, min: 150 },
-  phone: { tile: 30, side: 4, gap: 5, padTop: 8, padX: 12, padBottom: 8, plank: 16, plankGap: 6, dot: 8, dgap: 3, depth: 4, min: 150 },
+  computer: { letter: 40, padTop: 10, padX: 18, padBottom: 10, depth: 5, min: 104 },
+  phone: { letter: 28, padTop: 7, padX: 12, padBottom: 7, depth: 4, min: 76 },
 } as const;
-/** The board's height, its side included; `plank` false on a window too short for the word plank. */
-export function signHeight(phone: boolean, u: number, plank = true): number {
+/** The board's height, its side included. */
+export function signHeight(phone: boolean, u: number): number {
   const S = phone ? SIGN_BOARD.phone : SIGN_BOARD.computer;
-  return (S.padTop + S.tile + S.side + (plank ? S.plankGap + S.plank : 0) + S.padBottom + S.depth) * u;
+  return (S.padTop + S.letter + S.padBottom + S.depth) * u;
 }
-/** The board's width for `n` letters: what they and the sunk squares need, and never under 150. */
+/** The board's width for `n` letters and the "…" after them, never under its minimum. */
 export function signWidth(n: number, phone: boolean, u: number): number {
   const S = phone ? SIGN_BOARD.phone : SIGN_BOARD.computer;
-  return Math.max(S.min, 2 * S.padX + n * S.tile + n * S.gap + 3 * S.dot + 2 * S.dgap) * u;
+  return Math.max(S.min, 2 * S.padX + (n * 0.78 + 0.9) * S.letter) * u;
 }

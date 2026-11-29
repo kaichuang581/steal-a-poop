@@ -96,9 +96,10 @@ interface TrayProps {
 }
 
 /**
- * The tray: a small board with the quilt band along its top. The sign's letters stand in it as lantern tiles, yours
- * arrive as wool tiles, the next place has the orange ring and a caret, and the meter under them runs down as the
- * fence nears the sheep.
+ * The tray: a small board with the quilt band along its top. The word is centred in it (Brian, 2026-11-29: "it looks
+ * awful and isnt centered and hard to see"): the sign's letters as lantern tiles, yours as wool tiles, the places still
+ * to fill as lighter sockets with a pale dash, the next one ringed with a caret, all centred in the room Jump leaves on
+ * the right. The meter under them, centred the same way, runs down as the fence nears the sheep.
  */
 export function Tray({ frame, sign, typed, wrong, left, typeAhead, over, canJump, onJump, children }: TrayProps) {
   const { phone, u } = frame, T = phone ? TRAY.phone : TRAY.computer;
@@ -110,9 +111,10 @@ export function Tray({ frame, sign, typed, wrong, left, typeAhead, over, canJump
   const hidden = slots > fit ? slots - fit + 1 : 0, shown = rest.slice(hidden);
   const n = meterSegments(frame.tiles, phone, u), lit = left === null ? 0 : Math.ceil(left * n - 1e-6);
   const box: Box = frame.tray;
+  const px = (v: number) => (phone ? `${v}px` : `calc(${v} * var(--u))`);
   return (
     <div className="dr-tray rc-board" data-over={over || undefined} data-wrong={wrong || undefined}
-      style={{ left: box.x, top: box.y, width: box.w, height: box.h, '--t': `calc(${size} * var(--u))`, '--d': `calc(${size >= 36 ? T.side : T.side - 1} * var(--u))` } as CSSProperties}>
+      style={{ left: box.x, top: box.y, width: box.w, height: box.h, '--t': px(size), '--d': px(size >= 36 ? T.side : T.side - 1), '--jw': px(T.jump), '--jg': px(T.jumpGap) } as CSSProperties}>
       <QuiltBand />
       <div className="dr-tray-row">
         <div className="dr-tray-tiles" aria-hidden="true">
@@ -219,7 +221,7 @@ export function ReadyBoard({ practice, touch }: { practice: boolean; touch: bool
       <h2>{practice ? 'How far can you run?' : 'Count sheep to keep the farmer asleep'}</h2>
       <div className="dr-ready-steps">
         <figure>
-          <div className="dr-ready-pic rc-well"><span className="dr-ready-sign"><span className="dr-tile dr-tile--lantern">S</span><i /><i /><i /></span></div>
+          <div className="dr-ready-pic rc-well"><span className="dr-ready-sign dr-sign"><span className="dr-sign-board"><i className="dr-sign-seam" /><span className="dr-sign-line" style={{ '--n': 2 } as CSSProperties}><b className="dr-sign-ch" data-must>S</b><b className="dr-sign-ch dr-sign-more" /></span></span></span></div>
           <figcaption>Read the sign</figcaption>
         </figure>
         <Art name="arrow-right" className="dr-ready-arrow" />

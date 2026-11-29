@@ -84,7 +84,7 @@
   .qz-tiles { grid-template-columns: 1fr; gap: 14px; }
   .qz-tile { aspect-ratio: auto; display: flex; flex-direction: column; }
   .qz-window { position: relative; inset: auto; height: 50cqw; clip-path: none; }
-  .qz-tile[data-mode="casual"] .qz-art { object-position: 50% 50%; }
+  .qz-tile[data-mode="casual"] .qz-art { object-position: 50% 58%; }
   .qz-tile[data-mode="ranked"] .qz-art, .qz-tile[data-mode="ranked"] .qz-flash { object-position: 50% 62%; }
   .qz-plate { position: relative; left: auto; right: auto; bottom: auto; gap: 10px; padding: 12px 14px 14px; clip-path: none; }
   .qz-tile:hover { transform: none; }

@@ -36,7 +36,7 @@
       "width": 240,
       "height": 240,
       "alpha": true,
-      "modelHash": "8934507231cdda66d5f6d0ff82c7cd060dfce907ae10d1a5b4e922e2ed3cdc20",
+      "modelHash": "57b5ef33bd16b1a573ac3230bdbd1ab843da693f26b6e1ea19ee05dba86d0140",
       "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
       "fileHash": "6d149f74149fe6c0ec8925f0c289ec89b16e934d4a7f9215a7850bc2b4854c30"
     },
@@ -51,9 +51,9 @@
       "width": 800,
       "height": 880,
       "alpha": false,
-      "modelHash": "8934507231cdda66d5f6d0ff82c7cd060dfce907ae10d1a5b4e922e2ed3cdc20",
+      "modelHash": "57b5ef33bd16b1a573ac3230bdbd1ab843da693f26b6e1ea19ee05dba86d0140",
       "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
-      "fileHash": "9382f892c30dfdb90cd79b36efbe3ca30986f781576954ef092c79f7f403061d"
+      "fileHash": "f20be1d7ea3cad0cf5ce0dc9356f65127bf4c15fc98d567c9a25f3bb3d13c2c4"
     },
     {
       "id": "play/ranked-flash",
@@ -66,9 +66,9 @@
       "width": 800,
       "height": 880,
       "alpha": true,
-      "modelHash": "8934507231cdda66d5f6d0ff82c7cd060dfce907ae10d1a5b4e922e2ed3cdc20",
+      "modelHash": "57b5ef33bd16b1a573ac3230bdbd1ab843da693f26b6e1ea19ee05dba86d0140",
       "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
-      "fileHash": "14b2894fb09999134f9722f616a3a907feea3dba6caf1c4518c2747b0622a66f"
+      "fileHash": "7f6f6d9ba498e02de115bc087842fb670b1639e39318951091ab8af5910f0c37"
     },
     {
       "id": "play/ranked",
@@ -81,9 +81,9 @@
       "width": 800,
       "height": 880,
       "alpha": false,
-      "modelHash": "8934507231cdda66d5f6d0ff82c7cd060dfce907ae10d1a5b4e922e2ed3cdc20",
+      "modelHash": "57b5ef33bd16b1a573ac3230bdbd1ab843da693f26b6e1ea19ee05dba86d0140",
       "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
-      "fileHash": "f5d5ec5b1b0237c817f83b520d34d465b0117907dd9863266f589a491bf1ea47"
+      "fileHash": "20aa3cd60c694f09adac4865a9a924612f3128ca27edb7582d3a75dd5ac757ad"
     },
     {
       "id": "shop/blast-bubblegum",

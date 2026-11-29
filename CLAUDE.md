@@ -3064,3 +3064,26 @@ make the winning screen better with that same philosophy cuz rn it looks awful, 
   software renderer pass `?dpr=0.5&gfx=low`: at full size a frame takes about 2 s, and a solo game's clock leaves out
   every stall over 400 ms, so the game barely moves.
 
+## The chooser's pictures and the link preview, redrawn (Brian, 2026-11-29)
+"why do the sheep not look like sheep there they look like blobs, terrible anatomy ... make something of that quality to
+refine the two art u made there", of the Queue chooser's Casual and Ranked pictures, and "make this better" of the link
+preview (public/og.png), with two pages on pixel art from spritefusion.com for quality (not style).
+- Every sheep in tools/art/playArt.js is `sheepFigure` / `headFigure`: a barrel of fleece (an ellipse with heaped curls)
+  on four thin dark legs, a dark face (skull and long muzzle) under a woolly cap, an ear out sideways with its pink inside,
+  an eye with a glint, a short tail; lit from the upper left in a six-step wool ramp, the outline broken where the light
+  falls. Options: k (size), sit (on the sled), scarf, ram (curled horns: a spiral that thins toward its tip, ridged),
+  headDown with tilt (the head turned nose-down about the jaw, every shape measured in the head's own space so a turned
+  head is drawn as cleanly as a level one), brace (legs set back). Don't go back to the puff-blob sheep.
+- Casual: the scarf sheep stands forward of the fence (k 1.3, feet at y 129) with a soft shadow; the phone's strip shows
+  50% 58% of the picture (chooser.css) so its feet are in it. Ranked: the rams (k 1.3) lower their heads (tilt 0.95) and
+  meet brow to brow at the impact star; the stands are three rows of farm animals' heads (sheep, cow, pig, hen, goat) on
+  shoulders in their side's shirt, dimmed by row, a rim of floodlight on each head, now and then a flag. The bunting that
+  was in the code never drew (it read `by` before it was set) and is gone.
+- The link preview is the 'og' scene of the same file, 240 x 126 (`OG_ART`), baked 5 times up to 1200 x 630 by
+  `node tools/renderOgArt.mjs` (PW_CHROMIUM may name a Chromium: /opt/pw-browsers/chromium-1243/chrome-linux64/chrome
+  here). It is not in the bake manifest (not a model's photograph). The name is in bold 5 x 7 capitals on wool letter
+  tiles on a rack, the D in lantern gold; "CHAIN WORDS." and "KEEP YOUR WOOL." under it; a night farm, the barn's doors
+  lit; one sheep's bubble says WOOL with the L lit, the next sheep's bubble has an L and a cursor, and the ice bomb (3 on
+  its face, fuse sparking) sits between them. Checked at 400 px wide, the size Discord shows it.
+- `PLAY_ART`'s line must stay as it is: tools/bake/stale.ts copies it. The preview's size is its own line, `OG_ART`.
+

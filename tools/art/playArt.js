@@ -7,6 +7,12 @@
 //    sledding down the slope.
 //  - Ranked, "the rink": a night match on the ice. Floodlights, fireworks, a crowd of farm animals in the stands with
 //    camera flashes, the red corner against the blue corner, two rams meeting head on in the spotlight.
+//  - 'og', the link preview (tools/renderOgArt.mjs, public/og.png): the name on letter tiles over a night on the farm.
+//
+// Every sheep is `sheepFigure` (Brian, 2026-11-29, of the first ones: "why do the sheep not look like sheep there they
+// look like blobs, terrible anatomy"): a barrel of fleece on four thin dark legs, a dark face with a long muzzle under
+// a woolly cap, an ear out sideways, a short tail, lit from the upper left, the outline broken where the light falls.
+// The same figure sits on a sled, wears a scarf, or grows a ram's curled horns and lowers its head to butt.
 //
 // Each scene is SCENE.W x SCENE.H pixels; tools/renderPlayArt.mjs scales them up by whole pixels (nearest neighbour), so
 // every pixel stays square. Two small layers move in the chooser: 'casual-snow' (a tile of falling snow) and
@@ -17,9 +23,25 @@
 
 /* eslint-disable */
 var PLAY_ART = { SCALE: 5, SCENE: { W: 160, H: 176 }, SNOW: { W: 48, H: 48 } };
+/** The link preview's size (tools/renderOgArt.mjs scales it by PLAY_ART.SCALE to 1200 x 630). */
+var OG_ART = { W: 240, H: 126 };
+
+/** The 5 x 7 capitals the link preview's words are set in (the letter board's own font, src/skin/voxel/table.ts). */
+var FONT5 = {
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  C: ['.####', '#....', '#....', '#....', '#....', '#....', '.####'], D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  G: ['.####', '#....', '#....', '#.###', '#...#', '#...#', '.####'], H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  I: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '#####'], K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'], S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
+  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'], '.': ['.....', '.....', '.....', '.....', '.....', '.##..', '.##..'],
+};
 
 function drawPlayArt(name) {
-  var size = name === 'casual-snow' ? PLAY_ART.SNOW : PLAY_ART.SCENE;
+  var size = name === 'casual-snow' ? PLAY_ART.SNOW : name === 'og' ? OG_ART : PLAY_ART.SCENE;
   var W = size.W, H = size.H;
   var cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -80,6 +102,7 @@ function drawPlayArt(name) {
   else if (name === 'casual-snow') snowTile();
   else if (name === 'ranked') ranked(false);
   else if (name === 'ranked-flash') ranked(true);
+  else if (name === 'og') og();
   ctx.putImageData(img, 0, 0);
   return cv;
 
@@ -117,6 +140,350 @@ function drawPlayArt(name) {
     }
   }
 
+
+  // ---- the sheep, for both scenes ----
+  /**
+   * A sheep side on, built the way a sheep is: a deep barrel of fleece on four thin dark legs, a dark face with a long
+   * muzzle under a woolly cap, an ear out sideways, a short tail. (cx, gy) is the middle of the fleece and the ground
+   * under its hooves; it faces +x when dir is 1. Options: k its size (1 is a fleece 25 pixels long); wool, the fleece's
+   * ramp [outline, deep, shade, body, lit, highlight]; face {a lit, b, c shade, e eye, g glint, k inside of the ear};
+   * ink the outline; scarf [colour, shade]; sit (sat down, front legs forward, on a sled); ram [four horn tones] for
+   * curled horns; headDown (lowered to butt); brace (legs set back, pushing); band [colour, shade] round the brow.
+   * Lit from the upper left; the outline is broken where the light falls on the wool.
+   */
+  function sheepFigure(cx, gy, dir, o) {
+    var k = o.k || 1, ink = o.ink, W8 = o.wool, F = o.face;
+    var X = function (dx) { return Math.round(cx + dir * dx * k); }, Y = function (dy) { return Math.round(gy + dy * k); };
+    function leg(lx, near) {
+      var a = near ? F.b : F.c, b = near ? F.c : F.c;
+      if (o.sit) { // tucked forward, the hooves showing in front of the fleece
+        for (var i = 0; i < Math.round(6 * k); i++) { put(X(lx) + dir * i, Y(-2), a); put(X(lx) + dir * i, Y(-1), b); }
+        put(X(lx) + dir * Math.round(6 * k), Y(-2), F.e); put(X(lx) + dir * Math.round(6 * k), Y(-1), F.e);
+        return;
+      }
+      var w = Math.max(2, Math.round(2 * k)), top = Y(-9), n = gy - top;
+      for (var y = top; y < gy; y++) {
+        var t = (y - top) / n, back = o.brace ? -Math.round(t * t * 4 * k) : 0;
+        for (var i = 0; i < w; i++) put(X(lx) + dir * (i + back), y, y >= gy - Math.max(1, Math.round(1.5 * k)) ? F.e : i === 0 ? a : b);
+      }
+    }
+    if (!o.sit) { leg(-9, false); leg(5, false); }
+    // The fleece: a barrel with heaped curls round its edge.
+    var E = { y: -12.5, rx: 12.5, ry: 7 };
+    var B = [[-11, -14, 3.6], [-7, -18, 3.6], [-2, -19.2, 3.8], [3, -19.2, 3.8], [8, -17.6, 3.4], [11.5, -13.5, 3], [-13, -10, 3.2], [-10, -6.4, 3], [-4, -5.6, 3], [2, -5.6, 3], [7.5, -6.2, 3], [11.5, -9, 2.8]];
+    if (o.sit) { E.y = -8; B = B.map(function (b) { return [b[0], b[1] + 4.5, b[2]]; }); }
+    var ecx = cx, ecy = gy + E.y * k;
+    var inE = function (x, y) { var dx = (x + 0.5 - ecx) / (E.rx * k), dy = (y + 0.5 - ecy) / (E.ry * k); return dx * dx + dy * dy <= 1; };
+    var bumps = B.map(function (p) { return [cx + dir * p[0] * k, gy + p[1] * k, p[2] * k]; });
+    var inB = function (x, y) { for (var i = 0; i < bumps.length; i++) { var p = bumps[i]; if (Math.hypot(x + 0.5 - p[0], y + 0.5 - p[1]) <= p[2]) return i; } return -1; };
+    var inside = function (x, y) { return inE(x, y) || inB(x, y) >= 0; };
+    var light = function (nx, ny) { var l = -(nx * 0.55 + ny * 0.85); return l > 0.5 ? 5 : l > 0.02 ? 4 : l > -0.42 ? 3 : 2; };
+    var x0 = Math.floor(cx - 18 * k), x1 = Math.ceil(cx + 18 * k), y0 = Math.floor(gy - 26 * k);
+    for (var y = y0; y <= gy; y++) for (var x = x0; x <= x1; x++) {
+      if (inside(x, y)) {
+        var t;
+        if (inE(x, y)) t = light((x + 0.5 - ecx) / (E.rx * k + 0.5), (y + 0.5 - ecy) / (E.ry * k + 0.5));
+        else { var p = bumps[inB(x, y)]; t = light((x + 0.5 - p[0]) / p[2], (y + 0.5 - p[1]) / p[2]); }
+        if (!inside(x, y + 1)) t = Math.min(t, 2);
+        put(x, y, W8[t]);
+      } else if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1)) {
+        var lit = !inside(x - 1, y) && !inside(x, y - 1) && (inside(x + 1, y) || inside(x, y + 1));
+        put(x, y, lit && y < ecy - 1 ? W8[2] : ink);
+      }
+    }
+    // Curls: small hooks a step darker on the lit and middle wool.
+    var tierAt = function (x, y) { var c = get(x, y); if (!c) return -1; for (var i = 1; i < W8.length; i++) if (W8[i][0] === c[0] && W8[i][1] === c[1] && W8[i][2] === c[2]) return i; return -1; };
+    [[-7, -15], [-1, -16], [5, -14.5], [-9, -10], [-3, -11], [3, -10], [8, -11]].forEach(function (c) {
+      var bx = X(c[0]), by = Y(o.sit ? c[1] + 4.5 : c[1]);
+      [[0, 0], [dir, 0], [dir * 2, 1]].forEach(function (d) { var x = bx + d[0], y = by + d[1], t = tierAt(x, y); if (t >= 3 && inside(x, y + 1)) put(x, y, W8[t - 1]); });
+    });
+    // The tail.
+    var tx = X(-14), ty = Y(o.sit ? -8.5 : -13);
+    [[0, 0, 3], [-1, 1, 2], [0, 1, 3], [-1, 2, 2], [-2, 1, 0], [-2, 2, 0], [-1, 3, 0], [0, -1, 0], [-1, 0, 0]].forEach(function (t) { put(tx + dir * t[0], ty + t[1], t[2] ? W8[t[2]] : ink); });
+    if (o.sit) { leg(4, true); leg(7, false); } else { leg(-6, true); leg(8, true); }
+    var hd = o.headDown ? 1 : 0;
+    headFigure(X(9 + hd * 3), Y(o.sit ? -21.5 : -26 + hd * 3.5), dir, k, o, F, W8, ink);
+    if (o.scarf) {
+      // A knitted scarf wrapped round the neck under the jaw, its stitches in rows, one end hanging down the chest.
+      var sc = o.scarf, sx = X(8), sy = Y(o.sit ? -15 : -19.5);
+      for (var i = 0; i <= Math.round(5 * k); i++) for (var j = 0; j < 4; j++) {
+        var yy = sy + j + Math.round(i * 0.25);
+        put(sx + dir * i, yy, j === 0 ? ink : j === 3 ? sc[1] : (i + j) % 3 === 0 ? sc[1] : sc[0]);
+      }
+      for (var j = 0; j < 7; j++) for (var i = 0; i < 3; i++) put(sx + dir * (1 + i - Math.floor(j / 3)), sy + 3 + j, i === 0 || j === 6 ? (j === 6 ? sc[1] : ink) : (j % 2 ? sc[1] : sc[0]));
+      put(sx + dir * 2, sy + 10, sc[0]); put(sx, sy + 10, sc[0]);
+    }
+  }
+  /**
+   * The head, (hx, hy) its top-left as it faces +x: skull and muzzle in the face's three tones, the eye and its glint,
+   * nostril and mouth, an ear (or a ram's horn curling round it), a band round the brow, a woolly cap on the poll. With
+   * headDown the whole head turns nose-down about the back of the jaw, so the brow leads. Every shape is measured in the
+   * head's own space and drawn pixel by pixel from there, so a turned head is as clean as a level one.
+   */
+  function headFigure(hx, hy, dir, k, o, F, W8, ink) {
+    var ang = o.headDown ? (o.tilt === undefined ? 0.45 : o.tilt) : 0, ca = Math.cos(ang), sa = Math.sin(ang), pvx = 4 * k, pvy = 9.5 * k;
+    function toHead(x, y) { var dx = x - pvx, dy = y - pvy; return [pvx + dx * ca + dy * sa, pvy - dx * sa + dy * ca]; }
+    function toScreen(x, y) { var dx = x - pvx, dy = y - pvy; return [pvx + dx * ca - dy * sa, pvy + dx * sa + dy * ca]; }
+    var P = function (x, y, c) { put(hx + dir * Math.round(x), hy + Math.round(y), c); };
+    var at = function (test, x, y) { var h = toHead(x + 0.5, y + 0.5); return test(h[0], h[1]); };
+    var sk = [6 * k, 6.5 * k, 4.6 * k], mz = [11.2 * k, 8.6 * k, 4.2 * k, 3.3 * k];
+    var face = function (u, v) { var dx = (u - mz[0]) / mz[2], dy = (v - mz[1]) / mz[3]; return Math.hypot(u - sk[0], v - sk[1]) <= sk[2] || dx * dx + dy * dy <= 1; };
+    var mid = toScreen(8.5 * k, 7.5 * k), x0 = Math.floor(-6 * k), x1 = Math.ceil(20 * k), y0 = Math.floor(-6 * k), y1 = Math.ceil(20 * k);
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      if (at(face, x, y)) {
+        var nx = (x + 0.5 - mid[0]) / (7 * k), ny = (y + 0.5 - mid[1]) / (5 * k), l = -(nx * 0.5 + ny * 0.9), hv = toHead(x + 0.5, y + 0.5);
+        var c = !at(face, x, y + 1) ? F.c : l > 0.35 ? F.a : l > -0.35 ? F.b : F.c;
+        if (o.band && hv[1] >= 3 * k && hv[1] < 3 * k + 2 && hv[0] < 10.5 * k) c = hv[1] < 3 * k + 1 ? o.band[0] : o.band[1];
+        P(x, y, c);
+      } else if (at(face, x + 1, y) || at(face, x - 1, y) || at(face, x, y + 1) || at(face, x, y - 1)) P(x, y, ink);
+    }
+    var Q = function (u, v, c) { var s2 = toScreen(u + 0.5, v + 0.5); P(Math.floor(s2[0]), Math.floor(s2[1]), c); };
+    var ex = Math.round(8.2 * k), ey = Math.round(6.2 * k);
+    if (o.headDown) { // narrowed and set: a heavy brow over the eye
+      Q(ex - 1, ey - 1, F.c); Q(ex, ey - 1, F.c); Q(ex + 1, ey - 1, F.c); Q(ex + 2, ey - 1, F.c);
+      Q(ex, ey, F.g); Q(ex + 1, ey, F.e); Q(ex + 1, ey + 1, F.e);
+    } else { Q(ex, ey, F.g); Q(ex + 1, ey, F.e); Q(ex, ey + 1, F.e); Q(ex + 1, ey + 1, F.e); if (k > 1.2) { Q(ex + 2, ey, F.e); Q(ex + 2, ey + 1, F.e); } }
+    Q(Math.round(mz[0] + mz[2] - 1.5), Math.round(mz[1] - 0.5), F.e); Q(Math.round(mz[0] + 1), Math.round(mz[1] + mz[3] - 1), F.c); Q(Math.round(mz[0] + 2), Math.round(mz[1] + mz[3] - 1), F.c);
+    if (o.band) {
+      // The band's knot and two tails, out behind the head.
+      [[-1, 3], [-2, 4], [-3, 3], [-4, 5], [-2, 5], [-5, 4]].forEach(function (p, i) { Q(Math.round(2 * k + p[0]), Math.round(3 * k + p[1] - 1), i % 2 ? o.band[1] : o.band[0]); });
+    }
+    if (o.ram) {
+      // The horn: from the poll it sweeps back, down behind the jaw and forward under the eye, a turn and a little more,
+      // tightening and thinning toward the tip; ridged across its length, lit along its upper edge.
+      var R = o.ram, c0 = [2.6 * k, 7.6 * k], N = 240, pts = [];
+      for (var i = 0; i <= N; i++) {
+        var s = i / N, th = (-60 - s * 285) * Math.PI / 180, rad = (5.4 - s * 3.6) * k;
+        pts.push([c0[0] + Math.cos(th) * rad, c0[1] + Math.sin(th) * rad, (2.5 - s * 1.7) * k, s]);
+      }
+      var near = function (u, v) { var best = null, bd = 1e9; for (var i = 0; i < pts.length; i++) { var q = pts[i], d = Math.hypot(u - q[0], v - q[1]) - q[2]; if (d < bd) { bd = d; best = q; } } return [bd, best]; };
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+        var hv = toHead(x + 0.5, y + 0.5), nb = near(hv[0], hv[1]), bd = nb[0], best = nb[1];
+        if (bd > 0.6) continue;
+        if (bd > -0.4) { P(x, y, ink); continue; }
+        var bs = toScreen(best[0], best[1]), up = (y + 0.5 - bs[1]) < -best[2] * 0.25, down = (y + 0.5 - bs[1]) > best[2] * 0.35;
+        var tone = up ? 3 : down ? 1 : 2;
+        if (Math.floor(best[3] * 13) % 2 === 0 && tone > 1) tone -= 1;
+        P(x, y, R[tone]);
+      }
+    } else {
+      [[0, 5, 'o'], [1, 5, 'o'], [2, 5, 'o'], [-1, 6, 'o'], [0, 6, 'k'], [1, 6, 'k'], [2, 6, 'b'], [-1, 7, 'o'], [0, 7, 'o'], [1, 7, 'k'], [2, 7, 'b'], [1, 8, 'o'], [2, 8, 'o']].forEach(function (e) { Q(Math.round(e[0] * k), Math.round(e[1] * k), e[2] === 'o' ? ink : F[e[2]]); });
+    }
+    if (!o.band) {
+      var cap = [[3.6 * k, 3.2 * k, 2.3 * k], [6 * k, 2.4 * k, 2.2 * k], [2.4 * k, 5 * k, 1.4 * k]];
+      var inC = function (u, v) { for (var i = 0; i < cap.length; i++) if (Math.hypot(u - cap[i][0], v - cap[i][1]) <= cap[i][2]) return true; return false; };
+      var cm = toScreen(5 * k, 2.5 * k);
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+        if (at(inC, x, y)) { var l = -((x + 0.5 - cm[0]) * 0.5 + (y + 0.5 - cm[1]) * 0.9) / (3 * k); P(x, y, W8[l > 0.45 ? 5 : l > -0.2 ? 4 : 3]); }
+        else if ((at(inC, x + 1, y) || at(inC, x - 1, y) || at(inC, x, y - 1)) && !at(face, x, y)) P(x, y, ink);
+      }
+    }
+  }
+
+  // =================================================================================================================
+  // The link preview (public/og.png, tools/renderOgArt.mjs): the game's name on letter tiles over a night on the farm,
+  // one sheep saying its word, the bomb passed to the next, who must start with that word's last letter.
+  // =================================================================================================================
+  function og() {
+    var N = {
+      sky: ['#0B1126', '#0E152C', '#131D3B', '#1B2A52', '#283E74', '#3A5290'].map(hex),
+      ink: hex('#090E20'), star: hex('#DCE4FF'), starDim: hex('#7F8FC4'),
+      moon: hex('#FFF6DC'), moonD: hex('#E9DDBD'), moonC: hex('#D6C9A6'), halo: hex('#3E5596'),
+      hillFar: [hex('#24356A'), hex('#2C4079'), hex('#4E66A6')], hill: [hex('#1D2B58'), hex('#243569'), hex('#6F86C2')],
+      pine: [hex('#0F1A36'), hex('#16244A'), hex('#8FA6DA')],
+      snow: ['#5D72AE', '#7B90C8', '#9DB0DE', '#C3D1F0', '#E4ECFB'].map(hex),
+      lantern: hex('#F2A444'), lanternHi: hex('#FFD98A'), lanternLip: hex('#B96F1E'), warm: hex('#FFC872'),
+      barn: hex('#9C3E37'), barnD: hex('#72302E'), barnL: hex('#B8473A'), trim: hex('#E9E2D6'), trimD: hex('#A8A2B4'),
+      wool: hex('#FFF4DC'), woolHi: hex('#FFFDF4'), woolLip: hex('#D8C49A'), night: hex('#131D3B'), frost: hex('#BBCCF0'),
+      red: hex('#E0524A'), redD: hex('#A8383A'),
+    };
+    var r = seeded(2026);
+    // The sky, darkest overhead, and its stars (a few with a cross of light).
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) put(x, y, band(N.sky, Math.pow(y / 92, 1.2), x, y, 0.16));
+    for (var i = 0; i < 70; i++) {
+      var sx = Math.floor(r() * W), sy = Math.floor(r() * 70), big = r() < 0.12;
+      put(sx, sy, big || r() < 0.5 ? N.star : N.starDim);
+      if (big) { put(sx - 1, sy, N.starDim); put(sx + 1, sy, N.starDim); put(sx, sy - 1, N.starDim); put(sx, sy + 1, N.starDim); }
+    }
+    // The moon, full and low on the right, with its craters and a ring of light.
+    var mx = 206, my = 26, mr = 11;
+    for (var y = my - mr - 6; y <= my + mr + 6; y++) for (var x = mx - mr - 6; x <= mx + mr + 6; x++) {
+      var d = Math.hypot(x + 0.5 - mx, y + 0.5 - my);
+      if (d <= mr) put(x, y, (x + 0.5 - mx) + (y + 0.5 - my) > mr * 0.55 ? N.moonD : N.moon);
+      else if (d <= mr + 3 && bayer(x, y) < 0.5) put(x, y, N.halo);
+      else if (d <= mr + 6 && bayer(x, y) < 0.2) put(x, y, N.halo);
+    }
+    [[-4, -3, 2.2], [3, 2, 2.8], [-2, 5, 1.6], [5, -5, 1.4]].forEach(function (c) {
+      for (var y = -3; y <= 3; y++) for (var x = -3; x <= 3; x++) if (Math.hypot(x, y) <= c[2] - 0.3) put(mx + c[0] + x, my + c[1] + y, N.moonC);
+    });
+    // Two ranges of hills, lit by the moon on their right-hand slopes, a line of pines along the nearer.
+    function hills(base, waves, pal) {
+      var top = ridge(base, waves);
+      for (var x = 0; x < W; x++) for (var y = top[x]; y < H; y++) put(x, y, y === top[x] && top[Math.min(W - 1, x + 1)] >= top[x] ? pal[2] : (top[Math.min(W - 1, x + 2)] < top[x] ? pal[0] : pal[1]));
+      return top;
+    }
+    hills(74, [[5, 0.045, 1.4], [2, 0.12, 0.2]], N.hillFar);
+    var near = hills(84, [[3, 0.06, 2.4], [1.5, 0.17, 1]], N.hill);
+    for (var x = 2; x < W; x += 4 + Math.floor(r() * 3)) {
+      var h = 4 + Math.floor(r() * 5);
+      for (var j = 0; j < h; j++) { var half = Math.floor(j / 2.4); for (var i = -half; i <= half; i++) put(x + i, near[x] - h + j + 1, i === half && half > 0 ? N.pine[1] : N.pine[0]); }
+      put(x, near[x] - h, N.pine[2]);
+    }
+    // The ground: moonlit snow, rising a little toward the barn.
+    var ground = [];
+    for (var x = 0; x < W; x++) ground.push(Math.round(96 - Math.max(0, (x - 150) / 90) * 4 + Math.sin(x * 0.07) * 0.8));
+    for (var x = 0; x < W; x++) for (var y = ground[x]; y < H; y++) {
+      var d = y - ground[x];
+      put(x, y, d === 0 ? N.snow[4] : band([N.snow[3], N.snow[3], N.snow[2], N.snow[2], N.snow[1]], Math.min(1, d / 34), x, y, 0.1));
+    }
+    // The barn on the right: its doors open on the lantern-lit inside, snow on the roof, light spilling over the snow.
+    ogBarn(163, ground[192]);
+    // The fence from the left edge to the barn, behind the sheep.
+    for (var x = 0; x < 168; x++) {
+      var fy = ground[x] - 7;
+      put(x, fy, N.snow[4]); put(x, fy + 1, x % 4 ? hex('#6E4A3A') : hex('#8A6048')); put(x, fy + 2, hex('#43302C'));
+      put(x, fy + 4, x % 4 ? hex('#6E4A3A') : hex('#8A6048')); put(x, fy + 5, hex('#43302C'));
+    }
+    for (var x = 4; x < 168; x += 11) {
+      for (var y = ground[x] - 9; y < ground[x]; y++) { put(x, y, hex('#8A6048')); put(x + 1, y, hex('#5A3F35')); }
+      put(x, ground[x] - 10, N.snow[4]); put(x + 1, ground[x] - 10, N.snow[3]);
+    }
+    // Shadows on the snow, then the two sheep and the bomb between them.
+    ogShadow(104, 118, 17, 2.5); ogShadow(149, 119, 11, 2); ogShadow(192, 117, 17, 2.5);
+    var WOOL_N = [N.ink, hex('#3E4A78'), hex('#6F7DAE'), hex('#A9B5DC'), hex('#DCE2F4'), hex('#FAFBFF')];
+    var FACE_N = { a: hex('#5E5068'), b: hex('#40354C'), c: hex('#271F33'), e: hex('#06040C'), g: hex('#FFFFFF'), k: hex('#D493A6') };
+    var WOOL_W = [N.ink, hex('#5A4A6A'), hex('#9A8EA8'), hex('#D9CFD8'), hex('#F6EBDF'), hex('#FFF8EC')];
+    sheepFigure(104, 118, 1, { k: 1.25, ink: N.ink, wool: WOOL_N, face: FACE_N, scarf: [N.red, N.redD] });
+    sheepFigure(192, 117, -1, { k: 1.25, ink: N.ink, wool: WOOL_W, face: FACE_N, scarf: [hex('#F2C14E'), hex('#C9932B')] });
+    ogBomb(149, 119);
+    // What they say: the first sheep has played WOOL; the second must start with its L.
+    ogBubble(84, 70, 'WOOL', 3, 104, 87);
+    ogBubble(186, 72, 'L', 0, 196, 89, true);
+    // The name, on letter tiles, and what the game is, under it.
+    ogTitle(10, 11, 'FLEECED');
+    ogText(11, 48, 'CHAIN WORDS.', N.wool);
+    ogText(11, 58, 'KEEP YOUR WOOL.', N.frost);
+
+    function ogShadow(cx, gy, rx, ry) {
+      for (var y = Math.floor(gy - ry); y <= gy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) {
+        var d = Math.pow((x + 0.5 - cx) / rx, 2) + Math.pow((y + 0.5 - gy) / ry, 2);
+        if (d <= 0.45) put(x, y, N.snow[0]); else if (d <= 1) put(x, y, N.snow[1]);
+      }
+    }
+    function ogBarn(x0, gy) {
+      var w = 58, wallH = 24, roofH = 15;
+      // Warm light out of the doors, over the snow.
+      for (var y = gy - 2; y < H; y++) for (var x = x0 - 30; x < W; x++) {
+        var d = Math.hypot((x + 0.5 - (x0 + 29)) / 34, (y + 0.5 - gy - 2) / 11);
+        if (d < 1 && get(x, y) && y >= ground[Math.max(0, Math.min(W - 1, x))]) {
+          var c = get(x, y), t = (1 - d) * 0.55;
+          if (bayer(x, y) < (1 - d) * 1.6) put(x, y, mix(c, N.warm, t));
+        }
+      }
+      // Walls: boards, the trim and the cross on each door leaf; the doorway lit.
+      for (var y = gy - wallH; y < gy; y++) for (var x = x0; x < x0 + w; x++) {
+        var c = (x - x0) % 4 === 0 ? N.barnD : x > x0 + w - 6 ? N.barnD : N.barn;
+        if (x === x0 || x === x0 + w - 1 || y === gy - wallH) c = N.trim;
+        put(x, y, c);
+      }
+      var dx0 = x0 + 17, dw = 24, dh = 18;
+      for (var y = gy - dh; y < gy; y++) for (var x = dx0; x < dx0 + dw; x++) {
+        var e = x === dx0 || x === dx0 + dw - 1 || y === gy - dh;
+        put(x, y, e ? N.trim : y < gy - dh + 3 ? N.lantern : (y > gy - 5 ? N.lanternHi : N.warm));
+      }
+      // A hay bale and a lantern on a post in the doorway, as silhouettes against the light.
+      for (var y = gy - 5; y < gy; y++) for (var x = dx0 + 3; x < dx0 + 10; x++) put(x, y, y === gy - 5 ? N.lanternLip : hex('#8A5216'));
+      // The open leaves, folded back to either side, each with its white cross.
+      [[dx0 - 9, 9], [dx0 + dw, 9]].forEach(function (lf) {
+        for (var y = gy - dh; y < gy; y++) for (var x = lf[0]; x < lf[0] + lf[1]; x++) {
+          var u = (x - lf[0]) / (lf[1] - 1), v = (y - (gy - dh)) / (dh - 1);
+          var edge = x === lf[0] || x === lf[0] + lf[1] - 1 || y === gy - dh || y === gy - 1;
+          var cross = Math.abs(u - v) < 0.09 || Math.abs(u - (1 - v)) < 0.09;
+          put(x, y, edge || cross ? N.trim : N.barnL);
+        }
+      });
+      // The gambrel roof, its snow blanket, and the hayloft window glowing.
+      for (var j = 0; j < roofH; j++) {
+        var y = gy - wallH - 1 - j, inset = j < 7 ? Math.round(j * 0.55) : Math.round(3.85 + (j - 7) * 2.1);
+        for (var x = x0 - 2 + inset; x < x0 + w + 2 - inset; x++) put(x, y, j > roofH - 4 || (x - x0) % 7 === 0 ? N.barnD : N.barn);
+        var sl = x0 - 2 + inset, sr = x0 + w + 1 - inset;
+        put(sl, y, N.snow[4]); put(sr, y, N.snow[3]); put(sl + 1, y, N.snow[4]); put(sr - 1, y, N.snow[3]);
+      }
+      for (var x = x0 + 20; x < x0 + w - 20; x++) { put(x, gy - wallH - roofH, N.snow[4]); put(x, gy - wallH - roofH - 1, N.snow[4]); }
+      for (var x = x0 - 3; x < x0 + w + 3; x++) { put(x, gy - wallH - 1, N.snow[4]); put(x, gy - wallH, N.snow[3]); }
+      for (var y = gy - wallH - 11; y < gy - wallH - 4; y++) for (var x = x0 + 25; x < x0 + 33; x++) put(x, y, x === x0 + 25 || x === x0 + 32 || y === gy - wallH - 11 ? N.trim : (x === x0 + 29 ? N.lanternLip : N.lantern));
+      // The lantern over the doors.
+      put(dx0 + 11, gy - dh - 3, N.ink); put(dx0 + 12, gy - dh - 3, N.ink);
+      for (var y = gy - dh - 2; y < gy - dh + 1; y++) for (var x = dx0 + 10; x < dx0 + 14; x++) put(x, y, y === gy - dh - 2 ? N.ink : N.lanternHi);
+    }
+    function ogBomb(cx, gy) {
+      // The ice bomb: a frosted sphere, lit from the upper left, its countdown on its face, a short fuse with its spark.
+      var rr = 9, cy = gy - rr - 0.5, ICE = ['#1E3768', '#355A9C', '#5C8CD0', '#9DC6F2', '#E4F5FF'].map(hex);
+      for (var y = Math.floor(cy - rr - 1); y <= cy + rr + 1; y++) for (var x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) {
+        var dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
+        if (d <= rr) { var l = -(dx * 0.6 + dy * 0.8) / rr; put(x, y, ICE[l > 0.62 ? 4 : l > 0.2 ? 3 : l > -0.3 ? 2 : l > -0.7 ? 1 : 0]); }
+        else if (d <= rr + 1) put(x, y, N.ink);
+      }
+      // Frost cracks and a glint.
+      [[-2, -4], [-3, -3], [-3, -2], [2, 3], [3, 2], [4, 2]].forEach(function (p) { put(cx + p[0], cy + p[1], ICE[4]); });
+      // The face: a dark plate with a 3 in lantern light.
+      for (var y = -3; y <= 3; y++) for (var x = -2; x <= 3; x++) put(Math.round(cx) + x, Math.round(cy) + y, (x === -2 || x === 3 || y === -3 || y === 3) ? ICE[1] : ICE[0]);
+      ['###', '..#', '.##', '..#', '###'].forEach(function (row, j) { for (var i = 0; i < 3; i++) if (row[i] === '#') put(Math.round(cx) - 1 + i, Math.round(cy) - 2 + j, N.lanternHi); });
+      // The neck, the fuse and its spark.
+      put(cx, cy - rr - 1, N.ink); put(cx - 1, cy - rr - 1, N.ink); put(cx, cy - rr, hex('#8A8FA6')); put(cx - 1, cy - rr, hex('#C4C8D8'));
+      [[0, -2], [1, -3], [2, -4], [2, -5], [3, -6]].forEach(function (p) { put(cx + p[0], cy - rr + p[1], hex('#C4A27A')); });
+      var spx = cx + 3, spy = cy - rr - 7;
+      put(spx, spy, N.woolHi); put(spx - 1, spy, N.lanternHi); put(spx + 1, spy, N.lanternHi); put(spx, spy - 1, N.lanternHi); put(spx, spy + 1, N.lanternHi);
+      put(spx - 2, spy - 2, N.lantern); put(spx + 2, spy - 2, N.lantern); put(spx + 2, spy + 2, N.lantern); put(spx - 2, spy + 1, N.lantern); put(spx + 1, spy - 3, N.lanternHi);
+    }
+    function glyph(ch, x0, y0, col, sc, bold) {
+      // A glyph at a whole-pixel scale; bold widens each stroke a pixel to the right wherever that leaves a gap open.
+      var rows = FONT5[ch]; if (!rows) return;
+      for (var j = 0; j < rows.length; j++) for (var i = 0; i < rows[j].length; i++) if (rows[j][i] === '#') {
+        var widen = bold && rows[j][i + 2] !== '#';
+        rect(x0 + i * sc, y0 + j * sc, sc + (widen ? 1 : 0), sc, col);
+      }
+    }
+    function ogText(x0, y0, text, col) {
+      // A line in the 5 x 7 capitals, with a hard shadow one pixel down so it reads over the sky.
+      for (var i = 0; i < text.length; i++) { glyph(text[i], x0 + i * 6 + 1, y0 + 1, N.ink, 1); glyph(text[i], x0 + i * 6, y0, col, 1); }
+    }
+    function tile(x0, y0, w, h, face, lip, ch, letter, sc) {
+      // A letter tile: an ink outline with clipped corners, a lit top edge, a lip of the tile's shade along the bottom.
+      for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) {
+        var cx2 = (x === x0 || x === x0 + w - 1) && (y === y0 || y === y0 + h - 1);
+        if (cx2) continue;
+        var edge = x === x0 || x === x0 + w - 1 || y === y0 || y === y0 + h - 1;
+        put(x, y, edge ? N.ink : y >= y0 + h - 3 ? lip : y === y0 + 1 ? N.woolHi : face);
+      }
+      glyph(ch, x0 + Math.floor((w - 5 * sc - (sc > 1 ? 1 : 0)) / 2), y0 + Math.floor((h - 2 - 7 * sc) / 2), letter, sc, sc > 1);
+    }
+    function ogTitle(x0, y0, word) {
+      // Big tiles on a rack, each a pixel up or down from the last, the last tile in lantern gold.
+      var tw = 18, th = 22, gap = 2;
+      for (var x = x0 - 3; x < x0 + word.length * (tw + gap) + 1; x++) for (var y = y0 + th - 3; y < y0 + th + 3; y++) put(x, y, y === y0 + th - 3 ? hex('#B07A4E') : y === y0 + th + 2 ? N.ink : hex('#7A4E34'));
+      for (var i = 0; i < word.length; i++) {
+        var last = i === word.length - 1, dy = i % 2 ? 1 : -1;
+        tile(x0 + i * (tw + gap), y0 + dy - 2, tw, th, last ? N.lantern : N.wool, last ? N.lanternLip : N.woolLip, word[i], N.night, 2);
+      }
+    }
+    function ogBubble(cx, top, word, hot, tx, ty, cursor) {
+      // A speech bubble of small letter tiles; the letter that carries over is lit; a tail points to the speaker.
+      var tw = 10, th = 12, n = word.length + (cursor ? 1 : 0), bw = n * (tw + 1) + 5, bh = th + 6, x0 = Math.round(cx - bw / 2);
+      for (var y = top; y < top + bh; y++) for (var x = x0; x < x0 + bw; x++) {
+        var corner = (x === x0 || x === x0 + bw - 1) && (y === top || y === top + bh - 1);
+        if (corner) continue;
+        put(x, y, x === x0 || x === x0 + bw - 1 || y === top || y === top + bh - 1 ? N.ink : y === top + bh - 2 ? N.frost : hex('#F4F7FF'));
+      }
+      // The tail.
+      var bx = Math.round(Math.max(x0 + 4, Math.min(x0 + bw - 6, tx - 2)));
+      for (var j = 0; j < 4; j++) for (var i = 0; i < 4 - j; i++) put(bx + i + (tx > bx ? j : 0), top + bh - 1 + j, i === 0 || i === 3 - j ? N.ink : hex('#F4F7FF'));
+      put(bx + (tx > bx ? 4 : 0), top + bh + 3, N.ink);
+      for (var i = 0; i < word.length; i++) tile(x0 + 3 + i * (tw + 1), top + 3, tw, th, i === hot ? N.lantern : N.wool, i === hot ? N.lanternLip : N.woolLip, word[i], N.night, 1);
+      if (cursor) for (var y = top + 4; y < top + th + 1; y++) put(x0 + 3 + word.length * (tw + 1) + 2, y, N.night);
+    }
+  }
+
   // =================================================================================================================
   // Casual: snow day
   // =================================================================================================================
@@ -133,6 +500,9 @@ function drawPlayArt(name) {
       pine: ['#22455A', '#2F5E6E', '#467879', '#6A9478'].map(hex), trunk: hex('#5A4036'),
       ink: hex('#2F2C45'),
     };
+    // The sheep by day: white wool shading to a cool blue-grey, a dark brown face, a pink ear.
+    var WOOL_DAY = [C.ink, hex('#6F7598'), hex('#A3A9C8'), hex('#CFD4E6'), hex('#EEF1F8'), hex('#FFFFFF')];
+    var FACE_DAY = { a: hex('#5E4B52'), b: hex('#43353D'), c: hex('#2C2330'), e: hex('#15101A'), g: hex('#FFFFFF'), k: hex('#E58E96') };
     var SKY_END = 92;
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) put(x, y, band(C.sky, Math.pow(y / SKY_END, 1.05), x, y, 0.14));
     // The sun, low on the right, with a soft halo.
@@ -198,11 +568,18 @@ function drawPlayArt(name) {
     pine(5, 120, 56, false); pine(156, 98, 66, false); pine(145, 104, 30, false);
     // The sled's tracks: two thin grooves down the slope behind it.
     for (var x = 132; x < 152; x++) { put(x, ground[x] + 2, C.snow[1]); put(x, ground[x] + 4, C.snow[1]); }
-    snowman(34, 117);
-    sheep(60, 117);
-    sled(98, ground[110]);
+    shadow(36, 117, 13, 2); snowman(34, 117);
+    sheep(80, 129);
+    sled(102, ground[114]);
     robin(30, 78, false); robin(11, 92, true); robin(83, 92, false);
 
+    function shadow(cx, gy, rx, ry) {
+      // A soft blue shadow on the snow under a figure: two steps, the darker one in the middle.
+      for (var y = Math.floor(gy - ry); y <= gy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) {
+        var d = Math.pow((x + 0.5 - cx) / rx, 2) + Math.pow((y + 0.5 - gy) / ry, 2);
+        if (d <= 0.45) put(x, y, C.snow[1]); else if (d <= 1) put(x, y, C.snow[2]);
+      }
+    }
     function pine(cx, base, h, distant) {
       // A pine in tiers with ragged hems, lit on the left, snow on each tier's shelf. A distant one is paler and flatter.
       var col = distant ? [mix(C.forest, C.pine[0], 0.25), mix(C.forest, C.pine[1], 0.3), mix(C.forest, C.pine[2], 0.3)] : [C.pine[0], C.pine[1], C.pine[2]];
@@ -279,53 +656,28 @@ function drawPlayArt(name) {
       [[-7, -23], [-8, -24], [-9, -25], [-10, -26], [-11, -26], [-10, -28], [-12, -27]].forEach(function (p) { put(cx + p[0], gy + p[1], S.t); });
       [[7, -23], [8, -24], [9, -24], [10, -25], [11, -26], [12, -27], [11, -28], [13, -26]].forEach(function (p) { put(cx + p[0], gy + p[1], S.t); });
     }
-    function sheep(x0, gy) {
+    function sheep(cx, gy) {
       // A sheep in a red scarf, side on, looking up at the snowman.
-      var wool = [C.ink, hex('#B9BFD6'), hex('#D6DBE9'), hex('#F4F6FB'), hex('#FFFFFF')];
-      var legs = hex('#3E3238');
-      [[6, -2], [10, -1], [17, -2], [21, -1]].forEach(function (p) { rect(x0 + p[0], gy - 6, 2, 6, legs); put(x0 + p[0], gy - 1, C.ink); put(x0 + p[0] + 1, gy - 1, C.ink); });
-      fluff([[x0 + 8, gy - 12, 5.5], [x0 + 14, gy - 13, 6.5], [x0 + 20, gy - 12, 5.5], [x0 + 23, gy - 9, 4], [x0 + 11, gy - 8, 4.5], [x0 + 17, gy - 8, 4.5], [x0 + 12, gy - 18, 4], [x0 + 18, gy - 18, 3.8], [x0 + 6, gy - 7, 3]], wool, true);
-      var P = { o: C.ink, f: hex('#463A40'), F: hex('#6C5A5D'), e: hex('#FFFFFF'), k: hex('#F2A39A'), w: hex('#FFFFFF'), r: hex('#E0524A'), R: hex('#A8383A') };
-      // The head, tilted up toward the snowman, with a tuft of wool on top and the scarf round the neck.
-      sprite([
-        '....wwwww...',
-        '...owwwwwo..',
-        '..offffwwwo.',
-        '.oFfffffwoFFo',
-        'oFfffffffoFo.',
-        'oFeefffffo...',
-        'ofeoffffffo..',
-        'offffffkffo..',
-        '.offffffffo..',
-        '..ooooooo....',
-      ], P, x0 - 5, gy - 23);
-      sprite(['..rrrrr.', '.rrrRRrR', 'rrR.RrR.', 'rR...R..'], P, x0 + 1, gy - 15);
+      shadow(cx, gy, 17, 2.5);
+      sheepFigure(cx, gy, -1, { k: 1.3, ink: C.ink, wool: WOOL_DAY, face: FACE_DAY, scarf: [hex('#E0524A'), hex('#A8383A')] });
     }
     function sled(x0, y0) {
-      // A lamb on a red sled, coming down the slope, its yellow scarf flying, snow thrown up behind the runners.
-      var wool = [C.ink, hex('#B9BFD6'), hex('#D6DBE9'), hex('#F4F6FB'), hex('#FFFFFF')];
-      fluff([[x0 + 11, y0 - 7, 5], [x0 + 16, y0 - 8, 5], [x0 + 20, y0 - 5, 3.5], [x0 + 13, y0 - 4, 3.5]], wool, true);
-      var P = { o: C.ink, f: hex('#463A40'), F: hex('#6C5A5D'), e: hex('#FFFFFF'), k: hex('#F2A39A'), w: hex('#FFFFFF'), y: hex('#F2C14E'), Y: hex('#C9932B'),
-        r: hex('#D8443C'), R: hex('#94302F'), u: hex('#5A4036'), U: hex('#3E2C26') };
+      // A lamb sat on a red sled coming down the slope, its yellow scarf flying, snow thrown up behind the runners.
+      var S = { o: C.ink, r: hex('#D8443C'), R: hex('#94302F'), h: hex('#EE6A5C'), u: hex('#8A6A58'), U: hex('#5A4036') };
+      // The scarf's loose end, out behind in the wind, then the lamb.
+      sprite(['.......yyY', '...yyyyyY.', '.yyyYY....', 'yY..yY....'], { y: hex('#F2C14E'), Y: hex('#C9932B') }, x0 + 18, y0 - 18);
+      sheepFigure(x0 + 13, y0 - 4, -1, { k: 0.8, sit: true, ink: C.ink, wool: WOOL_DAY, face: FACE_DAY, scarf: [hex('#F2C14E'), hex('#C9932B')] });
       sprite([
-        '..www...',
-        '.owwwwo.',
-        'offffwo.',
-        'oFefffo.',
-        'offkffo.',
-        '.offffo.',
-        '..oooo..',
-      ], P, x0 + 2, y0 - 13);
-      sprite(['......yyY', '..yyyyyY.', 'yyyYY....', '.yY.yY...'], P, x0 + 16, y0 - 15);
-      sprite([
-        'oooooooooooooooooooooo..',
-        'orrrrrrrrrrrrrrrrrrRRo..',
-        '.oRRRRRRRRRRRRRRRRRRo...',
-        '..UU.....UU.....UU......',
-        'uuuuuuuuuuuuuuuuuuuuuuu.',
-        '.......................u',
-      ], P, x0, y0 - 4);
-      [[23, 0], [25, -1], [26, 1], [28, -2], [29, 0], [31, -1], [27, -3], [32, 1], [34, -2], [30, -4]].forEach(function (p, i) { put(x0 + p[0], y0 + p[1], i % 3 ? C.snow[3] : C.snow[2]); });
+        '..oooooooooooooooooooooo',
+        '.ohhhhhhhhhhhhhhhhhhhhRo',
+        'ohrrrrrrrrrrrrrrrrrrrRRo',
+        'oRRRRRRRRRRRRRRRRRRRRRo.',
+        '.ooo.UU.....UU.....UU...',
+        'uo...UU.....UU.....UU...',
+        'uuuuuuuuuuuuuuuuuuuuuuuo',
+        '.UUUUUUUUUUUUUUUUUUUUUo.',
+      ], S, x0, y0 - 5);
+      [[24, 0], [26, -1], [27, 1], [29, -2], [30, 0], [32, -1], [28, -3], [33, 1], [35, -2], [31, -4]].forEach(function (p, i) { put(x0 + p[0], y0 + p[1], i % 3 ? C.snow[3] : C.snow[2]); });
     }
     function robin(x0, y0, flip) {
       var P = { o: C.ink, b: hex('#6B4A3A'), r: hex('#E8673C'), y: hex('#F2C14E') };
@@ -373,21 +725,17 @@ function drawPlayArt(name) {
     // The scoreboard hung over the ice: red half, blue half, the cup in the middle.
     scoreboard(80, 6);
     // The stands: rows of seats rising away, a crowd of farm animals, red flags on the left half, blue on the right.
-    var standTop = 34, rows = 4, rowH = 8;
+    // The stands: three rows of seats rising away, packed with farm animals in their side's shirts, red on the left
+    // half and blue on the right, the front row nearest the light.
+    var standTop = 34, rows = 3, rowH = 11;
     for (var row = 0; row < rows; row++) {
-      var y0 = standTop + row * rowH, shade = R.seat[Math.min(3, row)];
+      var y0 = standTop + row * rowH, shade = R.seat[row + 1];
       for (var y = y0; y < y0 + rowH; y++) for (var x = 0; x < W; x++) put(x, y, y >= y0 + rowH - 2 ? R.ink : shade);
-      for (var x = 2 + (row % 2) * 3; x < W - 2; x += 6 + (r() < 0.35 ? 1 : 0)) fan(x, y0 + rowH - 2, row, r);
+      for (var x = 1 + (row % 2) * 5; x < W - 3; x += 10) fan(x + Math.floor(r() * 2), y0 + rowH - 2, row, r);
     }
     // Floodlights on two towers, their beams crossing the stands and pooling on the ice.
     tower(6, 2); tower(W - 12, 2);
     beam(10, 8, 40, 96, 128, 0.10); beam(W - 9, 8, 64, 120, 128, 0.10); beam(10, 8, 66, 84, 116, 0.06); beam(W - 9, 8, 76, 98, 116, 0.06);
-    // Bunting along the front of the stands.
-    for (var x = 0; x < W; x += 6) {
-      var bc = [R.red, R.gold, R.blue][(x / 6) % 3];
-      put(x, by - 2, R.rail); put(x + 1, by - 2, R.rail); put(x + 2, by - 2, R.rail); put(x + 3, by - 2, R.rail); put(x + 4, by - 2, R.rail); put(x + 5, by - 2, R.rail);
-      put(x + 1, by - 1, bc); put(x + 2, by - 1, bc); put(x + 3, by - 1, bc); put(x + 4, by - 1, bc); put(x + 2, by, bc); put(x + 3, by, bc);
-    }
     // The boards round the rink: white, a dark rail, the red corner's panels on the left and the blue corner's on the right.
     var by = standTop + rows * rowH;
     for (var x = 0; x < W; x++) {
@@ -421,11 +769,16 @@ function drawPlayArt(name) {
       var n = Math.abs(l[2] - l[0]); for (var i = 0; i <= n; i++) put(Math.round(l[0] + (l[2] - l[0]) * i / n), Math.round(l[1] + (l[3] - l[1]) * i / n), R.ice[3]);
     });
     // The two rams, head on: the red corner from the left, the blue corner from the right.
-    var gy = 118;
-    speedLines(34, gy - 16, -1, R.red); speedLines(126, gy - 16, 1, R.blue);
-    ram(57, gy, 1, [R.ink, hex('#A79B8C'), hex('#D8CCB8'), hex('#F2E9D9'), hex('#FFFFFF')], hex('#5E4648'), hex('#866467'), [hex('#7A5A2A'), hex('#B48D45'), hex('#E2C27C'), hex('#FFE6A8')], R.red, R.redD);
-    ram(103, gy, -1, [R.ink, hex('#2E2A40'), hex('#45405A'), hex('#605A78'), hex('#847DA0')], hex('#3A3148'), hex('#5A4D6E'), [hex('#7E705A'), hex('#B6A88C'), hex('#E6DCC6'), hex('#FFFFFF')], R.blue, R.blueD);
-    impact(80, gy - 16);
+    var gy = 120, RAM_RED = 46, RAM_BLUE = 114;
+    speedLines(26, gy - 14, -1, R.red); speedLines(134, gy - 14, 1, R.blue);
+    var WOOL_RED = [R.ink, hex('#6E5A5E'), hex('#A8968E'), hex('#D9CBB8'), hex('#F3EAD9'), hex('#FFFCF2')];
+    var FACE_RED = { a: hex('#A4807A'), b: hex('#755860'), c: hex('#48343F'), e: hex('#0B0710'), g: hex('#FFFFFF'), k: hex('#C97B85') };
+    var WOOL_BLUE = [R.ink, hex('#221E36'), hex('#363150'), hex('#4E4870'), hex('#6E6898'), hex('#958FC2')];
+    var FACE_BLUE = { a: hex('#8E86AE'), b: hex('#625A82'), c: hex('#3C3557'), e: hex('#0B0710'), g: hex('#FFFFFF'), k: hex('#A9849A') };
+    iceShadow(RAM_RED + 4, gy, 20, 3); iceShadow(RAM_BLUE - 4, gy, 20, 3);
+    sheepFigure(RAM_RED, gy, 1, { k: 1.3, ink: R.ink, wool: WOOL_RED, face: FACE_RED, ram: [hex('#6B4E2A'), hex('#A57E46'), hex('#D6B172'), hex('#F6DDA2')], headDown: true, tilt: 0.95, brace: true });
+    sheepFigure(RAM_BLUE, gy, -1, { k: 1.3, ink: R.ink, wool: WOOL_BLUE, face: FACE_BLUE, ram: [hex('#6E6553'), hex('#A69C86'), hex('#D8CFBC'), hex('#F7F2E6')], headDown: true, tilt: 0.95, brace: true });
+    impact(80, gy - 21);
     twinkles(seeded(41));
 
     function firework(fx, fy, rad, cols, spokes) {
@@ -459,21 +812,29 @@ function drawPlayArt(name) {
       ], { o: R.ink, g: R.gold, Y: R.goldD, y: hex('#FFE7A1') }, mx - 4, y0 + 3);
     }
     function fan(x, y, row, rnd) {
-      // One of the crowd, seen from behind the light: shoulders, a round head with its animal's ears, horns or comb,
-      // lit along the top by the floodlights (warm on the red side, cool on the blue).
-      var kind = Math.floor(rnd() * 4), c = R.crowd[Math.min(3, row)], cl = mix(c, R.rim, 0.3), rim = rnd() < 0.5 ? (x < W / 2 ? R.rimWarm : R.rim) : cl;
-      for (var i = -2; i <= 3; i++) { put(x + i, y, c); put(x + i, y - 1, c); }
-      for (var i = -1; i <= 2; i++) { put(x + i, y - 2, c); put(x + i, y - 3, c); }
-      put(x, y - 4, rim); put(x + 1, y - 4, rim); put(x - 1, y - 3, cl); put(x - 2, y - 1, cl);
-      if (kind === 0) { put(x - 2, y - 3, rim); put(x + 3, y - 3, c); } // a sheep's ears
-      if (kind === 1) { put(x - 1, y - 5, R.cream); put(x + 2, y - 5, R.cream); put(x - 2, y - 4, R.cream); put(x + 3, y - 4, R.cream); } // a cow's horns
-      if (kind === 2) { put(x, y - 5, R.red); put(x + 1, y - 5, R.red); put(x + 1, y - 6, R.red); } // a hen's comb
-      if (kind === 3) { put(x - 1, y - 5, c); put(x + 2, y - 5, c); put(x - 1, y - 6, rim); put(x + 2, y - 6, rim); } // a goat's horns
-      // Now and then an arm up with a flag in its side's colour.
-      if (rnd() < 0.22) {
-        var col = x < W / 2 ? R.red : R.blue, colD = x < W / 2 ? R.redD : R.blueD;
-        put(x + 3, y - 2, c); put(x + 4, y - 3, c); put(x + 4, y - 4, R.rail); put(x + 4, y - 5, R.rail); put(x + 4, y - 6, R.rail);
-        put(x + 5, y - 6, col); put(x + 6, y - 6, col); put(x + 7, y - 6, col); put(x + 5, y - 5, colD); put(x + 6, y - 5, col);
+      // One of the crowd, facing the ice: a farm animal's head over shoulders in its side's shirt, dimmed by the dark of
+      // the stands (the front row least), lit along the top by the floodlights. Now and then an arm up with a flag.
+      var red = x < W / 2, dark = R.seat[0], fade = 0.5 - row * 0.12;
+      var shirt = red ? R.red : R.blue, shirtD = red ? R.redD : R.blueD;
+      var HEADS = [
+        { rows: ['.wwww.', 'wwwwww', 'fwffwf', '.ffff.', '.ffff.'], w: '#EDE6DA', f: '#4A3A42' },          // sheep
+        { rows: ['h....h', 'hwwwwh', '.wffw.', '.wwww.', '.pppp.'], w: '#F2EEE8', f: '#3A3036', h: '#E9DDB6', p: '#E7A6A0' }, // cow
+        { rows: ['p....p', 'pppppp', '.pppp.', '.pnnp.', '.pppp.'], p: '#F0A9AE', n: '#C77682' },        // pig
+        { rows: ['..rr..', '.rwww.', '.wwww.', '.wwwyy', '.www..'], w: '#F4F0EA', r: '#E0463C', y: '#F2B640' }, // hen
+        { rows: ['h....h', '.hggh.', '.gggg.', '.gggg.', '..gg..'], g: '#B9AE9E', h: '#E3D6B6' },         // goat
+      ];
+      var kind = HEADS[Math.floor(rnd() * HEADS.length)], top = y - 9 - (rnd() < 0.4 ? 1 : 0);
+      var tint = function (c) { return mix(hex(c), dark, fade); };
+      // Shoulders in the shirt, then the head on them.
+      for (var j = 0; j < 4; j++) for (var i = -1; i <= 6; i++) { if (j === 0 && (i < 0 || i > 5)) continue; put(x + i, top + 5 + j, mix(j === 0 || i === -1 ? shirtD : shirt, dark, fade)); }
+      kind.rows.forEach(function (rw, j) { for (var i = 0; i < rw.length; i++) { var ch = rw[i]; if (ch === '.') continue; put(x + i, top + j, tint(kind[ch])); } });
+      // The floodlight's rim along the top of the head and the near shoulder.
+      for (var i = 0; i < 6; i++) { if (get(x + i, top) && kind.rows[0][i] !== '.') { put(x + i, top, mix(tint(kind[kind.rows[0][i]]), R.cream, 0.35)); break; } }
+      put(x - 1, top + 6, mix(shirt, R.cream, 0.15));
+      if (rnd() < 0.3) {
+        var col = red ? R.red : R.blue, colD = red ? R.redD : R.blueD, ax = x + 7;
+        put(ax, top + 5, mix(shirt, dark, fade)); put(ax, top + 4, tint('#D8CCC0')); put(ax, top + 3, R.rail); put(ax, top + 2, R.rail); put(ax, top + 1, R.rail); put(ax, top, R.rail);
+        put(ax + 1, top, col); put(ax + 2, top, col); put(ax + 3, top, col); put(ax + 1, top + 1, colD); put(ax + 2, top + 1, col); put(ax + 1, top + 2, colD);
       }
     }
     function tower(x0, y0) {
@@ -536,6 +897,12 @@ function drawPlayArt(name) {
       // A short tail.
       put(X(-22), gy - 19, wool[3]); put(X(-23), gy - 18, wool[2]); put(X(-23), gy - 19, wool[0]); put(X(-22), gy - 20, wool[0]);
     }
+    function iceShadow(cx, gy, rx, ry) {
+      for (var y = Math.floor(gy - ry); y <= gy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) {
+        var d = Math.pow((x + 0.5 - cx) / rx, 2) + Math.pow((y + 0.5 - gy) / ry, 2);
+        if (d <= 1) put(x, y, R.ice[0], d <= 0.45 ? 0.75 : 0.45);
+      }
+    }
     function impact(ix, iy) {
       // Where the horns meet: a white star, a ring of sparks, chips of ice thrown up.
       var star = [[0, -7], [0, -6], [0, -5], [0, 5], [0, 6], [0, 7], [-5, 0], [-6, 0], [5, 0], [6, 0], [-4, -4], [4, -4], [-4, 4], [4, 4], [-3, -3], [3, 3], [3, -3], [-3, 3]];
@@ -547,7 +914,7 @@ function drawPlayArt(name) {
     function twinkles(rnd) {
       // Camera flashes in the crowd, and sparkle trailing from the fireworks: each a pixel with a short cross of light.
       for (var i = 0; i < 9; i++) {
-        var x = 3 + Math.floor(rnd() * (W - 6)), y = 37 + Math.floor(rnd() * 32);
+        var x = 3 + Math.floor(rnd() * (W - 6)), y = 36 + Math.floor(rnd() * 28);
         put(x, y, R.white); put(x - 1, y, R.cream, 0.8); put(x + 1, y, R.cream, 0.8); put(x, y - 1, R.cream, 0.8); put(x, y + 1, R.cream, 0.8);
       }
       for (var i = 0; i < 10; i++) {

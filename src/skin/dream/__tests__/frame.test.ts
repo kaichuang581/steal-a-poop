@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { signLayout } from '../Signs';
-import { ART, dreamView, SHEEP_ART } from '../stage';
 import {
-  BED_BOX, BED_SIDE, bubbleShape, CAP_TIP, dreamFrame, isPhoneLayout, meterSegments, NOSE, pixelDisc, RIM, SHADE, SIGN_BOARD, signHeight, signWidth, stripCamera,
+  BED_BOX, BED_SIDE, bubbleShape, CAP_TIP, dreamFrame, isPhoneLayout, meterSegments, NOSE, pixelDisc, RIM, SHADE, stripCamera,
   stripExtent, stripPoint, tailPuffs, tileFit, TRAY, unitOf,
 } from '../frame';
 import { trayWord } from '../Interface';
@@ -30,11 +28,11 @@ describe('the layout', () => {
       // Inset 10 from the top, left and right; its straight lower edge 6 above the strip.
       expect([f.bubble.x, f.bubble.y, f.bubble.w]).toEqual([10, 10, w - 20]);
       expect(f.bubble.y + f.bubble.h).toBe(f.strip.y - 6);
-      // The tray: centred on the middle of the space right of the bed zone, 14 above the bottom, on the strip alone.
-      expect(Math.abs(f.tray.x + f.tray.w / 2 - (f.bedZone + w) / 2)).toBeLessThanOrEqual(1);
+      // The tray: centred on the screen, 14 above the bottom, on the strip alone, clear of the farmer's cap.
+      expect(Math.abs(f.tray.x + f.tray.w / 2 - w / 2)).toBeLessThanOrEqual(1);
       expect(Math.abs(h - (f.tray.y + f.tray.h) - 14 * f.u)).toBeLessThanOrEqual(1);
       expect(f.tray.y).toBeGreaterThanOrEqual(f.strip.y);
-      expect(f.tray.x).toBeGreaterThanOrEqual(f.bedZone);
+      expect(f.tray.x).toBeGreaterThan(stripPoint(stripCamera(f), CAP_TIP.x, CAP_TIP.y, CAP_TIP.z)[0] + 40);
       expect(f.tray.x + f.tray.w).toBeLessThanOrEqual(w);
       // The bedroom's canvas runs on up behind the window's cut bottom corners, so the wall shows right up to its shade.
       expect(f.room.y).toBeLessThanOrEqual(f.bubble.y + f.bubble.h - 12);
@@ -102,19 +100,20 @@ describe('the thought bubble', () => {
 });
 
 describe('the tray', () => {
-  it('holds seven 40 px tiles on a computer, shrinks them as the word grows, then slides', () => {
+  it('holds eight 54 px tiles on a computer, shrinks them as the word grows, then slides', () => {
     const f = dreamFrame(1440, 900);
-    expect(tileFit(4, f.tiles, false, f.u)).toEqual({ size: 40, fit: 4 });
-    expect(tileFit(7, f.tiles, false, f.u)).toEqual({ size: 40, fit: 7 });
-    expect(tileFit(8, f.tiles, false, f.u).size).toBe(32);
-    expect(tileFit(9, f.tiles, false, f.u).size).toBe(28);
+    expect(tileFit(4, f.tiles, false, f.u)).toEqual({ size: 54, fit: 4 });
+    expect(tileFit(8, f.tiles, false, f.u)).toEqual({ size: 54, fit: 8 });
+    expect(tileFit(9, f.tiles, false, f.u).size).toBe(46);
+    expect(tileFit(10, f.tiles, false, f.u).size).toBe(38);
+    expect(tileFit(12, f.tiles, false, f.u).size).toBe(30);
     const long = tileFit(19, f.tiles, false, f.u);
-    expect(long.size).toBe(28);
-    expect(long.fit).toBe(9);
+    expect(long.size).toBe(30);
+    expect(long.fit).toBe(13);
     const p = dreamFrame(390, 544);
-    expect(tileFit(5, p.tiles, true).size).toBe(28);
-    expect(tileFit(19, p.tiles, true).size).toBe(20);
-    expect(TRAY.computer.sizes).toEqual([40, 36, 32, 28]);
+    expect(tileFit(5, p.tiles, true).size).toBe(30);
+    expect(tileFit(19, p.tiles, true).size).toBe(22);
+    expect(TRAY.computer.sizes).toEqual([54, 50, 46, 42, 38, 34, 30]);
   });
   it('fits the meter\'s segments under the tiles', () => {
     const f = dreamFrame(1280, 720);
@@ -165,15 +164,12 @@ describe('the bed strip\'s camera', () => {
       }
     }
   });
-  it('shows what the dream is made of clear of the tray on screens 1280 wide or more', () => {
-    for (const [w, h] of [[1280, 720], [1440, 900], [1920, 1080]] as const) {
+  it('keeps the farmer at the head of his bed clear of the tray on every computer', () => {
+    for (const [w, h] of COMPUTERS) {
       const f = dreamFrame(w, h), c = stripCamera(f);
-      // The nightstand's right side, the basket's, and the bookshelf's (bedroom.ts).
-      for (const [x, y, z] of [[3.6, 0.6, -0.75], [4.02, 0.2, -0.75], [4.05, 1.05, -1.3]] as const) {
-        const [sx, sy] = stripPoint(c, x, y, z);
-        expect(sx).toBeLessThan(f.tray.x);
-        expect(sy).toBeGreaterThan(f.room.y);
-      }
+      const [hx] = stripPoint(c, NOSE.x, NOSE.y, NOSE.z), [cx] = stripPoint(c, CAP_TIP.x, CAP_TIP.y, CAP_TIP.z);
+      expect(Math.max(hx, cx)).toBeLessThan(f.tray.x);
+      for (const p of tailPuffs(f, c)) expect(p.x + p.w).toBeLessThan(f.tray.x);
     }
   });
   it('runs the wall on to the screen\'s right edge, with the window at its end from 1200 wide', () => {
@@ -205,34 +201,6 @@ describe('the bed strip\'s camera', () => {
       // The largest overlaps the window's shade by 4 at least.
       expect(puffs[0].y).toBeLessThanOrEqual(f.bubble.y + f.bubble.h + SHADE - 4);
     }
-  });
-});
-
-describe('the sign\'s board', () => {
-  it('keeps the letters\' tiles at least 26 px tall at every unit', () => {
-    for (const u of [0.8, 1, 1.125, 1.5]) expect((SIGN_BOARD.computer.tile + SIGN_BOARD.computer.side) * u).toBeGreaterThanOrEqual(26);
-    expect(SIGN_BOARD.phone.tile + SIGN_BOARD.phone.side).toBeGreaterThanOrEqual(26);
-  });
-  it('is as wide as its letters need and never under 150, and on a phone under 46% of the window', () => {
-    expect(signWidth(1, false, 1)).toBe(150);
-    expect(signWidth(3, false, 1)).toBe(40 + 3 * 42 + 3 * 8 + 3 * 10 + 2 * 4);
-    for (const [w, h] of PHONES) {
-      const f = dreamFrame(w, h);
-      if (f.view.w >= 360) expect(signWidth(3, true, 1)).toBeLessThanOrEqual(0.46 * f.view.w);
-    }
-  });
-  it('hangs clear of the standing sheep\'s head, and drops the word plank where the window is too short for it', () => {
-    for (const [w, h] of [[1440, 900], [900, 600], [390, 544]] as const) {
-      const f = dreamFrame(w, h), v = dreamView(f.view.w, f.view.h, w < 640), lay = signLayout(v, f);
-      expect(lay.plank).toBe(true);
-      // The board's bottom, above the ground line, clears the sheep with its hat.
-      expect(lay.hang - signHeight(f.phone, f.u)).toBeGreaterThanOrEqual(ART * SHEEP_ART.hat * v.s + 10);
-      // And the whole board is inside the window, under the counters.
-      expect(lay.hang).toBeLessThan(v.ground - 40);
-    }
-    const small = dreamFrame(360, 380), v = dreamView(small.view.w, small.view.h, true);
-    expect(signLayout(v, small).plank).toBe(false);
-    expect(signLayout(v, small).hang).toBeLessThan(v.ground);
   });
 });
 

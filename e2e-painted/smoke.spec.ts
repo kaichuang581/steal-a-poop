@@ -11,21 +11,13 @@ import {
 test.describe('first visit', () => {
   test.use({ visitor: 'first' });
 
-  test('first visit: the form shows, and answering it reaches Home', async ({ page }) => {
+  test('first visit: no form, the player is a guest on Home at once', async ({ page }) => {
     await page.goto('./');
-    // The form is under the loading doors until Home is built; then it is what a new player sees.
-    const form = page.locator(FORM);
-    await expect(form, 'the first-visit form').toBeVisible({ timeout: HOME_MS });
-    await form.getByRole('button', { name: /Play as a guest/ }).click();
-    await form.getByLabel('Country').selectOption('US');
-    await form.getByLabel('Age').selectOption('18');
-    await form.getByRole('button', { name: 'Continue' }).click();
-    // Answered: the form goes, and Home is there to use, its menu on top.
-    await expect(form, 'the form, once answered').toHaveCount(0, { timeout: STEP_MS });
+    // Nothing is asked of a guest (Brian, 2026-11-29): the doors open onto Home, its menu on top.
     await homeReady(page);
+    await expect(page.locator(FORM), 'a form in the way of a new visitor').toHaveCount(0);
     await expect(page.locator('.sk-menu-item .sk-menu-label')).toHaveText(MENU_ROWS);
     await menuRow(page, 'Practice').click({ trial: true }); // nothing is in the way of the menu
-    expect(await page.evaluate(() => localStorage.getItem('sap:age-check')), 'the answers are kept, so the form is asked once').not.toBeNull();
   });
 });
 

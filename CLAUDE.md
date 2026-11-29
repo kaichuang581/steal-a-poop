@@ -2926,3 +2926,124 @@ from its JSON; nothing random in a model, pattern or effect; the data wins over 
     Every font size is floored at 12 px (`max(12px, calc(Npx * var(--u)))`): at 1280 x 720 `--u` is 0.8.
   - Not his kit: the Home slabs and the leaderboards' snowy boards are not used at the market (he asked for something novel,
     then said not to copy the start screen). Do not bring `hm-slab`, `rc-*` or `md-*` back here.
+
+## Graphics quality in Settings (Brian, 2026-11-29: "make it so that u can switch between low medium and high graphics so the lighting can actually look good if u want it to")
+- Settings has a Graphics group: Auto, Low, Medium, High (`GraphicsRow` in screens/PaintedSettings.tsx).
+- Auto is the old behaviour: the frames decide (perf/tier.ts). Choosing Auto also forgets a remembered Low, so a device
+  that fell to Low starts again on Medium.
+- A chosen tier is held like a `?gfx=` pin (`pinnedTier` returns it), applies at once (`chooseGfx`), and is kept in the
+  existing `sap:gfx` key as `pick:<tier>` (no new saved key; fences.test.ts pins the set). `readRemembered` ignores it.
+  A `?gfx=` in the address still wins over the choice.
+- Some scenes read the tier once when they open, so part of a change shows on the next screen.
+
+## No first-visit form for guests (Brian, 2026-11-29: "remove the welcome to the barn thing, i dont like it, make it so that u only have to give ur info if u want to make an account. make guest the auto so it just pops u into the site")
+- A new visitor is a guest on Home at once. `gateStep` (onboarding/gate.ts) returns null for every signed-out state; the
+  "Welcome to the barn" card, its Play as a guest button and the guest's country-and-age step are gone.
+- This supersedes the guest half of "Country, age and a parent's click, first" (Kai, 2026-11-14). Accounts are
+  unchanged: a new account still gives username, country and age, a parent agrees where the country's rules say so,
+  and an older account is asked its age once. Home's Log in opens the form, titled "Log in", with email and Google.
+- Guests can still chat, with no age asked. Brian was told this removes the only age check before guest chat and
+  chose it ("Remove it completely"). Kai should know.
+- Tests changed for it: gate.test.ts (a visitor is let straight in), e2e-painted smoke "first visit" and faults
+  "localStorage throws" (no form in the way). e2e-painted's FORM is now the form by its class, `.hg-onb`.
+
+## Counting Sheep: the sign, the tray, the rolling road, and lag (Brian, 2026-11-29)
+"fix this, it looks awful and isnt centered and hard to see" (the tray), "make the sign where u see the word better, i
+like the fence post but i dont like the blue and orange thing also it has these weird 3 gaps on the sign", "the
+overall game for counting sheep is really laggy", and of the road "i like how u made it so that the road/path sort of
+like rolls. make that for each map transition, not just the toy thing. also, soemtimes that glitches out".
+- The sign, version 2 (Brian, the same day, of version 1's wooden HTML board: "the sign for the word doesnt matter that
+  much so deaccentuate it and actually make it cohesive with the rest of the map, it looks so clearly pasted with low
+  effort"): the board is voxels in the scene, hung from the signpost's two chains on the signpost's own 0.05 m grid
+  (world3d/signBoard.ts measures it, world3d/signModel.ts builds it in the world's chunk, `obstacleKit` in
+  DreamWorld.tsx hangs it): two planks of the post's wood (wood:0 over wood:-1), snow along its top edge between the
+  chains, the letters the word must start with standing one cell proud in cream paint (the 5 x 7 board font of
+  voxel/table.ts), then three dots. It is 17 to 25 cells wide (never narrower than the chains, never past the post).
+  When the word is taken the letters burn the lantern's gold (`glow:lit`) once the tiles have landed (FLIGHT.ms). It
+  hangs still but for a breath of air, swings on its chains when its fence is close and unanswered, swings hard and
+  settles when its fence is knocked, and shudders when a word for it is refused; under reduced motion it hangs still.
+  No HTML board over the scene: each slot is an empty box the size of the board's face on screen (`placeSigns`), which
+  the flying tiles aim at and a counted sheep's star sets off from. The rest of the word is not painted on any more.
+  The ready board's "Read the sign" picture is the same board in CSS (`.dr-ready-sign`).
+- The tray, version 2 (same message: "center it in the screen, and also just make it bigger ngl. and also make it more
+  sense that the letters are supposed to be there, they look out of palce and just randomly placed on the blue card"):
+  a rack centred on the screen along its bottom edge (frame.ts `TRAY`, `dreamFrame`), over the bedroom's middle and
+  clear of the farmer at the head of his bed (frame.test.ts holds his nose, his cap and the tail clear of it). A sunk
+  channel holds a row of sockets standing on a lit lip; the lip under the sign's letters is gold. On a computer the
+  row never has fewer than eight places, so it stands still as you type; the places after the next one fade. Tiles
+  are 54 (sizes 54 to 30). Typed letters drop into their places. Jump is the rack's full height. The tray now covers
+  the nightstand and the knitting basket at most window sizes: they are still in the room, behind it. Keep the tray's
+  CSS lengths named apart from the slab's (`--rlip`, not `--lip`: `.hm-slab` defines `--lip` as a colour).
+- The rolling road (world3d/anim.ts `waveAt`, DreamWorld.tsx `waveFor`): every change of world now rolls, 1 to 2 as
+  well (the farm's track, buildings, bulbs and sails roll away behind the wave as the floating lane rolls in and its
+  bays rise; the islands still grow and lift). The glitch: the wave ran 16 m a second from the gate along the lane,
+  while the gate itself scrolls away with the lane at up to about 17 m a second, so late in a night the wave barely
+  moved on screen and the rest of the road appeared at once when the change timed out. The wave is now reckoned on
+  the screen: from where the sheep runs, one front right and one left, each across the window in WAVE_COVER (0.8 s)
+  whatever the speed, with each point placed on the plane z = 0 by the camera; the left front always outruns the
+  scrolling scenery, so nothing it shows is hidden again. The moon's fill keeps the old plain distance (its `uCam` is
+  huge and `uScroll` 0).
+- Lag. Measured first, on this machine's software renderer (no graphics chip here, so only the main thread can be
+  trusted): 20 s of a running night, before and after, at 1280 x 800 with the resolution pinned. The main thread was
+  never the problem: script about 6.4 ms a frame before and 7.0 after, layout 0.18 ms to 0.09, style recalculations
+  1.9 to 1.5 a frame, garbage collection 230 ms to 103 over the 20 s. The cost players feel is the graphics chip and
+  the compositor, which these change (not measured on a real chip): (a) Fx.tsx's window-sized effects canvas was
+  cleared every frame with nothing on it, so the browser sent all of it to the screen every frame; now it is left
+  alone while there are no rings. (b) The dream's canvas was drawn at up to 2x with 4x multisampling on every tier
+  (about 16 samples a CSS pixel on a Retina screen); now `dreamCanvas` (DreamStage.tsx) caps it at 1x on Low, 1.5x on
+  Medium (where every visit starts; 2.25 samples a CSS pixel, no multisampling) and 2x with multisampling on High
+  (as before). Multisampling stays wherever the picture is under 1.5x. (c) `placeSigns` read a board's size from the
+  page every frame the sheep was near it; it no longer reads the page at all (the boards are voxels since version 2). (d) The world's frame makes
+  no new colours (`lerpColour` writes in place).
+- Development only: `window.__dreamHold` (DreamScreen's loop), when a number, is how many more ms of the dream's clock
+  may pass (0 holds it still), so a script can step a change of world frame by frame. The transitions were checked
+  that way at speeds 151, 206, 259 and 293 (1 to 2, 2 to 3, 3 to 1, 1 to 2 again): each rolls across the whole window
+  and nothing snaps at the end.
+
+## The table's moments, the word bar, the frost and the winning screen (Brian, 2026-11-29)
+"look at the entire playthrough thing, critically analyze ... i like the current format of where u type in the word,
+but it looks low effort, so make it a little better and flashier ... the event popups also look really low effort ...
+the thing where it starts to like a square comes in on each side when theres little time left, that looks horrible.
+premise is great but it genuinely just looks like a bunch of what looks to be ice flat rectangles coming in ... then,
+make the winning screen better with that same philosophy cuz rn it looks awful, animals dancing animation, etc".
+- The moments (components/Notice.tsx, callout.css): no longer the ink card. A ribbon cut into the boards' stepped V at
+  both ends (the `.md-ribbon` recipe), one step of ink outline, a knit face in the moment's colour (night for news,
+  lantern for your turn and the winner, barn red bursting out of a lantern pixel star for time's up, frost for a
+  freeze), the words in Fraunces; it drops in with an overshoot and a light sweeps across it once. Its picture stands in
+  a square badge over its left end; `letter` stands in a wool tile at its right end, flipping in (your turn, a new
+  letter); the line under it is the name tag's small dark label; `ms` makes it shut itself in its last 200 ms. Notice
+  keeps its props, so every caller is the same. "New letter" is its own French line now.
+- The alarm (components/Alarm.tsx, alarm.css): opens from a line to a band in a white flash, a strip of chevrons runs
+  along its top and bottom edges in its colour (lantern running on for faster turns, frost diamonds drifting for a new
+  rule), its pixel picture (components/eventArt.tsx: a stopwatch, a sign with "!") in a badge beside the words, the
+  label a tag in its colour, the news large on a hard ink step, a light sweeping across once, and it shuts back to a
+  line at the end of its `ms`. Selectors that hold a gradient or a blur must keep `.kit-` in them (the audit allows
+  kit materials); this one has none.
+- The frost (components/FrostRim.tsx): one canvas at a quarter of the screen's resolution, shown with square pixels: a
+  rim of ice whose inner edge wanders by a fixed noise along the edge, thicker in the corners, a dark line of old ice
+  along its edge, a bright band, packed frost speckled toward the screen's edge, crystals branching inward past it,
+  icicles from the top edge, a dithered cold haze inside it and glints that come and go; it deepens with the turn's
+  last three seconds (it reads `turnClock()` as it draws) and beats twice a second in the last one. Nothing random per
+  frame. The `.sk-frost` bars are gone.
+- The word bar (InputStrip.tsx, the `.sk-input` rules in hud-overlays.css): the format stays (floating letters, the
+  letter it must start with above, a line under, Enter below). The chain letter is a lantern tile that bobs on your
+  turn; the typed letters are wool cut out in a solid ink outline with a drop under them and pop in as typed; the line
+  is a fuse, an ink bar with stepped ends whose lantern burns down with your turn's clock (InputStrip writes `--left`
+  each frame from `turnClock().fraction`) and goes barn red and beats in the last three seconds, frost off your turn;
+  Enter is a wool keycap. Endless animations here move only transform and opacity (motion.test.ts).
+- The winning screen (table/Podium.tsx): the top three take the leaderboards' rigged poses (boards/poses.ts), placed
+  on their blocks' tops by `placement` (the blocks have the leaderboards' crates' footprint, 1.4 x 1.2): first is
+  `CHAMPION` (reared up, front legs in a V, hopping) with the floating, glowing trophy over it (boards/Prize.tsx; the
+  held trophy and its light are gone), second `GOOD_SPORT` (sat on the front edge, clapping for the winner), third the
+  new `CHEER` (reared up like the champion, turned to it, raising the roof on a 0.5 s beat). Everyone after them bops
+  on their crate to the same beat (`CROWD`: a bounce, a step either side, a rock), turned a little to the winner; a
+  photo avatar anywhere dances that way too. No spins and no headbanging. The camera opens close on the winner and
+  pulls back over 2.6 s (`Rig`); two confetti cannons fire from the stage's front corners as it opens (`Cannons`).
+  Under reduced motion: the rest poses, no camera move, no cannons.
+- Development only: `window.__store` (the game's store) and `window.__previewEnd` (the admin's end preview), set in
+  PaintedApp.tsx, so scripts can photograph a game and its results. Photograph against a development build served
+  apart (`NODE_ENV=development npx vite build --mode development --outDir <dir>`, then `npx vite preview --outDir <dir>
+  --port <n>`), not the dev server: an edit reloads the dev server's page in the middle of a run. On this machine's
+  software renderer pass `?dpr=0.5&gfx=low`: at full size a frame takes about 2 s, and a solo game's clock leaves out
+  every stall over 400 ms, so the game barely moves.
+

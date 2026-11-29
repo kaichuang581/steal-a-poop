@@ -1,14 +1,17 @@
 import type { AuthStatus, Profile } from '../../auth/authStore';
-import { needsParent } from '../../lib/ageRules';
 import { load, save } from '../../lib/storage';
 
 /**
- * The first-visit form (requested by Kai, 2026-11-14): before anything else, every new player picks how to play (as a
- * guest, with email, or with Google) and gives their country and age; if their country's rules say so, a parent
- * presses the agree button once. After that, nothing is held back.
+ * The account form (requested by Kai, 2026-11-14): an account gives its country and age; if its country's rules say
+ * so, a parent presses the agree button once. After that, nothing is held back.
  *
- * A guest's answers are kept in this browser (`sap:age-check`); an account's are kept on the server, so an account is
- * asked once whatever device it signs in on.
+ * Guests are not asked anything (Brian, 2026-11-29: "remove the welcome to the barn thing ... make it so that u only
+ * have to give ur info if u want to make an account. make guest the auto so it just pops u into the site"). A new
+ * visitor is a guest at once; Log in opens the form for an account. This also removed the guests' age check before
+ * chat: Brian chose that knowingly (asked the same day, "Remove it completely").
+ *
+ * An account's answers are kept on the server, so an account is asked once whatever device it signs in on; a copy is
+ * kept in this browser (`sap:age-check`).
  */
 export interface AgeCheck {
   country: string;
@@ -30,12 +33,9 @@ export function saveAgeCheck(check: AgeCheck): void {
   save(AGE_CHECK_KEY, check);
 }
 
-/** This browser's answers let a guest in: old enough for their country, or a parent agreed. */
-export const checkPasses = (c: AgeCheck | null): boolean => !!c && (c.parent || !needsParent(c.age, c.country));
-
 /**
  * Which part of the form to show, or null when the player is in.
- *  choose:   pick guest, email or Google
+ *  choose:   pick email or Google (only from Log in: guests are never stopped)
  *  profile:  signed in for the first time: username, country, age
  *  age:      an account made before this form (no age yet, or waiting on a parent's email): country and age
  *  refused:  a parent said no to this account by email
@@ -43,7 +43,7 @@ export const checkPasses = (c: AgeCheck | null): boolean => !!c && (c.parent || 
  */
 export type GateStep = 'choose' | 'profile' | 'age' | 'refused' | 'wait';
 
-export function gateStep(status: AuthStatus, profile: Profile | null, check: AgeCheck | null): GateStep | null {
+export function gateStep(status: AuthStatus, profile: Profile | null): GateStep | null {
   switch (status) {
     case 'loading': return 'wait';
     case 'needsProfile': return 'profile';
@@ -52,7 +52,7 @@ export function gateStep(status: AuthStatus, profile: Profile | null, check: Age
       if (profile.consentStatus === 'refused' || profile.consentStatus === 'withdrawn') return 'refused';
       if ((profile.consentStatus === 'not_required' || profile.consentStatus === 'granted') && profile.country) return null;
       return 'age';
-    // Signed out, accounts switched off, or the server could not be reached: a guest, judged by this browser's answers.
-    default: return checkPasses(check) ? null : 'choose';
+    // Signed out, accounts switched off, or the server could not be reached: a guest, let straight in.
+    default: return null;
   }
 }

@@ -315,8 +315,8 @@ Storage keys, set before the page's first script unless already there:
 | `sap:settings` | `{ "name": "Brian" }`; the rest comes from `loadSettings` | `src/state/store.ts:104`, `:132` |
 | `sap:tips` | `["modifier", "wool"]`: the two coach tips shown once in a first game | `src/lib/tips.ts:3`; ids at `src/ui/CoachTips.tsx:11`, `:16` |
 
-Every other first-run prompt was looked for. With `sap:age-check` taken out the first-visit form does come up
-("Welcome to the barn"), so that key is the one that matters. With `sap:tourDone` and `sap:tips` both taken out,
+Every other first-run prompt was looked for. With `sap:age-check` taken out the first-visit form did come up
+("Welcome to the barn"); since 2026-11-29 guests are asked nothing and that form is gone, so the key no longer matters. With `sap:tourDone` and `sap:tips` both taken out,
 Home, the table on your turn and the results board were the same pictures, pixel for pixel: nothing asks about the
 tutorial on Home today, and the coach tips come and go during play (a game played to its end left `sap:tips` as
 `["wool","modifier"]`). They are set all the same, so a tip never sits over a shot taken in the middle of a game.

@@ -201,7 +201,9 @@ export function sunPlan(tier: Tier, phone: boolean, exempt: boolean, place: SunP
   if (exempt) return { size: today, redraw: 'frame' };
   const size = tier === 'high' ? today : tier === 'medium' ? Math.min(today, 2048) : 1024;
   if (place === 'table') return { size, redraw: 'frame' };
-  return { size, redraw: tier === 'low' ? 'shot' : 'clock' };
+  // Low redraws on the clock too, now that every animal casts on every tier (2026-11-29): drawn once a shot, the
+  // shadows of animals that move would stay where they were.
+  return { size, redraw: 'clock' };
 }
 /** A low tier's map is drawn when the shot changes and once more this long after (pieces that mount a frame late). */
 const SHOT_AGAIN_MS = 1000;
@@ -374,7 +376,9 @@ export const BLOOM_THRESHOLD = 1.05;
 const PADDOCK_BLOOM = 0.85;
 export function effectsPlan(tier: Tier, exempt: boolean): { bloomMaxW: number; tiltShift: boolean } {
   if (exempt || tier === 'high') return { bloomMaxW: BLOOM_MAX_W, tiltShift: true };
-  return tier === 'medium' ? { bloomMaxW: 480, tiltShift: true } : { bloomMaxW: 0, tiltShift: false };
+  // Low keeps a small bloom (2026-11-29: "where is the lighting changes ... all the lighting is messed up"): with none,
+  // the lanterns, the windows and the bulbs went flat. A 320 px wide bloom costs little.
+  return tier === 'medium' ? { bloomMaxW: 480, tiltShift: true } : { bloomMaxW: 320, tiltShift: false };
 }
 
 /**

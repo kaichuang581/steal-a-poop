@@ -20,8 +20,6 @@ import { CREAM, iceBlock, sheepModel, TAIL_BACK, windCurl } from '../voxel/sheep
 import type { Brows, Lids, Mouth, Part, SheepModel, WoolLevel } from '../voxel/sheep';
 import type { AnimalModel, SigPart } from '../voxel/animals/rig';
 import { anchorsOf, scarfCells } from '../voxel/animals/anchors';
-import { contactPatch } from '../voxel/contactPatch';
-import { useTier } from '../perf/tier';
 
 export type SheepState = 'idle' | 'proud' | 'happy' | 'startled' | 'cold' | 'dazed' | 'freezing' | 'frozen' | 'thawing' | 'sleeping' | 'grazing' | 'thinking' | 'run' | 'jump' | 'bonk' | 'land' | 'walk' | 'flop' | 'perch' | 'lounge';
 /** Every state of `SheepState`, in its order, for the checks that step through all of them (tools/scenes/models.ts). */
@@ -92,9 +90,8 @@ interface Props {
   /** A bot on its turn: whenever the sheep has nothing else to do it thinks (head tilt, one ear up). */
   thinking?: boolean;
   /**
-   * The ground-contact patch under the hooves on the Low tier, where animals cast no shadow (plan file 02, change 5).
-   * On unless a scene gives the animal ground contact of its own: the dream's runner has its shadow disc, and leaps
-   * with its whole group, which would lift the patch off the lane with it.
+   * Was the ground-contact patch drawn on the Low tier. Every tier now casts a real shadow, so the patch is gone and
+   * this is ignored; kept so the scenes that pass it need not change.
    */
   contact?: boolean;
   /** The dream's run: 0 at the slowest trot, 1 at full pace (V4 Part 7.2). */
@@ -773,12 +770,12 @@ function flavour(p: Float32Array, f: Face, species: string, live: SheepState, e:
  * model; only level, state and seat differ. Each coat level is its own fleece built to fit the head and legs, so
  * growing or losing wool swaps the fleece rather than scaling it into the other parts.
  */
-export function Sheep({ level, state, stateKey = 0, dimmed = false, reduced = false, still = false, gustFrom = [0, 0.8, -4], scarf = false, headYaw = 0, lookAt, speaking = false, thinking = false, pace = 0, model, contact = true, rig, block = true }: Props) {
+export function Sheep({ level, state, stateKey = 0, dimmed = false, reduced = false, still = false, gustFrom = [0, 0.8, -4], scarf = false, headYaw = 0, lookAt, speaking = false, thinking = false, pace = 0, model, rig, block = true }: Props) {
   const m = model ?? sheepModel();
-  // Low tier: no animal casts a shadow; it stands on its contact patch instead (plan file 02, change 5).
-  const low = useTier() === 'low';
-  const cast = !low;
-  const patchMat = useMemo(() => animalMaterial(), []);
+  // Every animal casts its shadow on every tier (Brian, 2026-11-29, of Low's dark voxel patch under each animal: "all
+  // the animals have this stupid black ring under them instead of acual shadows"). The patch of plan file 02, change 5
+  // is no longer drawn; contactPatch.ts stays for its measurements.
+  const cast = true;
   const am = m as Partial<AnimalModel>;
   const species = am.species ?? 'sheep';
   const bodyAlways = am.bodyAlways ?? false;
@@ -1103,7 +1100,6 @@ export function Sheep({ level, state, stateKey = 0, dimmed = false, reduced = fa
       <primitive object={fx.root} />
     </group>
     {/* Outside `root`, so a squash or a stretch never lifts it off the ground. One draw, its geometry shared per model. */}
-    {low && contact && <mesh geometry={contactPatch(m)} material={patchMat} receiveShadow />}
     </>
   );
 }

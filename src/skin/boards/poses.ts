@@ -43,7 +43,7 @@ export interface PlanPose {
   lift: number; trophyLift: number; trophyRoll: number;
 }
 export interface PoseDef {
-  name: 'lbChampion' | 'lbGoodSport' | 'lbNap';
+  name: 'lbChampion' | 'lbGoodSport' | 'lbNap' | 'cheer';
   stance: Stance;
   /** The whole avatar's turn: + its front toward screen right. */
   turn: number;
@@ -120,6 +120,27 @@ export const NAP: PoseDef = {
 };
 
 export const POSES: Record<Place, PoseDef> = { 1: CHAMPION, 2: GOOD_SPORT, 3: NAP };
+
+/**
+ * The victory screen's third place (Brian, 2026-11-29: "make the winning screen better ... animals dancing animation"):
+ * reared up like the champion, turned toward it, raising the roof, one front leg pumping up as the other comes down,
+ * a little hop on every beat, the head bobbing. One beat is half a second (120 a minute, the screen's own beat). Stands
+ * where the champion stands on its top (`placement(species, 1)`): the same stance, the same fit.
+ */
+export const CHEER: PoseDef = {
+  name: 'cheer', stance: 'rear', turn: -14, lids: 'open', loop: 1,
+  rest: { ...REST, tip: 6, hindSpread: 6, frontL: 150, frontR: 150, frontIn: -30, headTip: -4, ears: 18, tail: 22 },
+  keys: [],
+  waves: [
+    { field: 'frontL', from: 0, to: 1, amp: 26, shape: 'sine', cycles: 1 },
+    { field: 'frontR', from: 0, to: 1, amp: -26, shape: 'sine', cycles: 1 },
+    { field: 'lift', from: 0, to: 0.5, amp: 0.07, shape: 'bump', cycles: 1 },
+    { field: 'lift', from: 0.5, to: 1, amp: 0.07, shape: 'bump', cycles: 1 },
+    { field: 'squash', from: 0.44, to: 0.56, amp: -0.05, shape: 'bump', cycles: 1 },
+    { field: 'headTip', from: 0, to: 1, amp: 8, shape: 'sine', cycles: 2 },
+    { field: 'headTurn', from: 0, to: 1, amp: 8, shape: 'sine', cycles: 1 },
+  ],
+};
 /** When each place's loop starts on the screen's clock, so the three big moments never land together (3.1). */
 export const STAGGER: Record<Place, number> = { 1: 0, 2: 0.8, 3: 1.6 };
 

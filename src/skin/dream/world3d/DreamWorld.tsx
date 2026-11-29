@@ -13,6 +13,10 @@ import { artScale, camXOf, DREAM_CAM, horizonOf, moonIn, PLAN_M, placeDreamCamer
 import { meshModel, toGeometry, tokenColour } from '../models';
 import { COLOURS, GLOW, MODELS, PARTS, STRIP_M } from '../models.gen';
 import { PX, worldX } from '../stage';
+import { FLIGHT } from '../fly';
+import { isClose, TYPE_X } from '../run';
+import { SIGN_CELL, SIGN_HANG } from './signBoard';
+import { signModel } from './signModel';
 import type { DreamView } from '../stage';
 import { animGlow, animUniforms, restAttributes } from './anim';
 import { AURORA, buildWorld, copiesFor } from './build';
@@ -42,7 +46,9 @@ export const LIGHT_GAIN = { fill: 2.2, sun: 3.0 };
 const easeIn = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k * k; };
 const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 2;
 const easeBack = (t: number) => { const k = Math.min(1, Math.max(0, t)); return k < 0.6 ? 1.1 * easeOut(k / 0.6) : 1.1 - 0.1 * easeOut((k - 0.6) / 0.4); };
-const lerpColour = (a: string, b: string, k: number) => new Color(a).lerp(new Color(b), Math.min(1, Math.max(0, k)));
+/** `out` set to a, b mixed by k: in place, so the frame makes no new colours. */
+const MIX = new Color();
+const lerpColour = (out: Color, a: string, b: string, k: number) => out.set(a).lerp(MIX.set(b), Math.min(1, Math.max(0, k)));
 
 /** Which model the sheep jumps for a look in a world (v3/03, section 8; the build's rule for which look follows which). */
 const OBSTACLE: Record<WorldN, Record<Look | 'crate', string>> = {
@@ -133,6 +139,7 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
   const gates = useMemo(() => gateKit(festive), [festive]);
   const particles = useMemo(() => particleKit(low || phone), [low, phone]);
   const moonSheep = useMemo(() => moonSheepKit(), []);
+  const waveMemo = useMemo(() => new Map<number, Wave>(), []);
 
   useEffect(() => {
     const prev = scene.fog;
@@ -151,7 +158,9 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
     // Under reduced motion a change of world is a cut (v3/07, section 3.5): the old world is gone at once.
     if (changing && ch && !reduced) shown.add(ch.from);
     const sceneX = (dist: number) => worldX(dist - L.dist) / PLAN_M;
-    const gateX = ch ? sceneX(ch.dist) : 0;
+    // The wave of this change (anim.ts `uGateX`): from where the sheep runs, across the whole window in WAVE_COVER
+    // seconds each way, at the lane's speed as it was when the change began.
+    const wave = waveFor(ch, L, v, A, camX, waveMemo);
     const beats = S.beats;
 
     // ---- the strips, laid end to end along the lane in each world shown
@@ -193,7 +202,10 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
       for (const [, u] of b.uniforms) { u.uBob.value = n === 2 && !reduced ? 1 : 0; u.uTurn.value = n === 3 && !reduced ? 1 : 0; }
       // At rest, unless a change of world below says otherwise.
       for (const g of Object.values(r.sub)) { g.position.y = 0; g.rotation.x = 0; g.visible = true; }
-      for (const [, u] of b.uniforms) { u.uGrow.value = 1; u.uLift.value = 1; u.uPop.value = 0; u.uRise.value = 0; u.uReveal.value = 0; u.uWaveT.value = 1e4; u.uGateX.value = gateX; u.uDropT.value = 1e4; u.uDropDir.value = 1; }
+      for (const [, u] of b.uniforms) {
+        u.uGrow.value = 1; u.uLift.value = 1; u.uPop.value = 0; u.uRise.value = 0; u.uReveal.value = 0; u.uWaveT.value = 1e4; u.uDropT.value = 1e4; u.uDropDir.value = 1;
+        u.uGateX.value = wave.from; u.uFwd.value = wave.fwd; u.uBack.value = wave.back; u.uScroll.value = wave.scroll; u.uCam.value = DREAM_CAM.CAM; u.uCamX.value = camX;
+      }
     }
     const uni = (n: WorldN, tag: Tag) => builds[n]?.uniforms.get(tag);
     const sub = (n: WorldN, tag: Tag) => roots[n]?.sub[tag];
@@ -203,8 +215,15 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
         for (const tag of ['ground', 'far'] as Tag[]) { const g = sub(1, tag); if (g) g.position.y = -9 * easeIn(chT / 0.9); }
         const f = sub(1, 'fence');
         if (f) { f.position.y = -6 * easeIn(chT / 0.6); f.rotation.x = -0.7 * easeIn(chT / 0.6); }
-        for (const tag of ['track', 'farm', 'string', 'sails'] as Tag[]) { const g = sub(1, tag); if (g) g.visible = false; }
-        for (const [tag, u] of builds[2]?.uniforms ?? []) { u.uGrow.value = easeOut(chT / (tag === 'lane' ? 0.5 : 0.4)); u.uLift.value = easeBack((chT - 0.4) / 0.6); }
+        // The farm's track, buildings, bulbs and sails roll away behind the wave as the floating lane rolls in and its
+        // bays rise into place (Brian, 2026-11-29: as world 3's quilt rolls out, now at every change of world).
+        for (const tag of ['track', 'farm', 'string', 'sails'] as Tag[]) { const u = uni(1, tag); if (u) { u.uReveal.value = -1; u.uWaveT.value = chT; } }
+        for (const [tag, u] of builds[2]?.uniforms ?? []) {
+          if (tag === 'aurora') continue;
+          u.uReveal.value = 1; u.uWaveT.value = chT;
+          if (tag === 'lane') u.uRise.value = 1;
+          else { u.uGrow.value = easeOut(chT / 0.4); u.uLift.value = easeBack((chT - 0.4) / 0.6); }
+        }
         AURORA.rise.value = chT - 0.4;
       } else if (ch.to === 3) {
         for (const tag of ['islands', 'string', 'sails', 'aurora'] as Tag[]) { const g = sub(2, tag); if (g) g.position.y = -12 * easeIn(chT / 0.9); }
@@ -245,15 +264,15 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
     const from = changing && ch && !reduced ? ch.from : S.world, k = changing && ch && !reduced ? Math.min(1, chT / 1.2) : 1;
     const skyA = MODELS_SKY[from], skyB = MODELS_SKY[S.world];
     const su = (sky.material as ShaderMaterial).uniforms;
-    for (const key of ['top', 'mid', 'horizon', 'below'] as const) (su[`u_${key}`].value as Color).copy(lerpColour(skyA[key], skyB[key], k));
+    for (const key of ['top', 'mid', 'horizon', 'below'] as const) lerpColour(su[`u_${key}`].value as Color, skyA[key], skyB[key], k);
     su.uHorizon.value = horizonOf(v) / v.h;
-    fog.color.copy(lerpColour(skyA.fog, skyB.fog, k));
+    lerpColour(fog.color, skyA.fog, skyB.fog, k);
     const fA = FOG[from], fB = FOG[S.world];
     fog.near = fA.start + (fB.start - fA.start) * k; fog.far = fA.end + (fB.end - fA.end) * k;
     const la = LIGHT[from], lb = LIGHT[S.world];
-    lights.hemi.color.copy(lerpColour(la.sky, lb.sky, k)); lights.hemi.groundColor.copy(lerpColour(la.ground, lb.ground, k));
+    lerpColour(lights.hemi.color, la.sky, lb.sky, k); lerpColour(lights.hemi.groundColor, la.ground, lb.ground, k);
     lights.hemi.intensity = (la.fill + (lb.fill - la.fill) * k) * LIGHT_GAIN.fill;
-    lights.sun.color.copy(lerpColour(la.sun, lb.sun, k));
+    lerpColour(lights.sun.color, la.sun, lb.sun, k);
     lights.sun.intensity = (la.power + (lb.power - la.power) * k) * LIGHT_GAIN.sun;
     const dir = la.from.map((c, i) => c + (lb.from[i] - c) * k);
     const sheepX = worldX(FIELD.sheepX + FIELD.sheepW / 2) / PLAN_M;
@@ -311,6 +330,29 @@ export function DreamWorld({ live, state, view, festive, low, reduced, phone, se
       <primitive object={particles.group} />
     </>
   );
+}
+
+/** The wave of a change of world takes this long to cross the window each way; nothing in view is left for the end. */
+export const WAVE_COVER = 0.8;
+/** The nearest the dream's scenery comes to the camera (scene z): what scrolls past fastest on screen. */
+const Z_NEAR = 4;
+interface Wave { from: number; fwd: number; back: number; scroll: number }
+/**
+ * The wave for a change of world (anim.ts `uGateX`), fixed when the change begins: it starts where the sheep runs, its
+ * right-hand front reaches the window's right edge and its left-hand one the left edge in WAVE_COVER seconds, and the
+ * left-hand one always outruns the scenery scrolling under it, so nothing it has shown is hidden again.
+ */
+function waveFor(ch: DreamWorldState['change'], L: StageLive, v: DreamView, A: number, camX: number, memo: Map<number, Wave>): Wave {
+  if (!ch) return { from: 0, fwd: 16, back: 16, scroll: 0 };
+  let w = memo.get(ch.at);
+  if (!w) {
+    const from = worldX(FIELD.sheepX + FIELD.sheepW / 2) / PLAN_M, half = v.w / (2 * A);
+    const scroll = Math.max(0, (L.speed * PX) / PLAN_M), fastest = (scroll * DREAM_CAM.CAM) / (DREAM_CAM.CAM - Z_NEAR);
+    w = { from, scroll, fwd: Math.max(8, (camX + half - from) / WAVE_COVER), back: Math.max(fastest + 6, (from - (camX - half)) / WAVE_COVER) };
+    memo.clear();
+    memo.set(ch.at, w);
+  }
+  return w;
 }
 
 const MODELS_SKY: Record<WorldN, { top: string; mid: string; horizon: string; below: string; fog: string }> = {
@@ -477,7 +519,22 @@ function obstacleKit(festive: boolean) {
   };
   const post = (() => { const m = meshModel('signpost', MODELS.signpost, COLOURS, GLOW, { festive, back: true }); return toGeometry(m.lit); })();
   const litMat = new MeshLambertMaterial({ vertexColors: true });
-  const slots = new Map<number, { g: Group; tilt: Group; body: Mesh; lanterns: Mesh | null; post: Mesh; gain: { value: number }; id: string; litAt: number | null }>();
+  const goldMat = new MeshBasicMaterial({ vertexColors: true });
+  // The signs' boards (signBoard.ts), meshed once for each line and each state, about the point they hang from.
+  const boards = new Map<string, { lit: BufferGeometry | null; glow: BufferGeometry | null }>();
+  const boardOf = (letters: readonly string[], on: boolean) => {
+    const key = `${letters.join('').toUpperCase()}|${on ? 1 : 0}`;
+    let b = boards.get(key);
+    if (!b) {
+      const m = meshModel(`sign:${key}`, signModel(letters, on), COLOURS, GLOW, { festive, back: true });
+      const hung = (a: typeof m.lit) => (a.idx.length ? toGeometry(a).translate(-SIGN_HANG.x * SIGN_CELL, -SIGN_HANG.y * SIGN_CELL, -SIGN_HANG.z * SIGN_CELL) : null);
+      b = { lit: hung(m.lit), glow: hung(m.glow) };
+      boards.set(key, b);
+    }
+    return b;
+  };
+  type Slot = { g: Group; tilt: Group; body: Mesh; lanterns: Mesh | null; post: Mesh; gain: { value: number }; id: string; litAt: number | null; sign: Group; board: Mesh; gold: Mesh; key: string };
+  const slots = new Map<number, Slot>();
   const make = (id: string) => {
     const c = geos(id), gain = { value: 0.15 };
     const g = new Group(), tilt = new Group();
@@ -489,16 +546,22 @@ function obstacleKit(festive: boolean) {
     if (lanterns) tilt.add(lanterns);
     const p = new Mesh(post, litMat);
     p.castShadow = true;
-    g.add(tilt, p);
+    const sign = new Group(), board = new Mesh(undefined, litMat), gold = new Mesh(undefined, goldMat);
+    board.castShadow = true;
+    sign.add(board, gold);
+    sign.position.set(SIGNPOST.dx + SIGNPOST.hangX, SIGNPOST.hangY, SIGNPOST.z + SIGNPOST.hangZ);
+    g.add(tilt, p, sign);
     group.add(g);
-    return { g, tilt, body, lanterns, post: p, gain, id, litAt: null as number | null };
+    return { g, tilt, body, lanterns, post: p, gain, id, litAt: null as number | null, sign, board, gold, key: '' };
   };
   return {
     group,
-    place(L: StageLive & { fences: { index: number; x: number; locked: boolean; passed: boolean; jumped: boolean; knockedAt: number | null; f?: { kind: 'fence' | 'bale' } }[] }, S: DreamWorldState, sceneX: (d: number) => number, reduced: boolean, _shown: Set<WorldN>) {
+    place(L: StageLive & { wrongUntil?: number; fences: { index: number; x: number; locked: boolean; passed: boolean; jumped: boolean; knockedAt: number | null; f?: { kind: 'fence' | 'bale'; letters?: readonly string[] } }[] }, S: DreamWorldState, sceneX: (d: number) => number, reduced: boolean, _shown: Set<WorldN>) {
       const seen = new Set<number>();
+      // The fence being typed for: the one a refused word shakes.
+      const active = L.fences.find((x) => !x.locked && !x.passed && x.x < TYPE_X);
       for (const fe of L.fences) {
-        const kind = (fe as { f?: { kind: 'fence' | 'bale' } }).f?.kind ?? 'fence';
+        const kind = fe.f?.kind ?? 'fence';
         const id = obstacleOf(S.worldOf(fe.index), kind, fe.index);
         let s = slots.get(fe.index);
         if (s && s.id !== id) { group.remove(s.g); slots.delete(fe.index); s = undefined; }
@@ -517,6 +580,25 @@ function obstacleKit(festive: boolean) {
         if (fe.locked && s.litAt === null) s.litAt = L.t;
         if (!fe.locked) s.litAt = null;
         s.gain.value = s.litAt === null ? 0.15 : reduced ? 1 : 0.15 + 0.85 * Math.min(1, (L.t - s.litAt) / 120);
+        // The sign: its letters cream until the word is taken, then the lantern's gold (as the tiles land on it).
+        const letters = fe.f?.letters ?? [], on = s.litAt !== null && (reduced || L.t - s.litAt >= FLIGHT.ms), key = `${letters.join('')}|${on}`;
+        if (key !== s.key) {
+          s.key = key;
+          const b = boardOf(letters, on);
+          s.board.visible = !!b.lit; if (b.lit) s.board.geometry = b.lit;
+          s.gold.visible = !!b.glow; if (b.glow) s.gold.geometry = b.glow;
+        }
+        // It hangs still but for the air; it swings on its chains as its fence comes close unanswered, swings hard
+        // and settles when its fence is knocked over, and shudders when a word for it is refused.
+        const t = L.t / 1000, w = hitAt === null ? 0 : (L.t - hitAt) / 1000;
+        let rot = 0.012 * Math.sin(t * 1.3 + fe.index * 1.7), dx = 0;
+        if (!reduced) {
+          if (hitAt !== null) rot = 0.32 * Math.exp(-2.4 * w) * Math.sin(9 * w);
+          else if (isClose(fe)) rot = 0.06 * Math.sin(t * 4.6);
+          if (fe === active && L.wrongUntil !== undefined && L.t < L.wrongUntil) dx = 0.025 * Math.sin(L.t / 14) * ((L.wrongUntil - L.t) / 320);
+        } else rot = 0;
+        s.sign.rotation.z = rot;
+        s.sign.position.x = SIGNPOST.dx + SIGNPOST.hangX + dx;
       }
       for (const [i, s] of slots) if (!seen.has(i)) { group.remove(s.g); slots.delete(i); }
     },

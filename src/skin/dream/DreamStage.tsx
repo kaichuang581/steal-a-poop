@@ -27,6 +27,8 @@ import type { DreamWorldState } from './world3d/state';
 // The voxel worlds and their models load with the dream, in their own chunk (docs/dream/v3/03, section 2).
 const DreamWorld = lazy(() => import('./world3d/DreamWorld').then((m) => ({ default: m.DreamWorld })));
 import { FESTIVE } from '../../config';
+import { getTier } from '../perf/tier';
+import type { Tier } from '../perf/tier';
 import { LOOK } from '../look';
 
 const LAND_MS = 200;
@@ -80,11 +82,13 @@ interface Props {
  */
 export function DreamStage(props: Props) {
   const pop = useMemo(() => createRef<HTMLDivElement>(), []);
+  // Read once as the dream opens: the canvas is made with it.
+  const [top] = useState(() => dreamCanvas(getTier(), props.phone, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1));
   return (
     <>
     <SceneBoundary scene="the dream">
-    <AdaptiveCanvas maxDpr={props.phone ? 1.5 : 2} memory="dream" fps={props.fps} shadows={{ type: PCFShadowMap }}
-      gl={{ alpha: false, outputColorSpace: SRGBColorSpace, toneMapping: LOOK.toneMapping, toneMappingExposure: 1, antialias: true }}
+    <AdaptiveCanvas maxDpr={top.maxDpr} memory="dream" fps={props.fps} shadows={{ type: PCFShadowMap }}
+      gl={{ alpha: false, outputColorSpace: SRGBColorSpace, toneMapping: LOOK.toneMapping, toneMappingExposure: 1, antialias: top.antialias }}
       camera={{ manual: true, position: [0, 2.4, 16], near: 1, far: 600, fov: 30 }}
     >
       <Scene {...props} tag={pop} />
@@ -97,6 +101,19 @@ export function DreamStage(props: Props) {
     </div>
     </>
   );
+}
+
+/**
+ * How fine the dream is drawn on each graphics tier (Brian, 2026-11-29: "the overall game for counting sheep is really
+ * laggy"). It was drawn at up to twice the screen's density with 4x multisampling on every tier: on a Retina laptop the
+ * graphics chip filled about 16 million samples a frame for it. Now Low draws at 1x, Medium (where every visit starts)
+ * at up to 1.5x and High at up to 2x, and multisampling only where the picture is under 1.5x, where its steps would
+ * show; at 1.5x and over they do not (as `samplesFor` in table/Rendering.tsx found for the barn).
+ */
+export function dreamCanvas(tier: Tier, phone: boolean, deviceDpr: number): { maxDpr: number; antialias: boolean } {
+  const cap = tier === 'low' ? 1 : tier === 'medium' ? 1.5 : phone ? 1.5 : 2;
+  const maxDpr = Math.max(0.75, Math.min(cap, deviceDpr));
+  return { maxDpr: cap, antialias: tier === 'high' || maxDpr < 1.5 };
 }
 
 function Scene({ live, phase, reduced, phone, tag, world, seed, low }: Props & { tag: RefObject<HTMLDivElement | null> }) {

@@ -1,0 +1,104 @@
+/* ---------- The table's moments (Notice.tsx; Brian, 2026-11-29: "the event popups also look really low effort"): a
+   ribbon, not a small card. Both ends cut into the stepped V of the boards' title ribbons (kit/modern's .md-ribbon), one
+   step of ink outline, a knit face in the moment's colour with a lit top row and a shaded bottom one, the words in
+   Fraunces. It drops in with a little overshoot and a light sweeps across it once. Its picture stands in a square
+   badge over the ribbon's left end; a new letter stands in a wool tile at its right end, flipping in; the line under it
+   is the name tag's small dark label. Time's up bursts out of a pixel star. Sizes are px: the table has no unit. */
+.sk-callout {
+  --s: 3px; --face: var(--hm-night-2); --hi: var(--hm-night-3); --lo: var(--hm-night-deep); --txt: var(--hm-wool);
+  --h: 54px; --fs: 27px; --badge: 50px;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+  animation: sk-callout-in 420ms cubic-bezier(0.22, 1.45, 0.4, 1) both;
+}
+.sk-callout-gold { --face: var(--hm-lantern); --hi: var(--hm-lantern-hi); --lo: var(--hm-lantern-lip); --txt: var(--hm-ink); }
+.sk-callout-cold { --face: var(--hm-barn); --hi: color-mix(in srgb, var(--hm-barn) 68%, var(--hm-wool-hi)); --lo: color-mix(in srgb, var(--hm-barn) 62%, var(--hm-ink)); }
+.sk-callout-ice { --face: var(--hm-frost); --hi: var(--hm-wool-hi); --lo: color-mix(in srgb, var(--hm-frost) 55%, var(--hm-night-2)); --txt: var(--hm-ink); }
+.sk-callout-lg { --h: 66px; --fs: 34px; --badge: 60px; }
+.sk-callout-sm { --h: 44px; --fs: 21px; --badge: 40px; }
+
+.sk-callout-ribbon {
+  --v: polygon(0 0, 100% 0, 100% 25%, calc(100% - var(--s)) 25%, calc(100% - var(--s)) 40%, calc(100% - 2 * var(--s)) 40%, calc(100% - 2 * var(--s)) 60%,
+    calc(100% - var(--s)) 60%, calc(100% - var(--s)) 75%, 100% 75%, 100% 100%, 0 100%, 0 75%, var(--s) 75%, var(--s) 60%, calc(2 * var(--s)) 60%,
+    calc(2 * var(--s)) 40%, var(--s) 40%, var(--s) 25%, 0 25%);
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; box-sizing: border-box;
+  height: var(--h); max-width: min(92vw, 760px); padding: 0 calc(var(--h) * 0.62); color: var(--txt); white-space: nowrap;
+  font: 800 var(--fs)/1 var(--skin-font-display); font-variation-settings: 'opsz' 48; letter-spacing: 0.01em;
+  filter: var(--shadow);
+}
+.sk-callout-ribbon > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sk-callout-ribbon::before { content: ''; position: absolute; z-index: -2; inset: 0; clip-path: var(--v); background: var(--hm-ink); }
+.sk-callout-face {
+  position: absolute; z-index: -1; inset: var(--s); overflow: hidden; clip-path: var(--v);
+  background: var(--face) var(--knit) 0 0 / var(--knit-size); box-shadow: inset 0 var(--s) 0 var(--hi), inset 0 calc(-2 * var(--s)) 0 var(--lo);
+}
+/* Wool words on a dark face stand on a hard ink step. */
+.sk-callout:not(.sk-callout-gold):not(.sk-callout-ice) .sk-callout-ribbon { text-shadow: 0 3px 0 var(--hm-ink); }
+/* The light that sweeps across once, a pale slanted bar. */
+.sk-callout-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 22%; background: var(--hm-wool-hi); opacity: 0.4; transform: translateX(-160%) skewX(-22deg); animation: sk-callout-shine 640ms ease-out 240ms both; }
+
+/* The picture in a square badge over the ribbon's left end, a little tipped, landing a beat after the ribbon. */
+.sk-callout-badge {
+  position: absolute; z-index: 1; left: calc(var(--badge) * -0.5); top: 50%; display: grid; place-items: center; width: var(--badge); height: var(--badge);
+  translate: 0 -50%; rotate: -6deg; background: var(--hm-ink); color: var(--hm-wool);
+  clip-path: polygon(0 var(--s), var(--s) var(--s), var(--s) 0, calc(100% - var(--s)) 0, calc(100% - var(--s)) var(--s), 100% var(--s), 100% calc(100% - var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s)) 100%, var(--s) 100%, var(--s) calc(100% - var(--s)), 0 calc(100% - var(--s)));
+  box-shadow: inset 0 0 0 var(--s) var(--face), inset 0 0 0 calc(2 * var(--s)) var(--hm-ink);
+  animation: sk-callout-badge 460ms cubic-bezier(0.22, 1.6, 0.4, 1) 90ms both;
+}
+.sk-callout-badge svg { width: 58%; height: 58%; }
+.sk-callout[data-badge] .sk-callout-ribbon { padding-left: calc(var(--badge) * 0.5 + var(--h) * 0.4); margin-left: calc(var(--badge) * 0.5); }
+
+/* A new letter: a wool tile at the ribbon's right end, flipping in. */
+.sk-callout-tile {
+  --c: 3px; position: relative; isolation: isolate; flex: none; display: grid; place-items: center; width: calc(var(--h) * 0.84); height: calc(var(--h) * 0.84);
+  margin-right: calc(var(--h) * -0.22); color: var(--hm-ink); text-shadow: none; font: 800 calc(var(--fs) * 1.1)/1 var(--skin-font-display);
+  animation: sk-callout-flip 520ms cubic-bezier(0.3, 1.4, 0.5, 1) 260ms both;
+}
+.sk-callout-tile::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; background: var(--hm-wool) var(--knit) 0 0 / var(--knit-size);
+  clip-path: polygon(0 var(--c), var(--c) var(--c), var(--c) 0, calc(100% - var(--c)) 0, calc(100% - var(--c)) var(--c), 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, var(--c) calc(100% - var(--c)), 0 calc(100% - var(--c)));
+  box-shadow: inset 0 0 0 var(--c) var(--hm-ink), inset 0 calc(2 * var(--c)) 0 var(--hm-wool-hi), inset 0 calc(-2 * var(--c)) 0 var(--hm-wool-lip);
+}
+
+/* The line under it: the name tag's small dark label. */
+.sk-callout-sub {
+  max-width: min(88vw, 560px); padding: 6px 12px 5px; box-sizing: border-box; background: var(--hm-ink); color: var(--hm-frost);
+  font: 800 15px/1.25 var(--skin-font-body); text-align: center; text-wrap: balance;
+  clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+  animation: sk-callout-sub 260ms ease-out 200ms both;
+}
+
+/* Time's up: the ribbon bursts out of a lantern star, stepped like the pixel art. */
+.sk-callout-cold::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: calc(var(--h) / 2); width: calc(var(--h) * 3.2); height: calc(var(--h) * 2.1); translate: -50% -50%;
+  background: var(--hm-lantern);
+  clip-path: polygon(50% 0, 57% 30%, 74% 6%, 70% 34%, 96% 18%, 80% 44%, 100% 52%, 79% 60%, 92% 86%, 67% 70%, 60% 100%, 50% 74%, 40% 100%, 33% 70%, 8% 86%, 21% 60%, 0 52%, 20% 44%, 4% 18%, 30% 34%, 26% 6%, 43% 30%);
+  animation: sk-callout-star 520ms cubic-bezier(0.22, 1.5, 0.4, 1) both;
+}
+
+@keyframes sk-callout-in { 0% { opacity: 0; transform: translateY(-18px) scale(0.55) rotate(-4deg); } 55% { opacity: 1; transform: translateY(3px) scale(1.07) rotate(1deg); } 100% { opacity: 1; transform: none; } }
+@keyframes sk-callout-shine { to { transform: translateX(560%) skewX(-22deg); } }
+@keyframes sk-callout-badge { from { scale: 0.2; rotate: -40deg; } }
+@keyframes sk-callout-flip { 0% { transform: perspective(300px) rotateY(-90deg) scale(0.8); } 100% { transform: none; } }
+@keyframes sk-callout-sub { from { opacity: 0; translate: 0 -6px; } }
+@keyframes sk-callout-star { 0% { scale: 0; rotate: -30deg; } 70% { scale: 1.12; } 100% { scale: 1; rotate: 0deg; } }
+
+@media (max-width: 640px) {
+  .sk-callout { --h: 44px; --fs: 21px; --badge: 42px; }
+  .sk-callout-lg { --h: 52px; --fs: 25px; --badge: 48px; }
+  .sk-callout-sm { --h: 38px; --fs: 17px; --badge: 36px; }
+  .sk-callout-sub { font-size: 13px; }
+}
+:root.reduce-motion .sk-callout, :root.reduce-motion .sk-callout * , :root.reduce-motion .sk-callout::before { animation: none; }
+:root.reduce-motion .sk-callout-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-callout, .sk-callout *, .sk-callout::before { animation: none; }
+  .sk-callout-shine { display: none; }
+}
+
+/* Shut in its last 200 ms when it knows how long it is up; the turn call leaves the same way after 1.2 s. */
+.sk-callout[style*="--ms"] { animation: sk-callout-in 420ms cubic-bezier(0.22, 1.45, 0.4, 1) both, sk-callout-out 200ms ease-in calc(var(--ms) - 200ms) forwards; }
+.sk-callout.sk-turn-call { animation: sk-callout-in 420ms cubic-bezier(0.22, 1.45, 0.4, 1) both, sk-callout-out 200ms ease-in 1000ms forwards; }
+@keyframes sk-callout-out { to { opacity: 0; transform: translateY(-10px) scale(0.92); } }
+:root.reduce-motion .sk-callout.sk-turn-call { animation: sk-turn-call-still 1200ms linear forwards; }
+:root.reduce-motion .sk-callout[style*="--ms"] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sk-callout.sk-turn-call { animation: sk-turn-call-still 1200ms linear forwards; } .sk-callout[style*="--ms"] { animation: none; } }

@@ -1051,13 +1051,8 @@
 @media (max-width: 760px) {
   /* On a phone a bot's weight goes under its name: beside it, it ran into the first column. */
 }
-/* Frost in the last three seconds: ice creeping in from all four edges, thicker as the fuse burns down. */
-.sk-frost { position: fixed; inset: 0; z-index: 35; pointer-events: none; --t: calc(var(--frost) * 7vmin); }
-.sk-frost > .kit-ice { position: absolute; opacity: calc(0.35 + var(--frost) * 0.5); transition: width 300ms linear, height 300ms linear; }
-.sk-frost-t { top: 0; left: 0; right: 0; height: var(--t); }
-.sk-frost-b { bottom: 0; left: 0; right: 0; height: var(--t); }
-.sk-frost-l { top: 0; bottom: 0; left: 0; width: var(--t); }
-.sk-frost-r { top: 0; bottom: 0; right: 0; width: var(--t); }
+/* Frost in the last three seconds: components/FrostRim.tsx, a canvas of pixel ice. */
+.sk-frost-rim { position: fixed; inset: 0; z-index: 35; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
 .sk-word-burst[data-rare] .sk-word-burst-word { color: var(--amber); }
 
 

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { AlarmArt } from './eventArt';
 import './hud-overlays.css';
+import './alarm.css';
 
 export type AlarmTone = 'speed' | 'twist';
 
@@ -17,15 +19,27 @@ export interface AlarmSpec {
 
 /**
  * The alarm band, dropped in over the table for the moments that change the game's rules on the spot: faster turns
- * and a new rule. The pen's felt bar right across the screen with a lantern rule along each edge (frost for a rule), a
- * small caps line, the news in Fraunces and a line in Nunito (Brian, 2026-11-23: the old striped plank was "outdated ui").
+ * and a new rule (alarm.css; Brian, 2026-11-29: "the event popups also look really low effort"). It opens from a line
+ * in a flash, a strip of chevrons runs along each edge in its colour, its picture stands in a badge beside the words,
+ * the news is set big, a light sweeps across once, and it shuts back to a line as its time runs out (`ms`).
  */
-export function Alarm({ tone, label, title, sub, compact = false }: Omit<AlarmSpec, 'id' | 'ms'> & { compact?: boolean }) {
+const CHEVRONS = Array.from({ length: 80 }, (_, i) => <b key={i} />);
+export function Alarm({ tone, label, title, sub, compact = false, ms = 2600 }: Omit<AlarmSpec, 'id'> & { compact?: boolean }) {
   return (
-    <div className={`kit-alarm hm rc kit-alarm-${tone} ${compact ? 'kit-alarm-compact' : ''}`} role="alert">
-      <span className="kit-alarm-label">{label}</span>
-      <span className="kit-alarm-title">{title}</span>
-      {sub && <span className="kit-alarm-sub">{sub}</span>}
+    <div className={`kit-alarm hm rc kit-alarm-${tone} ${compact ? 'kit-alarm-compact' : ''}`} role="alert" style={{ '--ms': `${ms}ms` } as CSSProperties}>
+      <div className="kit-alarm-band">
+        <i className="kit-alarm-chevrons" data-edge="top" aria-hidden="true">{CHEVRONS}</i>
+        <i className="kit-alarm-chevrons" data-edge="bottom" aria-hidden="true">{CHEVRONS}</i>
+        <i className="kit-alarm-shine" aria-hidden="true" />
+        <div className="kit-alarm-row">
+          <span className="kit-alarm-badge" aria-hidden="true"><AlarmArt tone={tone} px={compact ? 2 : 4} /></span>
+          <div className="kit-alarm-text">
+            <span className="kit-alarm-label">{label}</span>
+            <span className="kit-alarm-title">{title}</span>
+            {sub && <span className="kit-alarm-sub">{sub}</span>}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

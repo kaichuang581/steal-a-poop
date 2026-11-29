@@ -58,8 +58,8 @@ export const STEP_MS = 45_000;
 export const DOORS = '.sk-doors, #boot-doors';
 /** Every three.js canvas. One that has drawn three frames marks itself `data-drawn` (MarkDrawn, Rendering.tsx). */
 export const CANVAS = 'canvas[data-engine]';
-/** The first-visit form. */
-export const FORM = '[role="dialog"][aria-label="Welcome to the barn"]';
+/** The sign-in form (Log in, or an account's country and age). A guest never sees it on arrival (2026-11-29). */
+export const FORM = '[role="dialog"].hg-onb';
 /** The word bar, and the hidden input in it that takes the keys. */
 export const WORD_BAR = '[data-tour="input"]';
 export const WORD_INPUT = `${WORD_BAR} input.sk-input-ghost`;

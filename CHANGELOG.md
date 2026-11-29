@@ -4,6 +4,18 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Settings has a Graphics section: Auto, Low, Medium or High. Auto lets the game choose as before; a chosen level stays on this device, so High keeps the full lighting and shadows.
+- No welcome form when you arrive: you go straight onto the farm as a guest. Your username, country and age are asked only when you make an account.
+- Counting Sheep's sign is a small wooden board hanging from its post's chains, built from the same blocks and lit like the rest of the farm, with the starting letters standing on it in cream; they turn gold when your word counts.
+- Counting Sheep's typing tray sits in the middle of the screen and is larger: a rack with a row of eight places, the given letters sitting on a gold ledge and yours dropping into the places after them.
+- Every change of world in Counting Sheep rolls the new road out across the screen, and the roll no longer jumps at the end late in a night.
+- Counting Sheep is lighter on the graphics chip: on the default setting it is drawn at a lower sharpness on high-resolution screens, an empty effects layer is no longer redrawn every frame, and the page no longer recalculates its layout every frame near a sign.
+- On the lowest graphics level the animals cast real shadows again instead of standing on a black patch, the lanterns glow a little, and a device that has been dropped to the lowest level climbs back once it runs smoothly.
+- The game's moments (your turn, time's up, a freeze, a pass, a new letter, the winner) are ribbons that drop in with a picture and a light sweeping across them, instead of small dark cards. A new letter shows in its own tile.
+- The round's news (faster turns, a new rule) opens across the screen in a flash, with chevrons running along its edges, a picture and large type, and closes again when its time is up.
+- In the last three seconds of a turn the screen's edges freeze over with ragged pixel ice, crystals and icicles that grow as the time runs out, instead of four flat bars.
+- The word bar: the letter your word must start with is a gold tile, your letters are bolder and pop in as you type, a fuse under your word burns down with your turn's clock and turns red in the last three seconds, and Enter is a key.
+- The winning screen: the winner rears up with both arms raised and the trophy floating and glowing over its head, second sits on its block clapping, third raises the roof, everyone else bops to one beat, the camera opens close on the winner and pulls back, and confetti cannons fire.
 - The admin password is a new, long random one. The old one could be read from the code's history, so anyone could have worn the admin avatars in rooms.
 - Easier to find on Google: the page title says what the game is ("Fleeced | Free Multiplayer Word Chain Game"), the page names fleeced.io as its one address, search engines get a sitemap, a robots file and a description of the game, and a new About page (linked in the small print) explains how to play.
 ## 0.9.9

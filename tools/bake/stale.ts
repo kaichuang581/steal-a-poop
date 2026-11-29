@@ -422,11 +422,11 @@ const guidePlan = (): Plan => ({
   },
 });
 
-/** The Queue chooser's pictures, drawn by tools/art/playArt.js (Casual from its pixel data in tools/art/pixels), the size each is baked at, and whether it is clear round what it holds. */
+/** The Queue chooser's pictures, made by tools/art/playArt.js (Casual and Ranked from their pixel data in tools/art/pixels), the size each is baked at, and whether it is clear round what it holds. */
 export const PLAY_LAYERS: Record<string, { size: [number, number]; alpha: boolean; model: string }> = {
   casual: { size: [800, 880], alpha: false, model: 'the snow day, Brian\'s picture on one pixel grid (tools/art/pixels/casual.js, painted by drawPlayArt("casual"))' },
   'casual-snow': { size: [240, 240], alpha: true, model: 'a tile of falling snow (drawPlayArt("casual-snow") in tools/art/playArt.js)' },
-  ranked: { size: [800, 880], alpha: false, model: 'the night rink, drawn pixel by pixel (drawPlayArt("ranked") in tools/art/playArt.js)' },
+  ranked: { size: [800, 880], alpha: false, model: 'the night rink, Brian\'s picture on one pixel grid (tools/art/pixels/ranked.js, painted by drawPlayArt("ranked"))' },
   'ranked-flash': { size: [800, 880], alpha: true, model: 'the rink\'s second frame of flashes and sparkle (drawPlayArt("ranked-flash") in tools/art/playArt.js)' },
 };
 
@@ -446,7 +446,7 @@ function playPlan(name: string): Plan | null {
       [PLAY, ["export const LAYERS = ['casual', 'casual-snow', 'ranked', 'ranked-flash'];", "return out.toDataURL('image/webp', 1);"]],
       ['tools/art/playArt.js', ['var PLAY_ART = { SCALE: 5, SCENE: { W: 160, H: 176 }, SNOW: { W: 48, H: 48 } };']],
     ],
-    drawn: name === 'casual' ? ['tools/art/playArt.js', 'tools/art/pixels/casual.js'] : ['tools/art/playArt.js'],
+    drawn: name === 'casual' || name === 'ranked' ? ['tools/art/playArt.js', `tools/art/pixels/${name}.js`] : ['tools/art/playArt.js'],
   };
 }
 

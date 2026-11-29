@@ -20,6 +20,7 @@ All user-visible changes, newest first.
 - The empty "a word with S" bubble over your own sheep is gone; the bubble shows once you type.
 - The Queue chooser's pictures are redrawn: the sheep are built like sheep (a deep fleece on four thin legs, a dark face with a muzzle and an ear, a woolly cap, a short tail), the two rams lower their heads and meet horn to horn, and the crowd in the stands are farm animals in their side's red or blue shirts.
 - The Casual picture in the Queue chooser is new: a snowman in a green cap, a sheep in a red scarf beside it, and a lamb sledding down the slope past the barn.
+- The Ranked picture in the Queue chooser is new: two rams with curled horns clash at centre ice under a cup-topped scoreboard, a crowd of farm animals in red and blue cheering, with fireworks and camera flashes.
 - A new picture when the game's link is shared: the name in snowy letters over the farm at night, one sheep calling out across the ice bomb to a nervous one in a yellow scarf, the barn's doors lit behind them.
 - The winning screen: the winner rears up with both arms raised and the trophy floating and glowing over its head, second sits on its block clapping, third raises the roof, everyone else bops to one beat, the camera opens close on the winner and pulls back, and confetti cannons fire.
 - The admin password is a new, long random one. The old one could be read from the code's history, so anyone could have worn the admin avatars in rooms.

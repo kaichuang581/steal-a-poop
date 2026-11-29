@@ -1,24 +1,22 @@
-// The Queue chooser's two pictures (src/skin/ranked/PlayChooser.tsx), drawn as pixel art on a 2D canvas, every pixel
-// placed by this file (Brian, 2026-11-21: "rehash everything solely with pixel art ... one looks casual/playful/
-// nonstressful, while the other one looks exciting and competitive").
+// The Queue chooser's two pictures (src/skin/ranked/PlayChooser.tsx), as pixel art on a 2D canvas (Brian, 2026-11-21:
+// "rehash everything solely with pixel art ... one looks casual/playful/nonstressful, while the other one looks exciting
+// and competitive").
 //
-//  - Casual, "snow day": a soft winter morning. Far mountains and forest fading into the sky, the barn on its hill with
-//    smoke from the chimney, a snowman in a knit cap with a robin on it, a sheep in a scarf admiring it, another sheep
-//    sledding down the slope.
-//  - Ranked, "the rink": a night match on the ice. Floodlights, fireworks, a crowd of farm animals in the stands with
-//    camera flashes, the red corner against the blue corner, two rams meeting head on in the spotlight.
+//  - Casual, "snow day": Brian's own picture (2026-11-29), made with ChatGPT from a style sheet of his pixel art and put
+//    on one pixel grid by tools/art/snapPixels.py; its pixels are tools/art/pixels/casual.js, painted by `pixels`.
+//  - Ranked, "the rink": drawn here, pixel by pixel. A night match on the ice. Floodlights, fireworks, a crowd of farm
+//    animals in the stands with camera flashes, the red corner against the blue corner, two rams meeting head on.
 //
-// Every sheep is `sheepFigure` (Brian, 2026-11-29, of the first ones: "why do the sheep not look like sheep there they
-// look like blobs, terrible anatomy"): a barrel of fleece on four thin dark legs, a dark face with a long muzzle under
-// a woolly cap, an ear out sideways, a short tail, lit from the upper left, the outline broken where the light falls.
-// The same figure sits on a sled, wears a scarf, or grows a ram's curled horns and lowers its head to butt.
+// The rams are `sheepFigure`: a barrel of fleece on four thin dark legs, a dark face with a long muzzle under a woolly
+// cap, curled horns, the head lowered to butt. Brian has not accepted these code-drawn sheep (2026-11-29: "the sheeps
+// heads are so big"); the way forward is his own picture through snapPixels, as for Casual.
 //
 // Each scene is SCENE.W x SCENE.H pixels; tools/renderPlayArt.mjs scales them up by whole pixels (nearest neighbour), so
 // every pixel stays square. Two small layers move in the chooser: 'casual-snow' (a tile of falling snow) and
 // 'ranked-flash' (the second frame of the crowd's flashes and the fireworks' sparkle).
 //
-// Plain JavaScript with no imports: the tool puts this file into a blank page and calls `drawPlayArt(name)`. Nothing is
-// random: the same code gives the same picture, pixel for pixel.
+// Plain JavaScript with no imports: the tool puts this file (and every file in tools/art/pixels) into a blank page and
+// calls `drawPlayArt(name)`. Nothing is random: the same code gives the same picture, pixel for pixel.
 
 /* eslint-disable */
 var PLAY_ART = { SCALE: 5, SCENE: { W: 160, H: 176 }, SNOW: { W: 48, H: 48 } };
@@ -74,6 +72,15 @@ function drawPlayArt(name) {
     for (var x = 0; x < W; x++) { var y = base; for (var k = 0; k < waves.length; k++) y += waves[k][0] * Math.sin(x * waves[k][1] + waves[k][2]); top.push(Math.round(y)); }
     return top;
   }
+  /** A picture given as pixel data (tools/art/pixels/<name>.js, from tools/art/snapPixels.py --js): its palette, and
+   * each row as runs of a palette letter followed by the run's length when it is over one. */
+  function pixels(pic) {
+    var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', cols = pic.pal.map(hex);
+    pic.rows.forEach(function (row, y) {
+      var x = 0, re = /([A-Za-z])(\d*)/g, m;
+      while ((m = re.exec(row))) { var n = m[2] ? Number(m[2]) : 1, c = cols[letters.indexOf(m[1])]; for (var i = 0; i < n; i++) put(x + i, y, c); x += n; }
+    });
+  }
   /** A test for the inside of a blob made of circles, each [x, y, r]. */
   function blobInside(circles) {
     return function (x, y) {
@@ -82,7 +89,7 @@ function drawPlayArt(name) {
     };
   }
 
-  if (name === 'casual') casual();
+  if (typeof PLAY_PIXELS !== 'undefined' && PLAY_PIXELS[name]) pixels(PLAY_PIXELS[name]);
   else if (name === 'casual-snow') snowTile();
   else if (name === 'ranked') ranked(false);
   else if (name === 'ranked-flash') ranked(true);
@@ -260,207 +267,6 @@ function drawPlayArt(name) {
         if (at(inC, x, y)) { var l = -((x + 0.5 - cm[0]) * 0.5 + (y + 0.5 - cm[1]) * 0.9) / (3 * k); P(x, y, W8[l > 0.45 ? 5 : l > -0.2 ? 4 : 3]); }
         else if ((at(inC, x + 1, y) || at(inC, x - 1, y) || at(inC, x, y - 1)) && !at(face, x, y)) P(x, y, ink);
       }
-    }
-  }
-
-  // =================================================================================================================
-  // Casual: snow day
-  // =================================================================================================================
-  function casual() {
-    var C = {
-      sky: ['#79A9E0', '#8FBAE9', '#A8CBF0', '#C3DCF4', '#DCEAF6', '#F1EFEE'].map(hex),
-      sun: hex('#FFF8DE'), halo: hex('#FBEFC8'),
-      cloud: ['#B4C7E2', '#CCDAEE', '#E7EFF9', '#FFFFFF'].map(hex),
-      mtnFar: [hex('#A9C2E1'), hex('#97B1D8'), hex('#EAF1FA'), hex('#CDDCEF')],
-      mtn: [hex('#8DA8D1'), hex('#7894C2'), hex('#F1F6FC'), hex('#C6D6EC')],
-      forest: hex('#6B8DBB'), forestSnow: hex('#D2E1F2'),
-      hill: hex('#EAF0F8'), hillShade: hex('#CDDAEC'),
-      snow: ['#A9BDD9', '#C5D4E9', '#E0E9F4', '#F8FAFD'].map(hex),
-      pine: ['#22455A', '#2F5E6E', '#467879', '#6A9478'].map(hex), trunk: hex('#5A4036'),
-      ink: hex('#2F2C45'),
-    };
-    // The sheep by day: white wool shading to a cool blue-grey, a dark brown face, a pink ear.
-    var WOOL_DAY = [C.ink, hex('#6F7598'), hex('#A3A9C8'), hex('#CFD4E6'), hex('#EEF1F8'), hex('#FFFFFF')];
-    var FACE_DAY = { a: hex('#5E4B52'), b: hex('#43353D'), c: hex('#2C2330'), e: hex('#15101A'), g: hex('#FFFFFF'), k: hex('#E58E96') };
-    var SKY_END = 92;
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) put(x, y, band(C.sky, Math.pow(y / SKY_END, 1.05), x, y, 0.14));
-    // The sun, low on the right, with a soft halo.
-    for (var y = 4; y < 44; y++) for (var x = 104; x < 150; x++) {
-      var d = Math.hypot(x + 0.5 - 128, y + 0.5 - 22);
-      if (d <= 6.5) put(x, y, C.sun); else if (d <= 9) put(x, y, C.halo); else if (d <= 11.5 && bayer(x, y) < 0.5) put(x, y, C.halo);
-    }
-    // Clouds: heaps lit from the sun's side, flat underneath, no outline.
-    function cloud(cx, cy, w, h, seed) {
-      var r = seeded(seed), circ = [], n = Math.max(3, Math.round(w / 8));
-      for (var i = 0; i < n; i++) {
-        var t = i / (n - 1), mid = 1 - Math.abs(t - 0.45) * 1.9;
-        circ.push([cx - w / 2 + t * w, cy - Math.max(0, mid) * h * 0.6 - r() * 2, 3 + Math.max(0, mid) * h * 0.55 + r() * 2]);
-      }
-      var base = cy + 1, inside = blobInside(circ);
-      for (var y = Math.floor(cy - h * 1.4); y <= base; y++) for (var x = Math.floor(cx - w / 2 - 8); x <= cx + w / 2 + 8; x++) {
-        if (!inside(x, y)) continue;
-        var c = y >= base ? 0 : y >= base - 2 || !inside(x - 1, y + 3) ? 1 : !inside(x + 1, y - 1) || !inside(x + 2, y - 2) ? 3 : 2;
-        put(x, y, C.cloud[c]);
-      }
-    }
-    cloud(38, 28, 58, 14, 3); cloud(118, 50, 38, 9, 7); cloud(150, 12, 22, 6, 11);
-    // Two ranges of mountains, the far one paler. Each face toward the sun is lit, each away is shaded; snow on top.
-    function range(base, waves, pal, capMin) {
-      var top = ridge(base, waves), sm = [];
-      for (var x = 0; x < W; x++) { var a = top[Math.max(0, x - 3)], b = top[Math.min(W - 1, x + 3)]; sm.push(b - a); }
-      for (var x = 0; x < W; x++) for (var y = top[x]; y < SKY_END + 30; y++) {
-        var away = sm[x] > 0, depth = y - top[x], cap = capMin + Math.round(2 + 2 * Math.sin(x * 0.7) + (base - top[x]) * 0.35);
-        put(x, y, depth < cap ? (away ? pal[3] : pal[2]) : away ? pal[1] : pal[0]);
-      }
-      return top;
-    }
-    range(58, [[8, 0.05, 0.6], [4, 0.13, 2.1]], C.mtnFar, 1);
-    range(70, [[7, 0.065, 2.6], [3, 0.17, 0.4]], C.mtn, 0);
-    // The forest at the foot of the mountains: a ridge of small pines, one colour, snow on the tips.
-    var far = ridge(82, [[2, 0.08, 1.2], [1, 0.21, 0.3]]);
-    for (var x = 0; x < W; x++) for (var y = far[x]; y < H; y++) put(x, y, C.forest);
-    for (var x = 1; x < W; x += 3) {
-      var h = 4 + ((x * 13) % 5), base = far[x] + 1;
-      for (var j = 0; j < h; j++) { var half = Math.floor(j / 2.2); for (var i = -half; i <= half; i++) put(x + i, base - h + j, j === 0 && x % 2 ? C.forestSnow : C.forest); }
-    }
-    // The barn's hill, with the barn and its silo on the crest and smoke from the farmhouse.
-    var hill = ridge(90, [[3, 0.04, 0.4], [1, 0.15, 1.1]]);
-    for (var x = 0; x < W; x++) for (var y = hill[x]; y < H; y++) put(x, y, y - hill[x] < 2 && x + 1 < W && hill[x + 1] > hill[x] ? C.hillShade : C.hill);
-    barn(66, hill[78]);
-    [[56, 8], [61, 11], [67, 7], [132, 9], [138, 12], [145, 8]].forEach(function (p) { pine(p[0], hill[p[0]] + 1, p[1], true); });
-    // The near ground: flat on the left, a slope rising to the right for the sled.
-    var ground = [];
-    for (var x = 0; x < W; x++) ground.push(Math.round(x < 84 ? 116 : 116 - Math.pow((x - 84) / 76, 1.3) * 22 + Math.sin(x * 0.11)));
-    for (var x = 0; x < W; x++) for (var y = ground[x]; y < H; y++) {
-      var d = y - ground[x];
-      put(x, y, d === 0 ? C.snow[3] : band([C.snow[3], C.snow[2], C.snow[2], C.snow[1]], Math.min(1, d / 95), x, y, 0.08));
-    }
-    // Long low drifts in the foreground.
-    [[26, 142, 34, 4], [112, 152, 46, 5], [60, 170, 40, 4], [150, 132, 22, 3]].forEach(function (m) {
-      for (var x = Math.round(m[0] - m[2]); x <= m[0] + m[2]; x++) {
-        var t = (x - m[0]) / m[2], top = Math.round(m[1] - (1 - t * t) * m[3]);
-        for (var y = top; y <= m[1] + 1; y++) put(x, y, y <= top + 1 ? C.snow[3] : y > m[1] - 1 ? C.snow[1] : C.snow[2]);
-      }
-    });
-    // The fence behind the snowman, and the big framing pines at the edges, partly out of the picture.
-    fence(0, 96, 96, ground);
-    pine(5, 120, 56, false); pine(156, 98, 66, false); pine(145, 104, 30, false);
-    // The sled's tracks: two thin grooves down the slope behind it.
-    for (var x = 132; x < 152; x++) { put(x, ground[x] + 2, C.snow[1]); put(x, ground[x] + 4, C.snow[1]); }
-    shadow(36, 117, 13, 2); snowman(34, 117);
-    sheep(80, 129);
-    sled(102, ground[114]);
-    robin(30, 78, false); robin(11, 92, true); robin(83, 92, false);
-
-    function shadow(cx, gy, rx, ry) {
-      // A soft blue shadow on the snow under a figure: two steps, the darker one in the middle.
-      for (var y = Math.floor(gy - ry); y <= gy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        var d = Math.pow((x + 0.5 - cx) / rx, 2) + Math.pow((y + 0.5 - gy) / ry, 2);
-        if (d <= 0.45) put(x, y, C.snow[1]); else if (d <= 1) put(x, y, C.snow[2]);
-      }
-    }
-    function pine(cx, base, h, distant) {
-      // A pine in tiers with ragged hems, lit on the left, snow on each tier's shelf. A distant one is paler and flatter.
-      var col = distant ? [mix(C.forest, C.pine[0], 0.25), mix(C.forest, C.pine[1], 0.3), mix(C.forest, C.pine[2], 0.3)] : [C.pine[0], C.pine[1], C.pine[2]];
-      var snowLit = C.snow[3], snowShade = distant ? C.forestSnow : C.snow[2];
-      var tiers = Math.max(2, Math.round(h / 9)), trunk = Math.max(1, Math.round(h / 11));
-      rect(cx - (h > 30 ? 1 : 0), base - trunk, h > 30 ? 3 : 1, trunk, distant ? mix(C.forest, C.trunk, 0.4) : C.trunk);
-      var top = base - h, th = (h - trunk) / tiers;
-      for (var t = 0; t < tiers; t++) {
-        var y0 = Math.round(top + t * th * 0.8), y1 = Math.round(top + (t + 1) * th + 1), wMax = 1.5 + (t + 1) * h / (tiers * 2.7);
-        for (var y = y0; y <= Math.min(y1, base - trunk); y++) {
-          var f = (y - y0) / Math.max(1, y1 - y0), half = Math.round(wMax * (0.2 + 0.8 * f));
-          for (var i = -half; i <= half; i++) put(cx + i, y, col[i < -half * 0.3 ? 2 : i > half * 0.35 ? 0 : 1]);
-          if (y - y0 <= (t === 0 ? 2 : 1)) for (var i = -half; i <= Math.floor(half * 0.4); i++) put(cx + i, y, i < 0 ? snowLit : snowShade);
-        }
-        for (var i = -Math.round(wMax) + (t % 2); i <= Math.round(wMax); i += 2) put(cx + i, Math.min(y1 + 1, base - trunk), col[0]);
-      }
-      put(cx, top - 1, snowLit);
-    }
-    function barn(x0, gy) {
-      var B = { o: C.ink, r: hex('#C8574A'), R: hex('#9E413D'), f: hex('#6E3D40'), s: C.snow[3], S: C.snow[2], t: hex('#F3EBE4'), d: hex('#5B3437'),
-        g: hex('#B9B1AC'), G: hex('#918A8A'), h: hex('#E3D2B9'), H: hex('#BCA88E'), w: hex('#FFE29A'), c: hex('#7E5B4C') };
-      sprite([
-        '...gg.......................',
-        '..gGGg......................',
-        '..gGGg...ssssssss...........',
-        '..gGGg..sSsssssssS....c.....',
-        '..gGGg.sSssssssssSs..sc.....',
-        '..gGGgoffffffffffffo.ssss...',
-        '..gGGg.orrrrrrrrrrRossSsss..',
-        '..gGGg.orrtttttrrrRohhhhhHo.',
-        '..gGGg.orrtdtdtrrrRohwhhwHo.',
-        '..gGGg.orrttdttrrrRohhhhhHo.',
-        '..gGGg.orrtdtdtrrrRohhhwhHo.',
-        '..oooo.ooooooooooooooooooooo',
-      ], B, x0, gy - 11);
-      for (var i = 0; i < 6; i++) {
-        var sx = x0 + 23 + i * 1.5 + Math.sin(i * 1.3), sy = gy - 13 - i * 3, rad = 0.9 + i * 0.4;
-        for (var yy = Math.floor(sy - rad); yy <= sy + rad; yy++) for (var xx = Math.floor(sx - rad); xx <= sx + rad; xx++)
-          if (Math.hypot(xx + 0.5 - sx, yy + 0.5 - sy) <= rad) put(xx, yy, mix(hex('#EEF2F8'), C.sky[3], i / 7));
-      }
-    }
-    function fence(x0, y0, len, gr) {
-      var wood = hex('#9A7157'), dark = hex('#6E4E3E'), lit = hex('#BC926F');
-      for (var x = x0; x < x0 + len; x++) {
-        put(x, y0 + 2, C.snow[3]); put(x, y0 + 3, x % 3 ? wood : lit); put(x, y0 + 4, dark);
-        put(x, y0 + 8, x % 3 ? wood : lit); put(x, y0 + 9, dark);
-      }
-      for (var x = x0 + 2; x < x0 + len; x += 9) {
-        for (var y = y0; y < gr[x] + 1; y++) { put(x, y, lit); put(x + 1, y, wood); put(x + 2, y, dark); }
-        put(x, y0 - 1, C.snow[3]); put(x + 1, y0 - 1, C.snow[3]); put(x + 2, y0 - 1, C.snow[2]); put(x + 1, y0 - 2, C.snow[3]);
-      }
-    }
-    function snowman(cx, gy) {
-      var pal = [C.ink, C.snow[1], C.snow[2], C.snow[3]];
-      ball(cx, gy - 9, 9, pal); ball(cx, gy - 22, 6.5, pal); ball(cx, gy - 32, 5, pal);
-      var S = { o: C.ink, c: hex('#2B2933'), n: hex('#F28A2E'), N: hex('#C4621B'), h: hex('#4F9E6C'), H: hex('#367656'), g: hex('#7CC08F'), w: hex('#FFFFFF'),
-        r: hex('#E0524A'), R: hex('#A8383A'), t: hex('#6B4A3A') };
-      // Cap with a pompom, face, carrot, scarf, coal buttons, twig arms.
-      sprite([
-        '....ooo....',
-        '...owwwo...',
-        '....owo....',
-        '...ohhHo...',
-        '..ohhhhHo..',
-        '.ohhhhhhHo.',
-        '.ogwgwgwgo.',
-      ], S, cx - 5, gy - 44);
-      put(cx - 2, gy - 33, S.c); put(cx + 2, gy - 33, S.c);
-      sprite(['nnnNN', '.nnN.', '..N..'], S, cx, gy - 32);
-      [[-3, -29], [-1, -28], [1, -28], [3, -29]].forEach(function (p) { put(cx + p[0], gy + p[1], S.c); });
-      for (var i = -5; i <= 5; i++) { put(cx + i, gy - 27, S.r); put(cx + i, gy - 26, i > 2 ? S.R : S.r); }
-      rect(cx + 2, gy - 25, 2, 4, S.r); put(cx + 3, gy - 25, S.R); put(cx + 2, gy - 21, S.R); put(cx + 3, gy - 21, S.R);
-      [-23, -19, -12, -7].forEach(function (dy) { put(cx - 1, gy + dy, S.c); put(cx, gy + dy, S.c); });
-      [[-7, -23], [-8, -24], [-9, -25], [-10, -26], [-11, -26], [-10, -28], [-12, -27]].forEach(function (p) { put(cx + p[0], gy + p[1], S.t); });
-      [[7, -23], [8, -24], [9, -24], [10, -25], [11, -26], [12, -27], [11, -28], [13, -26]].forEach(function (p) { put(cx + p[0], gy + p[1], S.t); });
-    }
-    function sheep(cx, gy) {
-      // A sheep in a red scarf, side on, looking up at the snowman.
-      shadow(cx, gy, 17, 2.5);
-      sheepFigure(cx, gy, -1, { k: 1.3, ink: C.ink, wool: WOOL_DAY, face: FACE_DAY, scarf: [hex('#E0524A'), hex('#A8383A')] });
-    }
-    function sled(x0, y0) {
-      // A lamb sat on a red sled coming down the slope, its yellow scarf flying, snow thrown up behind the runners.
-      var S = { o: C.ink, r: hex('#D8443C'), R: hex('#94302F'), h: hex('#EE6A5C'), u: hex('#8A6A58'), U: hex('#5A4036') };
-      // The scarf's loose end, out behind in the wind, then the lamb.
-      sprite(['.......yyY', '...yyyyyY.', '.yyyYY....', 'yY..yY....'], { y: hex('#F2C14E'), Y: hex('#C9932B') }, x0 + 18, y0 - 18);
-      sheepFigure(x0 + 13, y0 - 4, -1, { k: 0.8, sit: true, ink: C.ink, wool: WOOL_DAY, face: FACE_DAY, scarf: [hex('#F2C14E'), hex('#C9932B')] });
-      sprite([
-        '..oooooooooooooooooooooo',
-        '.ohhhhhhhhhhhhhhhhhhhhRo',
-        'ohrrrrrrrrrrrrrrrrrrrRRo',
-        'oRRRRRRRRRRRRRRRRRRRRRo.',
-        '.ooo.UU.....UU.....UU...',
-        'uo...UU.....UU.....UU...',
-        'uuuuuuuuuuuuuuuuuuuuuuuo',
-        '.UUUUUUUUUUUUUUUUUUUUUo.',
-      ], S, x0, y0 - 5);
-      [[24, 0], [26, -1], [27, 1], [29, -2], [30, 0], [32, -1], [28, -3], [33, 1], [35, -2], [31, -4]].forEach(function (p, i) { put(x0 + p[0], y0 + p[1], i % 3 ? C.snow[3] : C.snow[2]); });
-    }
-    function robin(x0, y0, flip) {
-      var P = { o: C.ink, b: hex('#6B4A3A'), r: hex('#E8673C'), y: hex('#F2C14E') };
-      sprite(['.ob..', 'obbby', 'orrbo', '.ooo.'], P, x0, y0, flip);
     }
   }
 

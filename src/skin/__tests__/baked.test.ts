@@ -170,7 +170,8 @@ describe('the bake manifest: the checks check', () => {
     for (const name of ['casual', 'casual-snow', 'ranked', 'ranked-flash']) {
       const plan = planFor(`public/play/${name}.webp`)!;
       expect(plan.tool).toBe('tools/renderPlayArt.mjs');
-      expect(plan.drawn).toEqual(['tools/art/playArt.js']);
+      // Casual is Brian's own picture, as pixel data the tool paints (2026-11-29); the rest are drawn by the code.
+      expect(plan.drawn).toEqual(name === 'casual' ? ['tools/art/playArt.js', 'tools/art/pixels/casual.js'] : ['tools/art/playArt.js']);
       expect(plan.scene).toBeUndefined();
       expect(plan.checked).toBe('npm test');
     }

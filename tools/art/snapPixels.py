@@ -7,7 +7,11 @@
 #   3. removes faint lone speckles (a cell whose four neighbours agree and whose colour is close to theirs),
 #   4. writes the grid scaled up by whole pixels (nearest neighbour), so every pixel is a square of one size.
 #
-#   python3 tools/art/snapPixels.py <in.png> <out.png> <GW> <GH> <scale> [colours=48]
+#   python3 tools/art/snapPixels.py <in.png> <out.png> <GW> <GH> <scale> [colours=48] [--crop x,y,w,h] [--js <name>]
+#
+# --crop cuts the source first (in its own pixels). --js also writes the grid as pixel data,
+# tools/art/pixels/<name>.js, which tools/renderPlayArt.mjs paints for drawPlayArt(<name>): the Queue chooser's
+# pictures are made that way, so the bake manifest's model for them is that file's text.
 #
 # The link preview (public/og.png) was made this way on 2026-11-29, from a picture Brian made with ChatGPT:
 # 240 x 126 cells, scale 5, 48 colours, then by hand: the moon's stray teal and pale pixels taken out.
@@ -19,12 +23,22 @@ from PIL import Image
 
 
 def main():
-    if len(sys.argv) < 6:
-        sys.exit('usage: snapPixels.py <in.png> <out.png> <GW> <GH> <scale> [colours]')
-    src = np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(float)
+    args, flags = [], {}
+    argv = sys.argv[1:]
+    while argv:
+        a = argv.pop(0)
+        if a.startswith('--'): flags[a[2:]] = argv.pop(0)
+        else: args.append(a)
+    if len(args) < 5:
+        sys.exit('usage: snapPixels.py <in.png> <out.png> <GW> <GH> <scale> [colours] [--crop x,y,w,h] [--js name]')
+    img = Image.open(args[0]).convert('RGB')
+    if 'crop' in flags:
+        x, y, w, h = (int(v) for v in flags['crop'].split(','))
+        img = img.crop((x, y, x + w, y + h))
+    src = np.asarray(img).astype(float)
     H, W, _ = src.shape
-    GW, GH, scale = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-    K = int(sys.argv[6]) if len(sys.argv) > 6 else 48
+    GW, GH, scale = int(args[2]), int(args[3]), int(args[4])
+    K = int(args[5]) if len(args) > 5 else 48
 
     # 1. The palette, from a sample of the picture's pixels.
     rng = np.random.default_rng(7)
@@ -67,9 +81,48 @@ def main():
         G = Gn
 
     # 4. Square pixels of one size.
-    out = Image.fromarray(C[G].round().clip(0, 255).astype('uint8'))
-    out.resize((GW * scale, GH * scale), Image.NEAREST).save(sys.argv[2])
-    print(f'{sys.argv[2]}: {GW} x {GH} cells at {scale}x, {len(np.unique(G))} colours')
+    grid = C[G].round().clip(0, 255).astype('uint8')
+    out = Image.fromarray(grid)
+    out.resize((GW * scale, GH * scale), Image.NEAREST).save(args[1])
+    print(f'{args[1]}: {GW} x {GH} cells at {scale}x, {len(np.unique(G))} colours')
+    if 'js' in flags:
+        write_js(flags['js'], grid)
+
+
+def write_js(name, grid):
+    """The grid as pixel data: a palette, and each row as runs (a palette letter, then its length when over 1)."""
+    import os
+    letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    colours = {}
+    for row in grid:
+        for c in row:
+            colours.setdefault('#%02X%02X%02X' % tuple(int(v) for v in c), None)
+    pal = list(colours)
+    if len(pal) > len(letters):
+        sys.exit(f'{len(pal)} colours: at most {len(letters)} fit the pixel data')
+    index = {hx: letters[i] for i, hx in enumerate(pal)}
+    rows = []
+    for row in grid:
+        runs, last, n = [], None, 0
+        for c in row:
+            ch = index['#%02X%02X%02X' % tuple(int(v) for v in c)]
+            if ch == last: n += 1
+            else:
+                if last: runs.append(last + (str(n) if n > 1 else ''))
+                last, n = ch, 1
+        runs.append(last + (str(n) if n > 1 else ''))
+        rows.append(''.join(runs))
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pixels')
+    os.makedirs(here, exist_ok=True)
+    path = os.path.join(here, f'{name}.js')
+    with open(path, 'w') as f:
+        f.write(f'// {name}: written by tools/art/snapPixels.py --js {name}. Do not edit by hand; make it again from its source.\n')
+        f.write('/* eslint-disable */\n')
+        f.write('var PLAY_PIXELS = typeof PLAY_PIXELS === \'undefined\' ? {} : PLAY_PIXELS;\n')
+        f.write(f'PLAY_PIXELS[{name!r}] = {{ w: {grid.shape[1]}, h: {grid.shape[0]}, pal: {pal!r}, rows: [\n')
+        for r in rows: f.write(f'  {r!r},\n')
+        f.write(']};\n')
+    print(f'{path}: {len(pal)} colours')
 
 
 if __name__ == '__main__':

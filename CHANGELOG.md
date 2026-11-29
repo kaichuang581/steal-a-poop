@@ -19,7 +19,7 @@ All user-visible changes, newest first.
 - A played word is stamped in clean lettering with a lantern glow and square sparks, with the player's name (or a cheer for yours) on a small dark label under it.
 - The empty "a word with S" bubble over your own sheep is gone; the bubble shows once you type.
 - The Queue chooser's pictures are redrawn: the sheep are built like sheep (a deep fleece on four thin legs, a dark face with a muzzle and an ear, a woolly cap, a short tail), the two rams lower their heads and meet horn to horn, and the crowd in the stands are farm animals in their side's red or blue shirts.
-- A new picture when the game's link is shared: the name on letter tiles over a night on the farm, one sheep saying WOOL and the next, the bomb at its hooves, starting its word with L.
+- A new picture when the game's link is shared: the name in snowy letters over the farm at night, one sheep calling out across the ice bomb to a nervous one in a yellow scarf, the barn's doors lit behind them.
 - The winning screen: the winner rears up with both arms raised and the trophy floating and glowing over its head, second sits on its block clapping, third raises the roof, everyone else bops to one beat, the camera opens close on the winner and pulls back, and confetti cannons fire.
 - The admin password is a new, long random one. The old one could be read from the code's history, so anyone could have worn the admin avatars in rooms.
 - Easier to find on Google: the page title says what the game is ("Fleeced | Free Multiplayer Word Chain Game"), the page names fleeced.io as its one address, search engines get a sitemap, a robots file and a description of the game, and a new About page (linked in the small print) explains how to play.

@@ -7,7 +7,6 @@
 //    sledding down the slope.
 //  - Ranked, "the rink": a night match on the ice. Floodlights, fireworks, a crowd of farm animals in the stands with
 //    camera flashes, the red corner against the blue corner, two rams meeting head on in the spotlight.
-//  - 'og', the link preview (tools/renderOgArt.mjs, public/og.png): the name on letter tiles over a night on the farm.
 //
 // Every sheep is `sheepFigure` (Brian, 2026-11-29, of the first ones: "why do the sheep not look like sheep there they
 // look like blobs, terrible anatomy"): a barrel of fleece on four thin dark legs, a dark face with a long muzzle under
@@ -23,25 +22,10 @@
 
 /* eslint-disable */
 var PLAY_ART = { SCALE: 5, SCENE: { W: 160, H: 176 }, SNOW: { W: 48, H: 48 } };
-/** The link preview's size (tools/renderOgArt.mjs scales it by PLAY_ART.SCALE to 1200 x 630). */
-var OG_ART = { W: 240, H: 126 };
 
-/** The 5 x 7 capitals the link preview's words are set in (the letter board's own font, src/skin/voxel/table.ts). */
-var FONT5 = {
-  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
-  C: ['.####', '#....', '#....', '#....', '#....', '#....', '.####'], D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
-  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
-  G: ['.####', '#....', '#....', '#.###', '#...#', '#...#', '.####'], H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  I: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '#####'], K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
-  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
-  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'], S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
-  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
-  Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'], '.': ['.....', '.....', '.....', '.....', '.....', '.##..', '.##..'],
-};
 
 function drawPlayArt(name) {
-  var size = name === 'casual-snow' ? PLAY_ART.SNOW : name === 'og' ? OG_ART : PLAY_ART.SCENE;
+  var size = name === 'casual-snow' ? PLAY_ART.SNOW : PLAY_ART.SCENE;
   var W = size.W, H = size.H;
   var cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -102,7 +86,6 @@ function drawPlayArt(name) {
   else if (name === 'casual-snow') snowTile();
   else if (name === 'ranked') ranked(false);
   else if (name === 'ranked-flash') ranked(true);
-  else if (name === 'og') og();
   ctx.putImageData(img, 0, 0);
   return cv;
 
@@ -277,210 +260,6 @@ function drawPlayArt(name) {
         if (at(inC, x, y)) { var l = -((x + 0.5 - cm[0]) * 0.5 + (y + 0.5 - cm[1]) * 0.9) / (3 * k); P(x, y, W8[l > 0.45 ? 5 : l > -0.2 ? 4 : 3]); }
         else if ((at(inC, x + 1, y) || at(inC, x - 1, y) || at(inC, x, y - 1)) && !at(face, x, y)) P(x, y, ink);
       }
-    }
-  }
-
-  // =================================================================================================================
-  // The link preview (public/og.png, tools/renderOgArt.mjs): the game's name on letter tiles over a night on the farm,
-  // one sheep saying its word, the bomb passed to the next, who must start with that word's last letter.
-  // =================================================================================================================
-  function og() {
-    var N = {
-      sky: ['#0B1126', '#0E152C', '#131D3B', '#1B2A52', '#283E74', '#3A5290'].map(hex),
-      ink: hex('#090E20'), star: hex('#DCE4FF'), starDim: hex('#7F8FC4'),
-      moon: hex('#FFF6DC'), moonD: hex('#E9DDBD'), moonC: hex('#D6C9A6'), halo: hex('#3E5596'),
-      hillFar: [hex('#24356A'), hex('#2C4079'), hex('#4E66A6')], hill: [hex('#1D2B58'), hex('#243569'), hex('#6F86C2')],
-      pine: [hex('#0F1A36'), hex('#16244A'), hex('#8FA6DA')],
-      snow: ['#5D72AE', '#7B90C8', '#9DB0DE', '#C3D1F0', '#E4ECFB'].map(hex),
-      lantern: hex('#F2A444'), lanternHi: hex('#FFD98A'), lanternLip: hex('#B96F1E'), warm: hex('#FFC872'),
-      barn: hex('#9C3E37'), barnD: hex('#72302E'), barnL: hex('#B8473A'), trim: hex('#E9E2D6'), trimD: hex('#A8A2B4'),
-      wool: hex('#FFF4DC'), woolHi: hex('#FFFDF4'), woolLip: hex('#D8C49A'), night: hex('#131D3B'), frost: hex('#BBCCF0'),
-      red: hex('#E0524A'), redD: hex('#A8383A'),
-    };
-    var r = seeded(2026);
-    // The sky, darkest overhead, and its stars (a few with a cross of light).
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) put(x, y, band(N.sky, Math.pow(y / 92, 1.2), x, y, 0.16));
-    for (var i = 0; i < 70; i++) {
-      var sx = Math.floor(r() * W), sy = Math.floor(r() * 70), big = r() < 0.12;
-      put(sx, sy, big || r() < 0.5 ? N.star : N.starDim);
-      if (big) { put(sx - 1, sy, N.starDim); put(sx + 1, sy, N.starDim); put(sx, sy - 1, N.starDim); put(sx, sy + 1, N.starDim); }
-    }
-    // The moon, full and low on the right, with its craters and a ring of light.
-    var mx = 206, my = 26, mr = 11;
-    for (var y = my - mr - 6; y <= my + mr + 6; y++) for (var x = mx - mr - 6; x <= mx + mr + 6; x++) {
-      var d = Math.hypot(x + 0.5 - mx, y + 0.5 - my);
-      if (d <= mr) put(x, y, (x + 0.5 - mx) + (y + 0.5 - my) > mr * 0.55 ? N.moonD : N.moon);
-      else if (d <= mr + 3 && bayer(x, y) < 0.5) put(x, y, N.halo);
-      else if (d <= mr + 6 && bayer(x, y) < 0.2) put(x, y, N.halo);
-    }
-    [[-4, -3, 2.2], [3, 2, 2.8], [-2, 5, 1.6], [5, -5, 1.4]].forEach(function (c) {
-      for (var y = -3; y <= 3; y++) for (var x = -3; x <= 3; x++) if (Math.hypot(x, y) <= c[2] - 0.3) put(mx + c[0] + x, my + c[1] + y, N.moonC);
-    });
-    // Two ranges of hills, lit by the moon on their right-hand slopes, a line of pines along the nearer.
-    function hills(base, waves, pal) {
-      var top = ridge(base, waves);
-      for (var x = 0; x < W; x++) for (var y = top[x]; y < H; y++) put(x, y, y === top[x] && top[Math.min(W - 1, x + 1)] >= top[x] ? pal[2] : (top[Math.min(W - 1, x + 2)] < top[x] ? pal[0] : pal[1]));
-      return top;
-    }
-    hills(74, [[5, 0.045, 1.4], [2, 0.12, 0.2]], N.hillFar);
-    var near = hills(84, [[3, 0.06, 2.4], [1.5, 0.17, 1]], N.hill);
-    for (var x = 2; x < W; x += 4 + Math.floor(r() * 3)) {
-      var h = 4 + Math.floor(r() * 5);
-      for (var j = 0; j < h; j++) { var half = Math.floor(j / 2.4); for (var i = -half; i <= half; i++) put(x + i, near[x] - h + j + 1, i === half && half > 0 ? N.pine[1] : N.pine[0]); }
-      put(x, near[x] - h, N.pine[2]);
-    }
-    // The ground: moonlit snow, rising a little toward the barn.
-    var ground = [];
-    for (var x = 0; x < W; x++) ground.push(Math.round(96 - Math.max(0, (x - 150) / 90) * 4 + Math.sin(x * 0.07) * 0.8));
-    for (var x = 0; x < W; x++) for (var y = ground[x]; y < H; y++) {
-      var d = y - ground[x];
-      put(x, y, d === 0 ? N.snow[4] : band([N.snow[3], N.snow[3], N.snow[2], N.snow[2], N.snow[1]], Math.min(1, d / 34), x, y, 0.1));
-    }
-    // The barn on the right: its doors open on the lantern-lit inside, snow on the roof, light spilling over the snow.
-    ogBarn(163, ground[192]);
-    // The fence from the left edge to the barn, behind the sheep.
-    for (var x = 0; x < 168; x++) {
-      var fy = ground[x] - 7;
-      put(x, fy, N.snow[4]); put(x, fy + 1, x % 4 ? hex('#6E4A3A') : hex('#8A6048')); put(x, fy + 2, hex('#43302C'));
-      put(x, fy + 4, x % 4 ? hex('#6E4A3A') : hex('#8A6048')); put(x, fy + 5, hex('#43302C'));
-    }
-    for (var x = 4; x < 168; x += 11) {
-      for (var y = ground[x] - 9; y < ground[x]; y++) { put(x, y, hex('#8A6048')); put(x + 1, y, hex('#5A3F35')); }
-      put(x, ground[x] - 10, N.snow[4]); put(x + 1, ground[x] - 10, N.snow[3]);
-    }
-    // Shadows on the snow, then the two sheep and the bomb between them.
-    ogShadow(104, 118, 17, 2.5); ogShadow(149, 119, 11, 2); ogShadow(192, 117, 17, 2.5);
-    var WOOL_N = [N.ink, hex('#3E4A78'), hex('#6F7DAE'), hex('#A9B5DC'), hex('#DCE2F4'), hex('#FAFBFF')];
-    var FACE_N = { a: hex('#5E5068'), b: hex('#40354C'), c: hex('#271F33'), e: hex('#06040C'), g: hex('#FFFFFF'), k: hex('#D493A6') };
-    var WOOL_W = [N.ink, hex('#5A4A6A'), hex('#9A8EA8'), hex('#D9CFD8'), hex('#F6EBDF'), hex('#FFF8EC')];
-    sheepFigure(104, 118, 1, { k: 1.25, ink: N.ink, wool: WOOL_N, face: FACE_N, scarf: [N.red, N.redD] });
-    sheepFigure(192, 117, -1, { k: 1.25, ink: N.ink, wool: WOOL_W, face: FACE_N, scarf: [hex('#F2C14E'), hex('#C9932B')] });
-    ogBomb(149, 119);
-    // What they say: the first sheep has played WOOL; the second must start with its L.
-    ogBubble(84, 70, 'WOOL', 3, 104, 87);
-    ogBubble(186, 72, 'L', 0, 196, 89, true);
-    // The name, on letter tiles, and what the game is, under it.
-    ogTitle(10, 11, 'FLEECED');
-    ogText(11, 48, 'CHAIN WORDS.', N.wool);
-    ogText(11, 58, 'KEEP YOUR WOOL.', N.frost);
-
-    function ogShadow(cx, gy, rx, ry) {
-      for (var y = Math.floor(gy - ry); y <= gy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        var d = Math.pow((x + 0.5 - cx) / rx, 2) + Math.pow((y + 0.5 - gy) / ry, 2);
-        if (d <= 0.45) put(x, y, N.snow[0]); else if (d <= 1) put(x, y, N.snow[1]);
-      }
-    }
-    function ogBarn(x0, gy) {
-      var w = 58, wallH = 24, roofH = 15;
-      // Warm light out of the doors, over the snow.
-      for (var y = gy - 2; y < H; y++) for (var x = x0 - 30; x < W; x++) {
-        var d = Math.hypot((x + 0.5 - (x0 + 29)) / 34, (y + 0.5 - gy - 2) / 11);
-        if (d < 1 && get(x, y) && y >= ground[Math.max(0, Math.min(W - 1, x))]) {
-          var c = get(x, y), t = (1 - d) * 0.55;
-          if (bayer(x, y) < (1 - d) * 1.6) put(x, y, mix(c, N.warm, t));
-        }
-      }
-      // Walls: boards, the trim and the cross on each door leaf; the doorway lit.
-      for (var y = gy - wallH; y < gy; y++) for (var x = x0; x < x0 + w; x++) {
-        var c = (x - x0) % 4 === 0 ? N.barnD : x > x0 + w - 6 ? N.barnD : N.barn;
-        if (x === x0 || x === x0 + w - 1 || y === gy - wallH) c = N.trim;
-        put(x, y, c);
-      }
-      var dx0 = x0 + 17, dw = 24, dh = 18;
-      for (var y = gy - dh; y < gy; y++) for (var x = dx0; x < dx0 + dw; x++) {
-        var e = x === dx0 || x === dx0 + dw - 1 || y === gy - dh;
-        put(x, y, e ? N.trim : y < gy - dh + 3 ? N.lantern : (y > gy - 5 ? N.lanternHi : N.warm));
-      }
-      // A hay bale and a lantern on a post in the doorway, as silhouettes against the light.
-      for (var y = gy - 5; y < gy; y++) for (var x = dx0 + 3; x < dx0 + 10; x++) put(x, y, y === gy - 5 ? N.lanternLip : hex('#8A5216'));
-      // The open leaves, folded back to either side, each with its white cross.
-      [[dx0 - 9, 9], [dx0 + dw, 9]].forEach(function (lf) {
-        for (var y = gy - dh; y < gy; y++) for (var x = lf[0]; x < lf[0] + lf[1]; x++) {
-          var u = (x - lf[0]) / (lf[1] - 1), v = (y - (gy - dh)) / (dh - 1);
-          var edge = x === lf[0] || x === lf[0] + lf[1] - 1 || y === gy - dh || y === gy - 1;
-          var cross = Math.abs(u - v) < 0.09 || Math.abs(u - (1 - v)) < 0.09;
-          put(x, y, edge || cross ? N.trim : N.barnL);
-        }
-      });
-      // The gambrel roof, its snow blanket, and the hayloft window glowing.
-      for (var j = 0; j < roofH; j++) {
-        var y = gy - wallH - 1 - j, inset = j < 7 ? Math.round(j * 0.55) : Math.round(3.85 + (j - 7) * 2.1);
-        for (var x = x0 - 2 + inset; x < x0 + w + 2 - inset; x++) put(x, y, j > roofH - 4 || (x - x0) % 7 === 0 ? N.barnD : N.barn);
-        var sl = x0 - 2 + inset, sr = x0 + w + 1 - inset;
-        put(sl, y, N.snow[4]); put(sr, y, N.snow[3]); put(sl + 1, y, N.snow[4]); put(sr - 1, y, N.snow[3]);
-      }
-      for (var x = x0 + 20; x < x0 + w - 20; x++) { put(x, gy - wallH - roofH, N.snow[4]); put(x, gy - wallH - roofH - 1, N.snow[4]); }
-      for (var x = x0 - 3; x < x0 + w + 3; x++) { put(x, gy - wallH - 1, N.snow[4]); put(x, gy - wallH, N.snow[3]); }
-      for (var y = gy - wallH - 11; y < gy - wallH - 4; y++) for (var x = x0 + 25; x < x0 + 33; x++) put(x, y, x === x0 + 25 || x === x0 + 32 || y === gy - wallH - 11 ? N.trim : (x === x0 + 29 ? N.lanternLip : N.lantern));
-      // The lantern over the doors.
-      put(dx0 + 11, gy - dh - 3, N.ink); put(dx0 + 12, gy - dh - 3, N.ink);
-      for (var y = gy - dh - 2; y < gy - dh + 1; y++) for (var x = dx0 + 10; x < dx0 + 14; x++) put(x, y, y === gy - dh - 2 ? N.ink : N.lanternHi);
-    }
-    function ogBomb(cx, gy) {
-      // The ice bomb: a frosted sphere, lit from the upper left, its countdown on its face, a short fuse with its spark.
-      var rr = 9, cy = gy - rr - 0.5, ICE = ['#1E3768', '#355A9C', '#5C8CD0', '#9DC6F2', '#E4F5FF'].map(hex);
-      for (var y = Math.floor(cy - rr - 1); y <= cy + rr + 1; y++) for (var x = Math.floor(cx - rr - 1); x <= cx + rr + 1; x++) {
-        var dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
-        if (d <= rr) { var l = -(dx * 0.6 + dy * 0.8) / rr; put(x, y, ICE[l > 0.62 ? 4 : l > 0.2 ? 3 : l > -0.3 ? 2 : l > -0.7 ? 1 : 0]); }
-        else if (d <= rr + 1) put(x, y, N.ink);
-      }
-      // Frost cracks and a glint.
-      [[-2, -4], [-3, -3], [-3, -2], [2, 3], [3, 2], [4, 2]].forEach(function (p) { put(cx + p[0], cy + p[1], ICE[4]); });
-      // The face: a dark plate with a 3 in lantern light.
-      for (var y = -3; y <= 3; y++) for (var x = -2; x <= 3; x++) put(Math.round(cx) + x, Math.round(cy) + y, (x === -2 || x === 3 || y === -3 || y === 3) ? ICE[1] : ICE[0]);
-      ['###', '..#', '.##', '..#', '###'].forEach(function (row, j) { for (var i = 0; i < 3; i++) if (row[i] === '#') put(Math.round(cx) - 1 + i, Math.round(cy) - 2 + j, N.lanternHi); });
-      // The neck, the fuse and its spark.
-      put(cx, cy - rr - 1, N.ink); put(cx - 1, cy - rr - 1, N.ink); put(cx, cy - rr, hex('#8A8FA6')); put(cx - 1, cy - rr, hex('#C4C8D8'));
-      [[0, -2], [1, -3], [2, -4], [2, -5], [3, -6]].forEach(function (p) { put(cx + p[0], cy - rr + p[1], hex('#C4A27A')); });
-      var spx = cx + 3, spy = cy - rr - 7;
-      put(spx, spy, N.woolHi); put(spx - 1, spy, N.lanternHi); put(spx + 1, spy, N.lanternHi); put(spx, spy - 1, N.lanternHi); put(spx, spy + 1, N.lanternHi);
-      put(spx - 2, spy - 2, N.lantern); put(spx + 2, spy - 2, N.lantern); put(spx + 2, spy + 2, N.lantern); put(spx - 2, spy + 1, N.lantern); put(spx + 1, spy - 3, N.lanternHi);
-    }
-    function glyph(ch, x0, y0, col, sc, bold) {
-      // A glyph at a whole-pixel scale; bold widens each stroke a pixel to the right wherever that leaves a gap open.
-      var rows = FONT5[ch]; if (!rows) return;
-      for (var j = 0; j < rows.length; j++) for (var i = 0; i < rows[j].length; i++) if (rows[j][i] === '#') {
-        var widen = bold && rows[j][i + 2] !== '#';
-        rect(x0 + i * sc, y0 + j * sc, sc + (widen ? 1 : 0), sc, col);
-      }
-    }
-    function ogText(x0, y0, text, col) {
-      // A line in the 5 x 7 capitals, with a hard shadow one pixel down so it reads over the sky.
-      for (var i = 0; i < text.length; i++) { glyph(text[i], x0 + i * 6 + 1, y0 + 1, N.ink, 1); glyph(text[i], x0 + i * 6, y0, col, 1); }
-    }
-    function tile(x0, y0, w, h, face, lip, ch, letter, sc) {
-      // A letter tile: an ink outline with clipped corners, a lit top edge, a lip of the tile's shade along the bottom.
-      for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) {
-        var cx2 = (x === x0 || x === x0 + w - 1) && (y === y0 || y === y0 + h - 1);
-        if (cx2) continue;
-        var edge = x === x0 || x === x0 + w - 1 || y === y0 || y === y0 + h - 1;
-        put(x, y, edge ? N.ink : y >= y0 + h - 3 ? lip : y === y0 + 1 ? N.woolHi : face);
-      }
-      glyph(ch, x0 + Math.floor((w - 5 * sc - (sc > 1 ? 1 : 0)) / 2), y0 + Math.floor((h - 2 - 7 * sc) / 2), letter, sc, sc > 1);
-    }
-    function ogTitle(x0, y0, word) {
-      // Big tiles on a rack, each a pixel up or down from the last, the last tile in lantern gold.
-      var tw = 18, th = 22, gap = 2;
-      for (var x = x0 - 3; x < x0 + word.length * (tw + gap) + 1; x++) for (var y = y0 + th - 3; y < y0 + th + 3; y++) put(x, y, y === y0 + th - 3 ? hex('#B07A4E') : y === y0 + th + 2 ? N.ink : hex('#7A4E34'));
-      for (var i = 0; i < word.length; i++) {
-        var last = i === word.length - 1, dy = i % 2 ? 1 : -1;
-        tile(x0 + i * (tw + gap), y0 + dy - 2, tw, th, last ? N.lantern : N.wool, last ? N.lanternLip : N.woolLip, word[i], N.night, 2);
-      }
-    }
-    function ogBubble(cx, top, word, hot, tx, ty, cursor) {
-      // A speech bubble of small letter tiles; the letter that carries over is lit; a tail points to the speaker.
-      var tw = 10, th = 12, n = word.length + (cursor ? 1 : 0), bw = n * (tw + 1) + 5, bh = th + 6, x0 = Math.round(cx - bw / 2);
-      for (var y = top; y < top + bh; y++) for (var x = x0; x < x0 + bw; x++) {
-        var corner = (x === x0 || x === x0 + bw - 1) && (y === top || y === top + bh - 1);
-        if (corner) continue;
-        put(x, y, x === x0 || x === x0 + bw - 1 || y === top || y === top + bh - 1 ? N.ink : y === top + bh - 2 ? N.frost : hex('#F4F7FF'));
-      }
-      // The tail.
-      var bx = Math.round(Math.max(x0 + 4, Math.min(x0 + bw - 6, tx - 2)));
-      for (var j = 0; j < 4; j++) for (var i = 0; i < 4 - j; i++) put(bx + i + (tx > bx ? j : 0), top + bh - 1 + j, i === 0 || i === 3 - j ? N.ink : hex('#F4F7FF'));
-      put(bx + (tx > bx ? 4 : 0), top + bh + 3, N.ink);
-      for (var i = 0; i < word.length; i++) tile(x0 + 3 + i * (tw + 1), top + 3, tw, th, i === hot ? N.lantern : N.wool, i === hot ? N.lanternLip : N.woolLip, word[i], N.night, 1);
-      if (cursor) for (var y = top + 4; y < top + th + 1; y++) put(x0 + 3 + word.length * (tw + 1) + 2, y, N.night);
     }
   }
 

@@ -15,11 +15,33 @@ export const LOW_KEPT_DAYS = 7;
 
 const isTier = (v: unknown): v is Tier => v === 'low' || v === 'medium' || v === 'high';
 
-/** The `?gfx=` pin, or null. */
+/**
+ * The player's own choice in Settings (Graphics): 'auto' lets the frames decide, as before; a tier holds that tier on
+ * this device until changed (Brian, 2026-11-29: "make it so that u can switch between low medium and high graphics so
+ * the lighting can actually look good if u want it to"). A device setting, like sap:gfx, not player data.
+ */
+export type GfxChoice = Tier | 'auto';
+/** Kept in sap:gfx itself, as `pick:<tier>` (no new saved key: fences.test.ts pins the set). readRemembered ignores it. */
+export const GFX_PICK = 'pick:';
+
+function readChoice(): GfxChoice {
+  try {
+    const v = (localStorage.getItem(GFX_KEY) ?? '').split(GFX_PICK)[1];
+    return isTier(v) ? v : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+let choice: GfxChoice = readChoice();
+export const getGfxChoice = (): GfxChoice => choice;
+
+/** The `?gfx=` pin, else the tier chosen in Settings, or null. Either one stops the frames moving the tier. */
 export function pinnedTier(): Tier | null {
-  if (typeof location === 'undefined') return null;
-  const v = new URLSearchParams(location.search).get('gfx');
-  return isTier(v) ? v : null;
+  if (typeof location !== 'undefined') {
+    const v = new URLSearchParams(location.search).get('gfx');
+    if (isTier(v)) return v;
+  }
+  return choice === 'auto' ? null : choice;
 }
 
 /** The tier a stored value names, or null; a Low older than LOW_KEPT_DAYS (or with no time) is not believed. */
@@ -75,10 +97,33 @@ export function setTier(next: Tier): boolean {
   return true;
 }
 
+/**
+ * Settings' Graphics choice, applied at once (the player asked for it, so it is not held for a dip). A tier is kept on
+ * this device; 'auto' forgets it and a remembered Low, and starts again on Medium with the frames judging.
+ */
+export function chooseGfx(next: GfxChoice): void {
+  choice = next;
+  try {
+    if (next === 'auto') localStorage.removeItem(GFX_KEY);
+    else localStorage.setItem(GFX_KEY, GFX_PICK + next);
+  } catch {
+    /* private mode: kept for this visit only */
+  }
+  const urlPin = typeof location !== 'undefined' && isTier(new URLSearchParams(location.search).get('gfx'));
+  if (!urlPin) current = next === 'auto' ? 'medium' : next;
+  moved = null;
+  pending = null;
+  for (const fn of listeners) fn();
+}
+
+/** The Graphics choice, re-rendering when it changes. */
+export const useGfxChoice = (): GfxChoice => useSyncExternalStore(subscribeTier, getGfxChoice, getGfxChoice);
+
 /** Tests only. */
 export function resetTierForTests(t: Tier = 'medium'): void {
   current = t;
   moved = null;
+  choice = 'auto';
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

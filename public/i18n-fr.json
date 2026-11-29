@@ -1133,5 +1133,14 @@
  "every 7 dream nights": "toutes les 7 nuits de rêve",
  "from games today": "gagnées en jouant aujourd’hui",
  "Fleeced | Free Multiplayer Word Chain Game": "Fleeced | Jeu de chaîne de mots multijoueur gratuit",
- "About": "À propos"
+ "About": "À propos",
+ "Graphics": "Graphismes",
+ "Graphics quality": "Qualité graphique",
+ "Auto": "Auto",
+ "Low": "Faible",
+ "High": "Élevée",
+ "Set by how fast this device runs.": "Réglée selon la vitesse de cet appareil.",
+ "Fastest. Coarser shadows and less detail.": "La plus rapide. Ombres plus grossières, moins de détails.",
+ "Balanced light and speed.": "Équilibre entre lumière et vitesse.",
+ "The sharpest shadows and full detail.": "Les ombres les plus nettes et tous les détails."
 }

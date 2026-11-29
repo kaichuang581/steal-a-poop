@@ -3090,6 +3090,9 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
   colours: one pixel size, no blur, few colours), then by hand: the moon's stray teal and pale pixels removed. The
   code-drawn 'og' scene and tools/renderOgArt.mjs are gone. Picture models draw pixels of several sizes and soft
   edges; never ship one without this pass.
+- Link previews cache the picture by its address (Discord kept showing the old farm screenshot after the new og.png was
+  live). index.html and public/about/index.html name it `og.png?v=2`; when og.png changes again, raise the number in
+  all four places and pin the fences again (`node tools/gate/fences.mjs --write`: index.html is fenced).
 - The game's sheep has a cream face, tan ears and dark-brown legs (Brian's own sheep head), not a dark face.
 - The chooser's Casual picture is Brian's ChatGPT picture too (same day): `snapPixels.py <in> <out> 160 176 5 48
   --crop 88,0,1140,1254 --js casual` writes tools/art/pixels/casual.js (a palette and run-length rows), which

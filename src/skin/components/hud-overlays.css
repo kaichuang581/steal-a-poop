@@ -107,29 +107,7 @@
 :root[data-skin="painted"] .coach-tip-btn:active { --drop: 3px; }
 :root[data-skin="painted"] .coach-tip-btn:focus-visible { outline: 3px solid var(--hm-lantern); outline-offset: 3px; }
 
-/* ---------- The alarm band (Alarm.tsx): the pen's felt bar right across the screen, a lantern rule along each edge (frost
-   for a new rule), a small caps line, the news in Fraunces, a line in Nunito. ---------- */
-.kit-alarm {
-  --alarm: var(--hm-lantern);
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(5 * var(--u)); width: 100%; box-sizing: border-box;
-  padding: calc(16 * var(--u)) 16px calc(17 * var(--u)); text-align: center; color: var(--hm-wool);
-  background: var(--hm-night) var(--felt) 0 0 / var(--felt-size);
-  box-shadow: inset 0 calc(3 * var(--u)) 0 var(--alarm), inset 0 calc(3 * var(--u) + var(--s)) 0 var(--hm-ink),
-    inset 0 calc(-3 * var(--u)) 0 var(--alarm), inset 0 calc(-3 * var(--u) - var(--s)) 0 var(--hm-ink);
-  filter: var(--shadow);
-  animation: kit-alarm-in 240ms var(--ease-out) both;
-}
-.kit-alarm-twist { --alarm: var(--hm-frost); }
-.kit-alarm-label { font: 800 calc(11.5 * var(--u))/1 var(--skin-font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--alarm); }
-.kit-alarm-title { font: 800 calc(30 * var(--u))/1.1 var(--skin-font-display); color: var(--hm-wool); text-wrap: balance; }
-.kit-alarm-sub { font: 700 calc(13 * var(--u))/1.3 var(--skin-font-body); color: var(--hm-frost); }
-.kit-alarm-compact { gap: 4px; padding: 11px 12px 12px; }
-.kit-alarm-compact .kit-alarm-label { font-size: 11px; letter-spacing: 0.12em; }
-.kit-alarm-compact .kit-alarm-title { font-size: 21px; }
-.kit-alarm-compact .kit-alarm-sub { font-size: 12px; }
-@keyframes kit-alarm-in { from { opacity: 0; transform: translateY(-10px); } }
-:root.reduce-motion .kit-alarm { animation: none; }
-@media (prefers-reduced-motion: reduce) { .kit-alarm { animation: none; } }
+/* ---------- The alarm band: alarm.css. ---------- */
 
 /* ---------- The word bar (InputStrip.tsx, `.sk-input`): the floating letters stay (kit.css, .kit-float), dressed for the
    table here: an ink shadow under every word, the small words in Nunito, the key and the buttons as the small dark label
@@ -142,13 +120,57 @@
 .sk-input .sk-input-prompt b { color: var(--hm-lantern-hi); }
 .sk-input .kit-float-need small { font: 800 14px/1 var(--skin-font-body); color: var(--hm-wool); }
 .sk-input .kit-float-ph { font: 800 clamp(17px, 1.5vw, 22px)/1.2 var(--skin-font-body); letter-spacing: 0.01em; color: var(--hm-wool); opacity: 0.85; }
-.sk-input .kit-float-rule { height: 2px; background: var(--hm-wool); opacity: 0.6; filter: none; box-shadow: 0 2px 0 var(--hm-ink); }
+/* The fuse under the word (Brian, 2026-11-29: "i like the current format ... but it looks low effort, so make it a little
+   better and flashier"): an ink bar with stepped ends, lantern burning down from the right as your turn's clock runs
+   (InputStrip writes --left each frame), barn red and beating in its last three seconds. Off your turn it rests, frost. */
+.sk-input .kit-float-rule.sk-fuse {
+  --left: 1; position: relative; display: block; width: min(100%, 560px); height: 10px; padding: 3px; box-sizing: border-box; background: var(--hm-ink); filter: none; box-shadow: none; opacity: 1;
+  clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
+}
+.sk-fuse > i { display: block; height: 100%; background: var(--hm-lantern); box-shadow: inset 0 2px 0 var(--hm-lantern-hi); transform: scaleX(var(--left)); transform-origin: 0 50%; }
+.sk-fuse[data-mode="wait"] > i, .sk-fuse[data-mode="out"] > i { background: var(--hm-night-3); box-shadow: inset 0 2px 0 var(--hm-frost); opacity: 0.7; }
+.sk-fuse[data-low] > i { background: var(--hm-barn); box-shadow: inset 0 2px 0 var(--dr-ember-hi, var(--hm-lantern-hi)); animation: sk-fuse-beat 0.5s steps(2) infinite; }
+@keyframes sk-fuse-beat { 50% { opacity: 0.5; } }
+/* The letter the word must start with: a lantern tile, as the dream's sign letters are, bobbing on your turn. */
+.sk-input .kit-float-chain.sk-chain-tile {
+  --c: 3px; position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 42px; height: 46px; padding-bottom: 5px; box-sizing: border-box;
+  color: var(--hm-ink); text-shadow: none; font: 800 28px/1 var(--skin-font-display);
+}
+.sk-chain-tile::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; background: var(--hm-lantern) var(--knit) 0 0 / var(--knit-size);
+  clip-path: polygon(0 var(--c), var(--c) var(--c), var(--c) 0, calc(100% - var(--c)) 0, calc(100% - var(--c)) var(--c), 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, var(--c) calc(100% - var(--c)), 0 calc(100% - var(--c)));
+  box-shadow: inset 0 0 0 var(--c) var(--hm-ink), inset 0 calc(2 * var(--c)) 0 var(--hm-lantern-hi), inset 0 calc(-1 * (5px + var(--c))) 0 var(--hm-lantern-lip);
+}
+.sk-chain-tile[data-mode="mine"] { animation: sk-chain-bob 1.2s ease-in-out infinite; }
+.sk-chain-tile[data-mode="wait"]::before { filter: saturate(0.55) brightness(0.85); }
+@keyframes sk-chain-bob { 50% { translate: 0 -4px; } }
+/* The typed word: wool letters cut out in a solid ink outline with a drop under it, each popping in as it is typed. */
+.sk-input .kit-float-word {
+  color: var(--hm-wool-hi);
+  text-shadow: 3px 0 0 var(--hm-ink), -3px 0 0 var(--hm-ink), 0 3px 0 var(--hm-ink), 0 -3px 0 var(--hm-ink), 3px 3px 0 var(--hm-ink), -3px 3px 0 var(--hm-ink), 3px -3px 0 var(--hm-ink), -3px -3px 0 var(--hm-ink), 0 7px 0 var(--hm-ink);
+}
+.sk-input .kit-float-word [data-hit] { color: var(--hm-lantern-hi); }
+/* The words that wait for yours ("type your word...", "type ahead...") stay quiet: frost on one ink step, no outline. */
+.sk-input .kit-float-word .kit-float-ph { color: var(--hm-frost); text-shadow: 0 2px 0 var(--hm-ink), 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink); opacity: 1; }
+.sk-input .sk-type-tile { display: inline-block; animation: sk-letter-pop 200ms cubic-bezier(0.22, 1.6, 0.4, 1) both; }
+@keyframes sk-letter-pop { 0% { transform: translateY(-10px) scale(1.5) rotate(-6deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.sk-input .sk-type-caret { width: 5px; background: var(--hm-lantern-hi); box-shadow: 0 0 0 2px var(--hm-ink); }
+.sk-input .kit-float.sk-accept-flash .kit-float-word { color: var(--hm-lantern-hi); }
+:root.reduce-motion .sk-chain-tile, :root.reduce-motion .sk-input .sk-type-tile, :root.reduce-motion .sk-fuse > i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sk-chain-tile, .sk-input .sk-type-tile, .sk-fuse > i { animation: none; } }
+@media (max-width: 640px) {
+  .sk-input .kit-float-chain.sk-chain-tile { width: 34px; height: 38px; font-size: 22px; padding-bottom: 4px; }
+  .sk-input .kit-float-rule.sk-fuse { height: 8px; padding: 2px; }
+}
 .sk-input .kit-float-go { gap: 7px; min-height: 32px; font: 800 13px/1 var(--skin-font-body); color: var(--hm-wool); text-shadow: 0 2px 0 var(--hm-ink), 0 0 6px rgba(14, 21, 40, 0.7); }
+/* Enter: a keycap, a wool key in an ink outline with its side under it, pressed down as you press it. */
 .sk-input .kit-float-go b {
-  display: inline-flex; align-items: center; height: 22px; padding: 1px 8px 0; box-sizing: border-box; border-radius: 0; background: var(--hm-ink); box-shadow: none; text-shadow: none;
-  font: 800 11px/1 var(--skin-font-body); letter-spacing: 0.04em; color: var(--hm-lantern-hi);
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px 4px; box-sizing: border-box; border-radius: 0; background: var(--hm-wool); text-shadow: none;
+  font: 800 12px/1 var(--skin-font-body); letter-spacing: 0.04em; color: var(--hm-ink);
+  box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 -6px 0 var(--hm-wool-lip), inset 0 4px 0 var(--hm-wool-hi);
   clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
 }
+.sk-input .kit-float-go:active:not(:disabled) b { translate: 0 2px; }
 .sk-input .kit-float-go:focus-visible { outline: 2px solid var(--hm-lantern); outline-offset: 2px; border-radius: 0; }
 .sk-input .kit-float-row { gap: 12px; }
 .sk-input .sk-input-hint { filter: var(--shadow); }

@@ -36,6 +36,11 @@ import KitPreview from './kit/KitPreview';
 // not in the build players load: there `import.meta.env.DEV` is false, so PREVIEW is null and all of this falls away.
 // (Taken out of the build on 2026-11-14 to make room for the leaderboards' sky; no player ever opened them.)
 const DEV = import.meta.env.DEV;
+// Development only: the store and the admin's end preview, for scripts that photograph a game and its results.
+if (DEV && typeof window !== 'undefined') {
+  (window as unknown as { __store: typeof useStore }).__store = useStore;
+  void import('./admin/endPreview').then((m) => { (window as unknown as { __previewEnd: typeof m.previewEnd }).__previewEnd = m.previewEnd; });
+}
 const YarnBallRender = DEV ? lazy(() => import('./loading/YarnBallRender')) : null;
 const ThumbRender = DEV ? lazy(() => import('./shop/ThumbRender')) : null;
 const StallRender = DEV ? lazy(() => import('./shop/StallRender')) : null;

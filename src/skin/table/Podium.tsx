@@ -4,8 +4,8 @@ import { SceneBoundary } from '../perf/SceneBoundary';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, Group, InstancedMesh,
-  MeshBasicMaterial, MeshLambertMaterial, Object3D, PCFShadowMap, Points, PointsMaterial, SRGBColorSpace, Vector3,
+  AdditiveBlending, BoxGeometry, BufferGeometry, Color, ConeGeometry, DoubleSide, Group, InstancedMesh,
+  MeshBasicMaterial, MeshLambertMaterial, Object3D, PCFShadowMap, SRGBColorSpace, Vector3,
 } from 'three';
 import { isAdminAvatar } from '../../avatars/ids';
 import { byId } from '../avatars/catalog';
@@ -18,11 +18,13 @@ import { lin } from '../voxel/palette';
 import { average } from '../voxel/paint';
 import { Grid, hash3 } from '../voxel/primitives';
 import { letterMask } from '../voxel/table';
-import { trophyGeometry } from '../voxel/trophy';
 import { ScreenAnchor, SlipLayer, useSlipRefs } from './Anchors';
 import { Sheep } from './Sheep';
 import type { SheepState, WoolLevel } from './Sheep';
 import { LOOK } from '../look';
+import { CHAMPION, CHEER, emptyRig, GOOD_SPORT, placement, rigOf, sample } from '../boards/poses';
+import type { PoseDef } from '../boards/poses';
+import { Prize } from '../boards/Prize';
 
 /**
  * The victory screen (Brian, 2026-11-08): the barn turned into a stage. Everyone stands on a block of barn timber with
@@ -108,7 +110,7 @@ export function carvedGeometry(place: number): BufferGeometry {
 export function wallGeometry(): BufferGeometry {
   const W = 0.25, g = new Grid(W);
   const red = [C('#7E2A1E'), C('#6E2419'), C('#88301F')], seam = C('#3A140E');
-  for (let x = -44; x < 44; x++) for (let y = 0; y < 28; y++) g.set(x, y, 0, x % 4 === 0 ? seam : red[Math.floor(hash3(x >> 2, y >> 3, 0, 4) * 3)]);
+  for (let x = -48; x < 48; x++) for (let y = 0; y < 44; y++) g.set(x, y, 0, x % 4 === 0 ? seam : red[Math.floor(hash3(x >> 2, y >> 3, 0, 4) * 3)]);
   return buildGeometry(g.map, W, { ao: false });
 }
 
@@ -139,7 +141,7 @@ export function doorsGeometry(): BufferGeometry {
 /** A straw floor: loose gold straw in four tones with darker patches, and stray tufts lying on top. */
 export function floorGeometry(): BufferGeometry {
   const g = new Grid(S), bed = average([C('#D9B66A'), C('#C9A253'), C('#E4C47E'), C('#B88F44')]), dirt = C('#8A6A3A');
-  for (let x = -90; x < 90; x++) for (let z = -32; z < 40; z++) {
+  for (let x = -100; x < 100; x++) for (let z = -52; z < 100; z++) {
     g.set(x, 0, z, hash3(x >> 1, 0, z >> 1, 11) < 0.06 ? dirt : bed); // the darker patches are two cubes a side, whole
     if (hash3(x, 1, z, 13) < 0.09) g.set(x, 1, z, bed); // a stray tuft: where it lay
   }
@@ -210,19 +212,20 @@ function Beams({ reduced }: { reduced: boolean }) {
 
 /** Straw stalks, and a little confetti, drifting down over the stage. */
 function Drift({ reduced }: { reduced: boolean }) {
-  const N = 160;
+  // Mostly confetti, a little straw, lit from within a touch so none of it reads as dark specks in the barn's shade.
+  const N = 110;
   const ref = useRef<InstancedMesh>(null);
-  const geo = useMemo(() => new BoxGeometry(0.05, 0.05, 0.012), []);
-  const mat = useMemo(() => new MeshLambertMaterial(), []);
+  const geo = useMemo(() => new BoxGeometry(0.06, 0.06, 0.012), []);
+  const mat = useMemo(() => new MeshLambertMaterial({ emissive: '#4A3A1A' }), []);
   const bits = useMemo(() => Array.from({ length: N }, (_, i) => ({
     x: (Math.random() - 0.5) * 11, y: Math.random() * 6.5, z: (Math.random() - 0.5) * 3 + 0.6,
-    v: 0.4 + Math.random() * 0.5, spin: (Math.random() - 0.5) * 7, sway: Math.random() * 6, straw: i % 3 !== 0,
+    v: 0.4 + Math.random() * 0.5, spin: (Math.random() - 0.5) * 7, sway: Math.random() * 6, straw: i % 3 === 0,
   })), []);
   const o = useMemo(() => new Object3D(), []);
   useEffect(() => {
     const m = ref.current; if (!m) return;
-    const strawC = ['#E4C47E', '#D9B66A', '#C9A253'].map((c) => new Color(c)), party = ['#E8B23A', '#A8322C', '#F4ECDD', '#2F5A3C'].map((c) => new Color(c));
-    bits.forEach((b, i) => m.setColorAt(i, b.straw ? strawC[i % 3] : party[i % 4]));
+    const strawC = ['#E4C47E', '#D9B66A', '#C9A253'].map((c) => new Color(c)), party = ['#E8B23A', '#D9483A', '#F4ECDD', '#4E9A62', '#7FB8E0', '#F0A868'].map((c) => new Color(c));
+    bits.forEach((b, i) => m.setColorAt(i, b.straw ? strawC[i % 3] : party[i % party.length]));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [bits]);
   useFrame(({ clock }, dt) => {
@@ -240,57 +243,88 @@ function Drift({ reduced }: { reduced: boolean }) {
   return <instancedMesh ref={ref} args={[geo, mat, N]} />;
 }
 
-/** Glints twinkling round the trophy. */
-function Glints({ reduced }: { reduced: boolean }) {
-  const N = 24;
-  const geo = useMemo(() => {
-    const g = new BufferGeometry(), p = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, r = 0.35 + Math.random() * 0.45; p.set([Math.cos(a) * r, Math.random() * 0.9, Math.sin(a) * r * 0.5], i * 3); }
-    g.setAttribute('position', new BufferAttribute(p, 3));
-    return g;
-  }, []);
-  const mat = useMemo(() => new PointsMaterial({ color: '#FFF1B8', size: 0.07, transparent: true, blending: AdditiveBlending, depthWrite: false }), []);
-  const ref = useRef<Points>(null);
-  useFrame(({ clock }) => {
-    mat.opacity = reduced ? 0.7 : 0.45 + 0.45 * Math.abs(Math.sin(clock.elapsedTime * 3.1));
-    if (ref.current && !reduced) ref.current.rotation.y = clock.elapsedTime * 0.8;
+/**
+ * The dances (Brian, 2026-11-29: "make the winning screen better ... animals dancing animation"). The top three take
+ * the leaderboards' rigged poses, the parts of the animal moved one by one (boards/poses.ts): the winner reared up with
+ * both front legs raised in a V, hopping, the trophy floating and glowing over its head (Prize); second sat on its
+ * block's front edge clapping for the winner, its hind legs swinging; third reared up raising the roof, its front legs
+ * pumping on the beat. Everyone else bops on their crate to the same beat. Nobody spins or headbangs any more.
+ */
+const BEAT = 0.5;
+const TOP: Record<1 | 2 | 3, { def: PoseDef; at: 1 | 2; start: number }> = {
+  1: { def: CHAMPION, at: 1, start: 0 }, 2: { def: GOOD_SPORT, at: 2, start: 0.8 }, 3: { def: CHEER, at: 1, start: 0.25 },
+};
+
+/** One of the top three, in its pose, on its block's top, on its own clock (held at rest under reduced motion). */
+function Posed({ entry, reduced }: { entry: PodiumEntry; reduced: boolean }) {
+  const place = entry.place as 1 | 2 | 3, { def, at, start } = TOP[place];
+  const species = byId(entry.avatar ?? undefined)?.animal ?? 'sheep';
+  const m = animalModel(species);
+  const pl = placement(species, at);
+  // Drawn at the size every animal has on this stage (the leaderboards' crates draw all three a little smaller, to
+  // fit their third's loaf), about the point its weight bears on.
+  const f = (SHEEP_SCALE * m.drawScale) / pl.k;
+  const pose = useRef(sample(def, 0));
+  const out = useRef(emptyRig());
+  const clock = useRef({ t: 0, last: NaN });
+  const wrap = useRef<Group>(null), held = useRef<Group>(null);
+  const rig = useMemo(() => (t: number) => {
+    const c = clock.current;
+    const dt = Number.isNaN(c.last) ? 0 : Math.min(0.1, Math.max(0, t - c.last));
+    c.last = t;
+    c.t += dt;
+    const lt = c.t - start;
+    if (reduced || lt < 0) sample(def, 0, 0, pose.current);
+    else sample(def, lt, Math.floor(lt / def.loop), pose.current);
+    return rigOf(m, def, pose.current, pl.fit, out.current);
+  }, [def, m, pl, start, reduced]);
+  useFrame(() => {
+    const p = pose.current, w = wrap.current;
+    if (!w) return;
+    w.position.set(pl.pivot[0], pl.pivot[1] + p.lift * pl.H, pl.pivot[2]);
+    w.position.y = pl.pivot[1] + p.lift * pl.H * f;
+    w.scale.set((f * p.pulse) / Math.sqrt(p.squash), f * p.pulse * p.squash, (f * p.pulse) / Math.sqrt(p.squash));
+    if (held.current) held.current.position.set(pl.trophy[0], pl.trophy[1] + p.trophyLift * pl.H, pl.trophy[2]);
   });
-  return <points ref={ref} geometry={geo} material={mat} />;
+  const [x, y, z] = spot(place);
+  return (
+    <group position={[x, y, z]}>
+      <group ref={wrap}>
+        <group position={[-pl.pivot[0], -pl.pivot[1], -pl.pivot[2]]}>
+          <group position={pl.at} rotation={[0, (def.turn * Math.PI) / 180, 0]}>
+            <group scale={pl.k}>
+              <Sheep level={entry.level} state="idle" still reduced={reduced} scarf={place === 1} model={m} rig={rig} />
+            </group>
+          </group>
+          {place === 1 && <group ref={held} position={pl.trophy}><Prize reduced={reduced} /></group>}
+        </group>
+      </group>
+    </group>
+  );
 }
 
-/** Each place its own dance, as [lift, x sway, pitch, yaw, roll] at time t. */
+/** Everyone after the top three (and a photo avatar anywhere): a bop on the beat, a step either side, a nod. */
 type Move = (t: number) => [number, number, number, number, number];
-const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
-const DANCES: Move[] = [
-  // The winner: big leaps, and every other leap a full spin in the air.
-  (t) => { const ph = (t * 0.9) % 2, leap = Math.abs(Math.sin(t * Math.PI * 0.9)); return [leap * 0.38, 0, -leap * 0.15, ph > 1 ? ease(ph - 1) * Math.PI * 2 : 0, 0]; },
-  // A side-to-side shuffle with a bounce on every step.
-  (t) => [Math.abs(Math.sin(t * 5)) * 0.07, Math.sin(t * 2.5) * 0.22, 0, Math.sin(t * 2.5) * 0.25, Math.sin(t * 2.5) * 0.14],
-  // The twist: round and back, low and quick.
-  (t) => [Math.abs(Math.sin(t * 6)) * 0.04, 0, 0.05, Math.sin(t * 6) * 0.7, 0],
-  // Headbanging: rocking hard nose-down on the beat.
-  (t) => [Math.max(0, Math.sin(t * 4.4)) * 0.06, 0, Math.sin(t * 4.4) * 0.3, 0, 0],
-  // Hop-turns: a hop and a quarter turn, again and again.
-  (t) => { const n = t / 0.75, p = n % 1; return [Math.sin(p * Math.PI) * 0.18, 0, 0, (Math.floor(n) + ease(p)) * (Math.PI / 2), 0]; },
-  // The wobble: rolling side to side like a jelly.
-  (t) => [Math.abs(Math.sin(t * 3.2)) * 0.08, 0, 0, Math.sin(t * 1.1) * 0.3, Math.sin(t * 3.2) * 0.32],
-  // The glide: sliding back and forth, half turned to the crowd.
-  (t) => [Math.abs(Math.sin(t * 6)) * 0.03, Math.sin(t * 1.4) * 0.3, -0.05, -Math.PI * 0.15, 0],
+const CROWD: Move[] = [
+  // Bounce on every beat, nose dipping as it lands.
+  (t) => { const p = (t / BEAT) % 1, up = Math.sin(p * Math.PI); return [up * 0.13, 0, (1 - up) * 0.08, 0, 0]; },
+  // Step side to side, a beat each way, leaning into it.
+  (t) => { const n = t / BEAT, p = n % 1, side = Math.floor(n) % 2 ? 1 : -1, up = Math.sin(p * Math.PI); return [up * 0.07, side * 0.1 * up, 0, side * 0.22, side * 0.1 * up]; },
+  // Rock forward and back on the beat, turned a little to the winner.
+  (t) => { const p = (t / BEAT) % 1, up = Math.sin(p * Math.PI); return [up * 0.05, 0, Math.sin(p * Math.PI * 2) * 0.12, 0, 0]; },
 ];
 
 function Dancer({ entry, reduced }: { entry: PodiumEntry; reduced: boolean }) {
   const g = useRef<Group>(null);
-  const cup = useRef<Group>(null);
   const [x, y, z] = spot(entry.place);
-  const move = DANCES[(entry.place - 1) % DANCES.length];
-  const phase = entry.place * 0.61;
+  const move = CROWD[(entry.place - 1) % CROWD.length];
   const admin = isAdminAvatar(entry.avatar);
   const model = byId(entry.avatar ?? undefined);
   const drawScale = admin ? 1 : animalModel(model?.animal ?? 'sheep').drawScale;
-  const trophy = useMemo(() => trophyGeometry(), []);
-  const gold = useMemo(() => voxelMaterial({ emissive: '#6A4500', emissiveIntensity: 0.35 }), []);
+  // Turned a little toward the winner in the middle.
+  const face = x === 0 ? 0 : -Math.sign(x) * 0.28;
   const [mood, setMood] = useState<{ state: SheepState; key: number }>({ state: entry.place === 1 ? 'proud' : 'happy', key: 0 });
-  // The faces and legs: a fresh cheer every couple of seconds, each animal on its own clock.
+  // The faces: a fresh cheer every couple of seconds, each animal on its own clock.
   useEffect(() => {
     if (reduced) return;
     const id = window.setInterval(() => setMood((m) => ({ state: m.state === 'happy' ? 'proud' : 'happy', key: m.key + 1 })), 1500 + entry.place * 230);
@@ -298,16 +332,9 @@ function Dancer({ entry, reduced }: { entry: PodiumEntry; reduced: boolean }) {
   }, [reduced, entry.place]);
   useFrame(({ clock }) => {
     if (!g.current) return;
-    const t = clock.elapsedTime + phase;
-    const [lift, sway, pitch, yaw, roll] = reduced ? [0, 0, 0, 0, 0] : move(t);
+    const [lift, sway, pitch, yaw, roll] = reduced ? [0, 0, 0, 0, 0] : move(clock.elapsedTime);
     g.current.position.set(x + sway, y + lift, z);
-    g.current.rotation.set(pitch, yaw, roll);
-    if (cup.current) {
-      // Held up in front, and every few seconds thrust right up over the head; it keeps facing out through the spins.
-      const up = reduced ? 1 : Math.max(0, Math.sin(clock.elapsedTime * 1.4)) ** 2;
-      cup.current.position.set(0, 0.95 * SHEEP_SCALE + up * 0.8, 0.62 + (1 - up) * 0.12);
-      cup.current.rotation.set(0, -yaw + clock.elapsedTime * (reduced ? 0 : 0.5), 0);
-    }
+    g.current.rotation.set(pitch, face + yaw, roll);
   });
   return (
     <group ref={g} position={[x, y, z]}>
@@ -317,28 +344,74 @@ function Dancer({ entry, reduced }: { entry: PodiumEntry; reduced: boolean }) {
           : <Sheep level={entry.level} state={mood.state} stateKey={mood.key} reduced={reduced} scarf={entry.place === 1} lookAt="camera" speaking
               model={model ? animalModel(model.animal) : undefined} />}
       </group>
-      {entry.place === 1 && (
-        <group ref={cup}>
-          <mesh geometry={trophy} material={gold} castShadow scale={1.3} />
-          <Glints reduced={reduced} />
-          <pointLight position={[0, 0.5, 0.3]} color="#FFD27A" intensity={7} distance={3.2} decay={2} />
-        </group>
-      )}
+      {entry.place === 1 && <group position={[0, 1.25 * SHEEP_SCALE * drawScale + 0.35, 0]}><Prize reduced={reduced} /></group>}
     </group>
   );
 }
 
-/** The camera: the whole stage in view; when the scoreboard is up it eases so the podium sits beside the board. */
-function Rig({ phone, aside }: { phone: boolean; aside: boolean }) {
+/** Confetti fired from two cannons at the stage's front corners as the screen opens, falling and spinning, then gone. */
+function Cannons({ reduced }: { reduced: boolean }) {
+  const N = 140;
+  const ref = useRef<InstancedMesh>(null);
+  const geo = useMemo(() => new BoxGeometry(0.07, 0.07, 0.015), []);
+  const mat = useMemo(() => new MeshLambertMaterial({ emissive: '#3A2A10' }), []);
+  const bits = useMemo(() => Array.from({ length: N }, (_, i) => {
+    const side = i % 2 ? 1 : -1, a = 0.95 + hash3(i, 1, 0, 3) * 0.55, v = 7 + hash3(i, 2, 0, 3) * 4;
+    return { x0: side * 5.2, vx: -side * Math.cos(a) * v * 0.55, vy: Math.sin(a) * v, vz: (hash3(i, 3, 0, 3) - 0.5) * 2, spin: (hash3(i, 4, 0, 3) - 0.5) * 16, delay: Math.floor(i / 2) % 3 * 0.12 };
+  }), []);
+  const o = useMemo(() => new Object3D(), []);
+  const t0 = useRef<number | null>(null);
+  useEffect(() => {
+    const m = ref.current; if (!m) return;
+    const party = ['#E8B23A', '#A8322C', '#F4ECDD', '#2F5A3C', '#7FB8E0', '#F0A868'].map((c) => new Color(c));
+    bits.forEach((_, i) => m.setColorAt(i, party[i % party.length]));
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [bits]);
+  useFrame(({ clock }) => {
+    const m = ref.current; if (!m) return;
+    if (t0.current === null) t0.current = clock.elapsedTime + 0.35;
+    const T = clock.elapsedTime - t0.current;
+    m.visible = !reduced && T > 0 && T < 6;
+    if (!m.visible) return;
+    bits.forEach((b, i) => {
+      const t = Math.max(0, T - b.delay), drag = 1 - Math.exp(-t * 1.6);
+      // A burst up and in, slowed by the air, then drifting down.
+      const x = b.x0 + (b.vx / 1.6) * drag, y = 0.4 + (b.vy / 1.6) * drag - 1.1 * t * t * 0.5 - 0.6 * t, zz = 1.6 + (b.vz / 1.6) * drag;
+      o.position.set(x + Math.sin(t * 3 + i) * 0.1, Math.max(-0.2, y), zz);
+      o.rotation.set(t * b.spin, t * b.spin * 0.7, i);
+      o.scale.setScalar(t > 0 ? 1 : 0);
+      o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[geo, mat, N]} frustumCulled={false} />;
+}
+
+/**
+ * The camera: it opens close on the winner and the floating trophy and pulls back over 2.6 s to the whole stage (none of
+ * that under reduced motion); when the scoreboard is up it eases so the podium sits beside the board.
+ */
+function Rig({ phone, aside, reduced, span }: { phone: boolean; aside: boolean; reduced: boolean; span: number }) {
   const camera = useThree((st) => st.camera);
+  const size = useThree((st) => st.size);
   const look = useMemo(() => new Vector3(), []);
-  const at = useMemo(() => ({ x: aside && !phone ? 2.7 : 0, y: aside && phone ? -2.4 : 0 }), []); // eslint-disable-line react-hooks/exhaustive-deps
-  useFrame((_, dt) => {
-    const tx = aside && !phone ? 2.7 : 0, ty = aside && phone ? -2.4 : 0;
-    const k = 1 - Math.exp(-dt * 2.5);
-    at.x += (tx - at.x) * k; at.y += (ty - at.y) * k;
-    if (phone) camera.position.set(at.x, 3.4 + at.y, 14.5); else camera.position.set(at.x, 3.0, 11.8);
-    look.set(at.x, 1.6 + at.y, 0);
+  const fit = useMemo(() => ({ x: 0, y: 0, d: phone ? 14.5 : 11.8, ready: false }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const born = useRef<number | null>(null);
+  useFrame(({ clock }, dt) => {
+    if (born.current === null) born.current = clock.elapsedTime;
+    // The whole line-up in the part of the screen the scoreboard leaves (62% on a computer once it is up): far enough
+    // back for every crate, slid so the stage's middle is that part's middle.
+    const share = aside && !phone ? 0.62 : 0.94;
+    const tanH = Math.tan(((camera as unknown as { fov: number }).fov * Math.PI) / 360) * (size.width / Math.max(1, size.height));
+    const d = phone ? 14.5 : Math.max(11.8, span / (share * tanH));
+    const tx = phone ? 0 : (1 - share) * d * tanH, ty = aside && phone ? -2.4 : 0;
+    const k = fit.ready ? 1 - Math.exp(-dt * 2.5) : 1;
+    fit.x += (tx - fit.x) * k; fit.y += (ty - fit.y) * k; fit.d += (d - fit.d) * k; fit.ready = true;
+    const u = reduced ? 1 : Math.min(1, (clock.elapsedTime - born.current) / 2.6), e = 1 - (1 - u) ** 3;
+    // Level enough that the line-up, the trophy over it included, sits in the middle of the picture, not the floor.
+    const by = phone ? 3.4 + fit.y : 2.0 + 1.0 * (fit.d / 11.8), ly = phone ? 1.6 + fit.y : 2.0;
+    camera.position.set(fit.x * e, 3.4 + (by - 3.4) * e, 6.4 + (fit.d - 6.4) * e);
+    look.set(fit.x * e, 2.7 + (ly - 2.7) * e, 0);
     camera.lookAt(look);
   });
   return null;
@@ -357,13 +430,13 @@ function Scene({ entries, reduced, anchors }: { entries: PodiumEntry[]; reduced:
     <>
       <color attach="background" args={['#170D07']} />
       <fog attach="fog" args={['#170D07', 12, 26]} />
-      <hemisphereLight args={['#FFE2B0', '#3A2414', 0.75]} />
+      <hemisphereLight args={['#FFE2B0', '#3A2414', 0.6]} />
       <ambientLight intensity={0.2} />
       <spotLight position={[0, 8, 6]} angle={0.5} penumbra={0.7} intensity={150} decay={2} color="#FFE6B8" castShadow shadow-mapSize={[1024, 1024]} />
       <pointLight position={[0, 3.2, 2.4]} intensity={10} distance={6} decay={2} color="#FFD08A" />
       <mesh geometry={floor} material={mat} receiveShadow />
-      <mesh geometry={wall} material={mat} position={[0, 0, -3.2]} />
-      <mesh geometry={doors} material={mat} position={[0, 0, -2.94]} />
+      <mesh geometry={wall} material={mat} position={[0, 0, -5.2]} />
+      <mesh geometry={doors} material={mat} position={[0, 0, -4.94]} />
       {BALES.map(([x, y, z, r], i) => <mesh key={i} geometry={bale} material={mat} position={[x, y, z]} rotation={[0, r, 0]} castShadow receiveShadow />)}
       <Loft />
       <Beams reduced={reduced} />
@@ -380,8 +453,9 @@ function Scene({ entries, reduced, anchors }: { entries: PodiumEntry[]; reduced:
           </group>
         );
       })}
-      {entries.map((e) => <Dancer key={e.key} entry={e} reduced={reduced} />)}
+      {entries.map((e) => (e.place <= 3 && !isAdminAvatar(e.avatar) ? <Posed key={e.key} entry={e} reduced={reduced} /> : <Dancer key={e.key} entry={e} reduced={reduced} />))}
       <Drift reduced={reduced} />
+      <Cannons reduced={reduced} />
     </>
   );
 }
@@ -396,7 +470,7 @@ export function Podium({ entries, reduced, phone, aside = false }: { entries: Po
         gl={{ outputColorSpace: SRGBColorSpace, toneMapping: LOOK.toneMapping, antialias: true }}
         camera={{ fov: phone ? 58 : 40, position: phone ? [0, 3.4, 14.5] : [0, 3.0, 11.8], near: 0.1, far: 60 }}
       >
-        <Rig phone={phone} aside={aside} />
+        <Rig phone={phone} aside={aside} reduced={reduced} span={Math.max(...entries.map((e) => Math.abs(spot(e.place)[0]) + (e.place <= 3 ? 0.75 : 0.6))) + 0.35} />
         <Scene entries={entries} reduced={reduced} anchors={anchors} />
         <MarkDrawn />
       </AdaptiveCanvas>

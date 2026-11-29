@@ -104,8 +104,9 @@ interface TrayProps {
 export function Tray({ frame, sign, typed, wrong, left, typeAhead, over, canJump, onJump, children }: TrayProps) {
   const { phone, u } = frame, T = phone ? TRAY.phone : TRAY.computer;
   const { rest } = trayWord(sign, typed);
-  // At rest there are always three places after the sign's letters: the next one and two more.
-  const places = 1 + Math.max(0, 2 - rest.length), slots = sign.length + rest.length + places;
+  // The rack's row of sockets: on a computer never fewer than eight, so the row stands still as you type; on a phone
+  // three after the sign's letters at rest. There is always the next one.
+  const places = Math.max(1, phone ? 1 + Math.max(0, 2 - rest.length) : T.slots - sign.length - rest.length), slots = sign.length + rest.length + places;
   const { size, fit } = tileFit(slots, frame.tiles, phone, u);
   // Too long even at the smallest size: the typed tiles slide left under a "more" tile after the sign's letters.
   const hidden = slots > fit ? slots - fit + 1 : 0, shown = rest.slice(hidden);
@@ -114,15 +115,18 @@ export function Tray({ frame, sign, typed, wrong, left, typeAhead, over, canJump
   const px = (v: number) => (phone ? `${v}px` : `calc(${v} * var(--u))`);
   return (
     <div className="dr-tray rc-board" data-over={over || undefined} data-wrong={wrong || undefined}
-      style={{ left: box.x, top: box.y, width: box.w, height: box.h, '--t': px(size), '--d': px(size >= 36 ? T.side : T.side - 1), '--jw': px(T.jump), '--jg': px(T.jumpGap) } as CSSProperties}>
+      style={{ left: box.x, top: box.y, width: box.w, height: box.h, '--t': px(size), '--d': px(size >= 36 ? T.side : T.side - 1), '--jw': px(T.jump), '--jg': px(T.jumpGap), '--gap': px(T.gap), '--chan': px(T.chan), '--rlip': px(T.lip) } as CSSProperties}>
       <QuiltBand />
       <div className="dr-tray-row">
-        <div className="dr-tray-tiles" aria-hidden="true">
-          {sign.map((ch, i) => <span key={`s${i}`} className="dr-tile dr-tile--lantern">{ch.toUpperCase()}</span>)}
-          {hidden > 0 && <span className="dr-slot dr-more"><i /><i /><i /></span>}
-          {[...shown].map((ch, i) => <span key={`t${hidden + i}`} className="dr-tile dr-tile--typed">{ch.toUpperCase()}</span>)}
-          <span className="dr-slot dr-slot--next"><b className="dr-caret" /></span>
-          {Array.from({ length: places - 1 }, (_, i) => <span key={`e${i}`} className="dr-slot" />)}
+        <div className="dr-rack">
+          <div className="dr-tray-tiles" aria-hidden="true" style={{ '--given': sign.length } as CSSProperties}>
+            {sign.map((ch, i) => <span key={`s${i}`} className="dr-slot dr-slot--full"><span className="dr-tile dr-tile--lantern">{ch.toUpperCase()}</span></span>)}
+            {hidden > 0 && <span className="dr-slot dr-more"><i /><i /><i /></span>}
+            {[...shown].map((ch, i) => <span key={`t${hidden + i}`} className="dr-slot dr-slot--full"><span className="dr-tile dr-tile--typed">{ch.toUpperCase()}</span></span>)}
+            <span className="dr-slot dr-slot--next"><b className="dr-caret" /></span>
+            {Array.from({ length: places - 1 }, (_, i) => <span key={`e${i}`} className="dr-slot" style={{ '--far': i + 1 } as CSSProperties} />)}
+          </div>
+          <div className="dr-rack-lip" aria-hidden="true"><b style={{ '--n': Math.min(sign.length, slots) } as CSSProperties} /></div>
         </div>
         <button type="button" className="dr-jump hm-slab hm-knit hm-slab--lantern" title="Enter" aria-label="Jump" disabled={!canJump}
           onMouseDown={(e) => e.preventDefault()} onClick={onJump}>
@@ -221,7 +225,7 @@ export function ReadyBoard({ practice, touch }: { practice: boolean; touch: bool
       <h2>{practice ? 'How far can you run?' : 'Count sheep to keep the farmer asleep'}</h2>
       <div className="dr-ready-steps">
         <figure>
-          <div className="dr-ready-pic rc-well"><span className="dr-ready-sign dr-sign"><span className="dr-sign-board"><i className="dr-sign-seam" /><span className="dr-sign-line" style={{ '--n': 2 } as CSSProperties}><b className="dr-sign-ch" data-must>S</b><b className="dr-sign-ch dr-sign-more" /></span></span></span></div>
+          <div className="dr-ready-pic rc-well"><span className="dr-ready-sign">S<i /></span></div>
           <figcaption>Read the sign</figcaption>
         </figure>
         <Art name="arrow-right" className="dr-ready-arrow" />

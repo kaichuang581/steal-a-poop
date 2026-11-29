@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { turnClock } from '../model/turnClock';
 import { foldAccents } from '../../lib/lang';
 import type { MouseEvent } from 'react';
 import type { MessageView } from '../model/types';
@@ -55,6 +56,23 @@ export function InputStrip({ letter, typed, myTurn, turnName, onChange, onSubmit
   const L = letter.toUpperCase();
   const letters = [...typed.trim()];
   const mode = out ? 'out' : myTurn ? 'mine' : 'wait';
+  // The fuse under your word burns down with your turn's clock, read as it draws (no render a frame), ember in the
+  // last three seconds.
+  const fuse = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = fuse.current;
+    if (!el) return;
+    if (mode !== 'mine') { el.style.setProperty('--left', '1'); el.removeAttribute('data-low'); return; }
+    let raf = 0;
+    const draw = () => {
+      const { secondsLeft, fraction } = turnClock();
+      el.style.setProperty('--left', String(Math.max(0, Math.min(1, fraction)).toFixed(4)));
+      el.toggleAttribute('data-low', secondsLeft !== null && secondsLeft <= 3);
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [mode, turnKey]);
   const prompt = {
     mine: <>Your turn: type a word starting with <b>{L}</b> and press Enter</>,
     wait: <>{`${turnName}’s turn. Get ready`}</>,
@@ -62,7 +80,7 @@ export function InputStrip({ letter, typed, myTurn, turnName, onChange, onSubmit
   }[mode];
   const placeholder = { mine: 'type your word…', wait: 'type ahead…', out: '' }[mode];
   return (
-    <div className="sk-input px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-1 sm:px-4">
+    <div className="sk-input hm rc px-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-1 sm:px-4">
       <div className="mx-auto max-w-3xl">
         <MessageSlip message={message} />
         {hints && hints.ideas.length > 0 && (
@@ -82,7 +100,7 @@ export function InputStrip({ letter, typed, myTurn, turnName, onChange, onSubmit
           onMouseDown={(e) => { if ((e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); ref.current?.focus(); } }}>
           <p className="kit-float-need">
             <small>starts with</small>
-            <span className="kit-float-chain sk-input-letter" title="Starts with">{L}</span>
+            <span className="kit-float-chain sk-input-letter sk-chain-tile" data-mode={mode} title="Starts with">{L}</span>
             {rule && <span className="sk-rule" data-broken={rule.broken || undefined} title="This round's rule">{rule.text}</span>}
           </p>
           {/* The typed word, letter by letter, as well as in the speech bubble over your sheep; the real input sits on top, invisible, so typing, pasting and phone
@@ -111,7 +129,7 @@ export function InputStrip({ letter, typed, myTurn, turnName, onChange, onSubmit
               className="sk-input-ghost"
             />
           </div>
-          <span className="kit-float-rule" aria-hidden="true" />
+          <span ref={fuse} className="kit-float-rule sk-fuse" data-mode={mode} aria-hidden="true"><i /></span>
           <div className="kit-float-row hm">
             {onPass && myTurn && (
               <IconSlab onMouseDown={keep} onClick={onPass} aria-label="Pass the bomb" title="Pass the bomb" className="sk-input-hint"><PassIcon size={20} /></IconSlab>

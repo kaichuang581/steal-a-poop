@@ -13,6 +13,10 @@ import { artScale, camXOf, DREAM_CAM, horizonOf, moonIn, PLAN_M, placeDreamCamer
 import { meshModel, toGeometry, tokenColour } from '../models';
 import { COLOURS, GLOW, MODELS, PARTS, STRIP_M } from '../models.gen';
 import { PX, worldX } from '../stage';
+import { FLIGHT } from '../fly';
+import { isClose, TYPE_X } from '../run';
+import { SIGN_CELL, SIGN_HANG } from './signBoard';
+import { signModel } from './signModel';
 import type { DreamView } from '../stage';
 import { animGlow, animUniforms, restAttributes } from './anim';
 import { AURORA, buildWorld, copiesFor } from './build';
@@ -515,7 +519,22 @@ function obstacleKit(festive: boolean) {
   };
   const post = (() => { const m = meshModel('signpost', MODELS.signpost, COLOURS, GLOW, { festive, back: true }); return toGeometry(m.lit); })();
   const litMat = new MeshLambertMaterial({ vertexColors: true });
-  const slots = new Map<number, { g: Group; tilt: Group; body: Mesh; lanterns: Mesh | null; post: Mesh; gain: { value: number }; id: string; litAt: number | null }>();
+  const goldMat = new MeshBasicMaterial({ vertexColors: true });
+  // The signs' boards (signBoard.ts), meshed once for each line and each state, about the point they hang from.
+  const boards = new Map<string, { lit: BufferGeometry | null; glow: BufferGeometry | null }>();
+  const boardOf = (letters: readonly string[], on: boolean) => {
+    const key = `${letters.join('').toUpperCase()}|${on ? 1 : 0}`;
+    let b = boards.get(key);
+    if (!b) {
+      const m = meshModel(`sign:${key}`, signModel(letters, on), COLOURS, GLOW, { festive, back: true });
+      const hung = (a: typeof m.lit) => (a.idx.length ? toGeometry(a).translate(-SIGN_HANG.x * SIGN_CELL, -SIGN_HANG.y * SIGN_CELL, -SIGN_HANG.z * SIGN_CELL) : null);
+      b = { lit: hung(m.lit), glow: hung(m.glow) };
+      boards.set(key, b);
+    }
+    return b;
+  };
+  type Slot = { g: Group; tilt: Group; body: Mesh; lanterns: Mesh | null; post: Mesh; gain: { value: number }; id: string; litAt: number | null; sign: Group; board: Mesh; gold: Mesh; key: string };
+  const slots = new Map<number, Slot>();
   const make = (id: string) => {
     const c = geos(id), gain = { value: 0.15 };
     const g = new Group(), tilt = new Group();
@@ -527,16 +546,22 @@ function obstacleKit(festive: boolean) {
     if (lanterns) tilt.add(lanterns);
     const p = new Mesh(post, litMat);
     p.castShadow = true;
-    g.add(tilt, p);
+    const sign = new Group(), board = new Mesh(undefined, litMat), gold = new Mesh(undefined, goldMat);
+    board.castShadow = true;
+    sign.add(board, gold);
+    sign.position.set(SIGNPOST.dx + SIGNPOST.hangX, SIGNPOST.hangY, SIGNPOST.z + SIGNPOST.hangZ);
+    g.add(tilt, p, sign);
     group.add(g);
-    return { g, tilt, body, lanterns, post: p, gain, id, litAt: null as number | null };
+    return { g, tilt, body, lanterns, post: p, gain, id, litAt: null as number | null, sign, board, gold, key: '' };
   };
   return {
     group,
-    place(L: StageLive & { fences: { index: number; x: number; locked: boolean; passed: boolean; jumped: boolean; knockedAt: number | null; f?: { kind: 'fence' | 'bale' } }[] }, S: DreamWorldState, sceneX: (d: number) => number, reduced: boolean, _shown: Set<WorldN>) {
+    place(L: StageLive & { wrongUntil?: number; fences: { index: number; x: number; locked: boolean; passed: boolean; jumped: boolean; knockedAt: number | null; f?: { kind: 'fence' | 'bale'; letters?: readonly string[] } }[] }, S: DreamWorldState, sceneX: (d: number) => number, reduced: boolean, _shown: Set<WorldN>) {
       const seen = new Set<number>();
+      // The fence being typed for: the one a refused word shakes.
+      const active = L.fences.find((x) => !x.locked && !x.passed && x.x < TYPE_X);
       for (const fe of L.fences) {
-        const kind = (fe as { f?: { kind: 'fence' | 'bale' } }).f?.kind ?? 'fence';
+        const kind = fe.f?.kind ?? 'fence';
         const id = obstacleOf(S.worldOf(fe.index), kind, fe.index);
         let s = slots.get(fe.index);
         if (s && s.id !== id) { group.remove(s.g); slots.delete(fe.index); s = undefined; }
@@ -555,6 +580,25 @@ function obstacleKit(festive: boolean) {
         if (fe.locked && s.litAt === null) s.litAt = L.t;
         if (!fe.locked) s.litAt = null;
         s.gain.value = s.litAt === null ? 0.15 : reduced ? 1 : 0.15 + 0.85 * Math.min(1, (L.t - s.litAt) / 120);
+        // The sign: its letters cream until the word is taken, then the lantern's gold (as the tiles land on it).
+        const letters = fe.f?.letters ?? [], on = s.litAt !== null && (reduced || L.t - s.litAt >= FLIGHT.ms), key = `${letters.join('')}|${on}`;
+        if (key !== s.key) {
+          s.key = key;
+          const b = boardOf(letters, on);
+          s.board.visible = !!b.lit; if (b.lit) s.board.geometry = b.lit;
+          s.gold.visible = !!b.glow; if (b.glow) s.gold.geometry = b.glow;
+        }
+        // It hangs still but for the air; it swings on its chains as its fence comes close unanswered, swings hard
+        // and settles when its fence is knocked over, and shudders when a word for it is refused.
+        const t = L.t / 1000, w = hitAt === null ? 0 : (L.t - hitAt) / 1000;
+        let rot = 0.012 * Math.sin(t * 1.3 + fe.index * 1.7), dx = 0;
+        if (!reduced) {
+          if (hitAt !== null) rot = 0.32 * Math.exp(-2.4 * w) * Math.sin(9 * w);
+          else if (isClose(fe)) rot = 0.06 * Math.sin(t * 4.6);
+          if (fe === active && L.wrongUntil !== undefined && L.t < L.wrongUntil) dx = 0.025 * Math.sin(L.t / 14) * ((L.wrongUntil - L.t) / 320);
+        } else rot = 0;
+        s.sign.rotation.z = rot;
+        s.sign.position.x = SIGNPOST.dx + SIGNPOST.hangX + dx;
       }
       for (const [i, s] of slots) if (!seen.has(i)) { group.remove(s.g); slots.delete(i); }
     },

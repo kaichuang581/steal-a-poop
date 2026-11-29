@@ -13,7 +13,7 @@ import { buzz } from '../hooks/buzz';
 import { Jumpscare, WordBlast } from '../components/Jumpscare';
 import { bombSize, wordsSinceBoom } from '../model/bombCharge';
 import { shareCard } from '../share/card';
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ALL_MODIFIERS, ANNOUNCE_MS, breaksRule, normalizeWord, previewBotTurn, rankPlayers, roundTurnMs, startingWool, utcDateKey } from '../../engine';
 import { getDream } from '../../dream/daily';
@@ -37,6 +37,7 @@ import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
+import { FrostRim } from '../components/FrostRim';
 import { Ice } from '../kit';
 import { Corner, Dialog, IconSlab, Scrim, Slab } from '../kit/modern';
 import './game-hud.css';
@@ -55,7 +56,6 @@ import { useVisualEvents } from '../model/events';
 import type { VisualEvent } from '../model/events';
 import { TWIST_TEXT } from '../model/types';
 import type { PlayerView } from '../model/types';
-import { turnClock } from '../model/turnClock';
 import { streakDays, useTableView } from '../model/useTableView';
 import { BarnTable } from '../table/BarnTable';
 import type { BarnMoments } from '../table/BarnTable';
@@ -220,6 +220,25 @@ export function PaintedGame() {
     setFx((list) => [...list.slice(-5), { id, node }]);
     setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), ms);
   };
+  // Development only: hold an alarm or one of the moments on screen, for a script to photograph (CLAUDE.md, "The table's
+  // moments ..."). Never in the build players load.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __pushAlarm?: unknown; __notice?: unknown };
+    w.__pushAlarm = pushAlarm;
+    w.__notice = (kind: string, ms = 60000) => {
+      const all: Record<string, ReactNode> = {
+        turn: <Notice tone="gold" size="lg" title="Your turn!" letter="R" sub="a word starting with R" ms={ms} />,
+        their: <Notice tone="wood" size="md" title="Maple’s turn" ms={ms} />,
+        boom: <Notice tone="cold" size="lg" icon={<GustIcon size={22} />} title="BOOM! Time’s up!" sub="Maple lost a wool ball" ms={ms} />,
+        frozen: <Notice tone="ice" size="lg" icon={<SnowflakeIcon size={26} />} title="Maple is frozen solid!" sub="out of wool, out of the game" ms={ms} />,
+        letter: <Notice tone="wood" icon={<MiniBomb size={22} />} title="New letter" letter="D" sub="two sheep in a row ran out on Q" ms={ms} />,
+        pass: <Notice tone="wood" size="sm" icon={<MiniBomb size={22} />} title="Bomb passed!" sub="Maple handed it to Hazel" ms={ms} />,
+        win: <Notice tone="gold" size="lg" title="You win!" sub="last sheep standing" ms={ms} />,
+      };
+      flash(all[kind] ?? all.their, ms);
+    };
+  });
   const mood = (seat: string | number, state: SheepState) =>
     setMoods((m) => ({ ...m, [Number(seat)]: { state, key: k() } }));
 
@@ -231,7 +250,7 @@ export function PaintedGame() {
     for (const w of won) mood(w, 'happy');
     playSound('fanfare');
     flash(
-      <Notice tone="gold" size="lg" className="sk-turn-call" title={won.includes(mySeat) ? 'You win!' : won.length > 1 ? 'A tie!' : `${name(String(won[0]))} wins!`} sub="last sheep standing" />,
+      <Notice tone="gold" size="lg" ms={FINALE.winner} title={won.includes(mySeat) ? 'You win!' : won.length > 1 ? 'A tie!' : `${name(String(won[0]))} wins!`} sub="last sheep standing" />,
       FINALE.winner,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -264,8 +283,8 @@ export function PaintedGame() {
     if (turnSeat === undefined || game.phase !== 'playing' || storeMode === 'tour' || practice) return;
     const me = turnSeat === mySeat;
     flash(
-      <Notice tone={me ? 'gold' : 'wood'} size="lg" className="sk-turn-call" title={me ? 'Your turn!' : `${name(String(turnSeat))}’s turn`}
-        sub={me ? `a word starting with ${(game.chainLetter ?? '').toUpperCase()}` : undefined} />,
+      <Notice tone={me ? 'gold' : 'wood'} size={me ? 'lg' : 'md'} className="sk-turn-call" title={me ? 'Your turn!' : `${name(String(turnSeat))}’s turn`}
+        letter={me ? (game.chainLetter ?? '').toUpperCase() || undefined : undefined} sub={me ? `a word starting with ${(game.chainLetter ?? '').toUpperCase()}` : undefined} />,
       1200,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -312,7 +331,7 @@ export function PaintedGame() {
         break;
       case 'passed':
         mood(e.playerId, 'happy');
-        flash(<Notice tone="wood" size="sm" snow={false} icon={<MiniBomb size={22} />} title="Bomb passed!" sub={e.toId ? `${name(e.playerId)} handed it to ${name(e.toId)}` : undefined} />, 1400);
+        flash(<Notice tone="wood" size="sm" snow={false} icon={<MiniBomb size={22} />} title="Bomb passed!" sub={e.toId ? `${name(e.playerId)} handed it to ${name(e.toId)}` : undefined} ms={1400} />, 1400);
         break;
       case 'timedOut':
         setDimmed((d) => new Set(d).add(Number(e.playerId)));
@@ -334,20 +353,20 @@ export function PaintedGame() {
         setBoomSeat(Number(e.playerId));
         mood(e.playerId, 'dazed');
         if (game.players[Number(e.playerId)]?.isHuman && storeMode === 'tour') {
-          flash(<Notice tone="cold" icon={<GustIcon size={22} />} title="BOOM! Time’s up!" sub="no wool lost while you practise" />, 1500);
+          flash(<Notice tone="cold" icon={<GustIcon size={22} />} title="BOOM! Time’s up!" sub="no wool lost while you practise" ms={1500} />, 1500);
           break; // learning: no loss
         }
         setMoments((m) => ({ ...m, gust: { key: k(), at: rel(Number(e.playerId)) } }));
         if (!practice) flash(
-          <Notice tone="cold" icon={<GustIcon size={22} />} title="BOOM! Time’s up!"
-            sub={`${name(e.playerId)} lost a wool ball`} />,
+          <Notice tone="cold" size="lg" icon={<GustIcon size={22} />} title="BOOM! Time’s up!"
+            sub={`${name(e.playerId)} lost a wool ball`} ms={1500} />,
           1500,
         );
         break;
       case 'frozen':
         mood(e.playerId, 'freezing');
         setMoments((m) => ({ ...m, freeze: { key: k(), at: rel(Number(e.playerId)) } }));
-        if (!practice) flash(<Notice tone="ice" size="lg" icon={<SnowflakeIcon size={26} />} title={`${name(e.playerId)} is frozen solid!`} sub="out of wool, out of the game" />, 2000);
+        if (!practice) flash(<Notice tone="ice" size="lg" icon={<SnowflakeIcon size={26} />} title={`${name(e.playerId)} is frozen solid!`} sub="out of wool, out of the game" ms={2000} />, 2000);
         break;
       case 'thawed':
         mood(e.playerId, 'thawing');
@@ -367,7 +386,7 @@ export function PaintedGame() {
       case 'chainReset':
         // A fresh letter (two sheep in a row ran out on one): said once the bang has been seen.
         if (!practice && storeMode !== 'tour') {
-          window.setTimeout(() => flash(<Notice tone="wood" size="sm" snow={false} icon={<MiniBomb size={22} />} title={`New letter: ${e.letter.toUpperCase()}`} sub={e.why} />, 2400), 700);
+          window.setTimeout(() => flash(<Notice tone="wood" icon={<MiniBomb size={22} />} title="New letter" letter={e.letter.toUpperCase()} sub={e.why} ms={2400} />, 2400), 700);
         }
         break;
       case 'gameEnd':
@@ -429,7 +448,7 @@ export function PaintedGame() {
     <div ref={rootRef} className={`${revealed ? 'sk-settle-in' : ''} relative flex h-full flex-col overflow-hidden`}>
       {boom > 0 && <div key={boom} className="sk-boom" aria-hidden="true"><i /><i /><i /></div>}
       {/* Frost creeps in from the screen's edges in the last three seconds of a turn (not on the ice, which has its own red edge). */}
-      {!practice && game.turn && game.phase === 'playing' && view.secondsLeft <= 3 && <Frost />}
+      {!practice && game.turn && game.phase === 'playing' && view.secondsLeft <= 3 && <FrostRim />}
       {blast && !reduced && <Jumpscare key={`j${blast.key}`} power={blast.power} glow={blast.glow} />}
       {blast && !reduced && <WordBlast key={`w${blast.key}`} words={blast.words} power={blast.power} />}
       {hit > 0 && <div key={hit} className="sk-hit-flash" aria-hidden="true" />}
@@ -536,7 +555,7 @@ export function PaintedGame() {
         <>
           <div key={`flash-${alarm.id}`} className={`sk-alarm-flash sk-alarm-flash-${alarm.tone} z-[33]`} aria-hidden="true" />
           <div className="pointer-events-none absolute inset-x-0 top-[15%] z-[34]">
-            <Alarm key={alarm.id} tone={alarm.tone} label={alarm.label} title={alarm.title} sub={alarm.sub} compact={mobile} />
+            <Alarm key={alarm.id} tone={alarm.tone} label={alarm.label} title={alarm.title} sub={alarm.sub} compact={mobile} ms={alarm.ms ?? (mobile ? 2600 : 3000)} />
           </div>
         </>
       )}
@@ -594,26 +613,6 @@ export function PaintedGame() {
         </Scrim>
       )}
       <DevLine />
-    </div>
-  );
-}
-
-/** How far the frost has crept in, 0 to 1 as a CSS number: nothing with three seconds left, all the way at none. */
-const frostDepth = (secondsLeft: number) => String(Math.min(1, Math.max(0, (3 - secondsLeft) / 3)));
-
-/**
- * The frost round the screen's edges. The table mounts it for a turn's last three seconds; how deep it lies follows
- * the store's clock on every frame, written straight onto the element by a store listener, so nothing renders for it.
- */
-function Frost() {
-  const el = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => useStore.subscribe(() => {
-    const { secondsLeft } = turnClock();
-    if (secondsLeft !== null) el.current?.style.setProperty('--frost', frostDepth(secondsLeft));
-  }), []);
-  return (
-    <div ref={el} className="sk-frost" aria-hidden="true" style={{ '--frost': frostDepth(turnClock().secondsLeft ?? 0) } as React.CSSProperties}>
-      <Ice className="sk-frost-t" /><Ice className="sk-frost-b" /><Ice className="sk-frost-l" /><Ice className="sk-frost-r" />
     </div>
   );
 }

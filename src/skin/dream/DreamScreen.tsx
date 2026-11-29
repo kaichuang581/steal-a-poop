@@ -145,11 +145,8 @@ export function DreamScreen() {
     el.style.transformOrigin = origin;
     el.animate(frames, { duration: ms, easing: 'linear' });
   }, []);
-  /** Where a fence's sign is on screen: its painted line, where your word lands. */
-  const signRect = useCallback((index: number): DOMRect | null => {
-    const tag = stageEl.current?.querySelector(`.dr-sign-tag[data-fence="${index}"]`);
-    return (tag?.querySelector('.dr-sign-line') ?? tag?.querySelector('.dr-sign-board'))?.getBoundingClientRect() ?? null;
-  }, []);
+  /** Where a fence's sign is on screen: its board's face, where your word lands. */
+  const signRect = useCallback((index: number): DOMRect | null => stageEl.current?.querySelector(`.dr-sign-tag[data-fence="${index}"]`)?.getBoundingClientRect() ?? null, []);
   const [glow, setGlow] = useState(0);
   /** A bump: the window shakes 6 px each way four times in 240 ms, and an ember glow shows round its inside edge, once. */
   const jolt = useCallback(() => {

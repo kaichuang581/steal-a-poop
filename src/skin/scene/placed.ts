@@ -513,12 +513,12 @@ export const LIGHTS: readonly Light[] = [
   },
   // The winning screen.
   { id: 'podium:hayloft lanterns', kind: 'point', element: el('table/Podium.tsx', '<pointLight position={[0, -0.3, 0.2]}'), unseen: 'its three lanterns are three.js boxes on the hayloft beam, not voxels: the scene checker does not lay them out' },
-  { id: 'podium:trophy', kind: 'point', element: el('table/Podium.tsx', '<pointLight position={[0, 0.5, 0.3]}'), unseen: 'it rides the winner\'s trophy, which is a model the winner holds up, not part of the scene' },
   { id: 'podium:stage spot', kind: 'spot', element: el('table/Podium.tsx', '<spotLight position={[0, 8, 6]}'), fill: 'the stage\'s key light, from over the audience' },
   { id: 'podium:front fill', kind: 'point', element: el('table/Podium.tsx', '<pointLight position={[0, 3.2, 2.4]}'), fill: 'a warm light in front of the podium, on the dancers\' faces' },
   // What rides a model, and the pages that are not a scene.
   { id: 'bomb glow', kind: 'point', element: el('table/Bomb.tsx', '<pointLight ref={glow} color={skin.skin.spark[0]'), unseen: 'it is moved to the bomb every frame; the bomb is a model, not part of a scene' },
   { id: 'admin photo glare', kind: 'point', element: el('avatars/AvatarDisc.tsx', '<pointLight ref={lamp} position={[0, bandY, 0]}'), unseen: 'it rides the admin\'s photo disc, the one thing in the game that is not voxels' },
-  // (The trophy's own light on first place's crate is gone: it whitened the champion's wool. Brian, 2026-11-21.)
+  // (The trophy's own light on first place's crate is gone: it whitened the champion's wool. Brian, 2026-11-21. So is the
+  // victory screen's: its trophy floats and glows over the winner, as on the leaderboards, 2026-11-29.)
   { id: 'leaderboards:lantern', kind: 'point', element: el('boards/BoardStage.tsx', '<pointLight position={geo.lamp}'), unseen: 'it is inside the lantern on the leaderboards\' island, a scene the checker does not build' },
 ];

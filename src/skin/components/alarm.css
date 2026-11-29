@@ -1,0 +1,72 @@
+/* ---------- The alarm band (Alarm.tsx; Brian, 2026-11-29: "the event popups also look really low effort"): the round's
+   news right across the screen. It opens from a line to a band of felt in a white flash, a strip of chevrons runs along
+   its top and bottom edges in its colour (lantern for faster turns, running on; frost for a new rule, drifting), its
+   picture stands in a square badge beside the words, the news is set big in Fraunces on a hard ink step, a light sweeps
+   across it once, and it shuts back to a line at the end (--ms, its time up). Over the table nothing else looks like it. */
+.kit-alarm {
+  --alarm: var(--hm-lantern); --alarm-hi: var(--hm-lantern-hi); --s: 3px; --chev: 14px;
+  position: relative; width: 100%; box-sizing: border-box; color: var(--hm-wool); text-align: left;
+  animation: kit-alarm-open 260ms cubic-bezier(0.2, 1.3, 0.4, 1) both, kit-alarm-shut 200ms ease-in calc(var(--ms, 2600ms) - 200ms) forwards;
+}
+.kit-alarm-twist { --alarm: var(--hm-frost); --alarm-hi: var(--hm-wool-hi); }
+.kit-alarm-band {
+  position: relative; isolation: isolate; overflow: hidden; padding: calc(var(--chev) + 14px) 24px calc(var(--chev) + 16px);
+  background: var(--hm-night) var(--felt) 0 0 / var(--felt-size);
+  box-shadow: inset 0 var(--s) 0 var(--hm-ink), inset 0 calc(-1 * var(--s)) 0 var(--hm-ink);
+  filter: var(--shadow);
+}
+/* The flash it opens in: the whole band white for a moment. */
+.kit-alarm-band::after { content: ''; position: absolute; inset: 0; z-index: 3; background: var(--alarm-hi); pointer-events: none; animation: kit-alarm-flash 320ms ease-out both; }
+/* The chevron strips: one cut shape repeated, moved one period along and round again. */
+.kit-alarm-chevrons { position: absolute; left: calc(-2 * var(--chev)); right: 0; display: flex; height: var(--chev); background: var(--hm-ink); animation: kit-alarm-run 420ms linear infinite; }
+.kit-alarm-chevrons[data-edge="top"] { top: var(--s); }
+.kit-alarm-chevrons[data-edge="bottom"] { bottom: var(--s); }
+.kit-alarm-chevrons b { flex: none; width: calc(2 * var(--chev)); height: 100%; background: var(--alarm);
+  clip-path: polygon(0 0, 45% 0, 85% 50%, 45% 100%, 0 100%, 40% 50%); }
+.kit-alarm-twist .kit-alarm-chevrons { animation-duration: 1.6s; }
+.kit-alarm-twist .kit-alarm-chevrons b { clip-path: polygon(50% 8%, 72% 50%, 50% 92%, 28% 50%); }
+/* The light that sweeps across once. */
+.kit-alarm-shine { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 16%; background: var(--alarm-hi); opacity: 0.22; transform: translateX(-120%) skewX(-24deg); animation: kit-alarm-shine 900ms ease-out 300ms both; }
+.kit-alarm-row { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 22px; max-width: 980px; margin: 0 auto; }
+.kit-alarm-badge {
+  flex: none; display: grid; place-items: center; width: 88px; height: 88px; background: var(--hm-night-2); rotate: -5deg;
+  clip-path: polygon(0 var(--s), var(--s) var(--s), var(--s) 0, calc(100% - var(--s)) 0, calc(100% - var(--s)) var(--s), 100% var(--s), 100% calc(100% - var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s)) 100%, var(--s) 100%, var(--s) calc(100% - var(--s)), 0 calc(100% - var(--s)));
+  box-shadow: inset 0 0 0 var(--s) var(--hm-ink), inset 0 0 0 calc(2 * var(--s)) var(--alarm), inset 0 calc(3 * var(--s)) 0 var(--hm-night-3);
+  animation: kit-alarm-badge 520ms cubic-bezier(0.22, 1.6, 0.4, 1) 120ms both, kit-alarm-tick 1s steps(2) 700ms infinite;
+}
+.kit-alarm-text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.kit-alarm-label {
+  display: inline-flex; align-items: center; height: 24px; padding: 1px 10px 0; box-sizing: border-box; background: var(--alarm); color: var(--hm-ink);
+  font: 800 13px/1 var(--skin-font-body); letter-spacing: 0.08em; text-transform: uppercase;
+  clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+}
+.kit-alarm-title {
+  font: 800 clamp(30px, 3.6vw, 50px)/1.02 var(--skin-font-display); font-variation-settings: 'opsz' 72; color: var(--hm-wool-hi); text-wrap: balance;
+  text-shadow: 0 4px 0 var(--hm-ink), 3px 0 0 var(--hm-ink), -3px 0 0 var(--hm-ink), 0 -3px 0 var(--hm-ink);
+  animation: kit-alarm-punch 420ms cubic-bezier(0.22, 1.5, 0.4, 1) 80ms both;
+}
+.kit-alarm-sub { font: 800 15px/1.3 var(--skin-font-body); color: var(--hm-frost); }
+
+.kit-alarm-compact { --chev: 10px; }
+.kit-alarm-compact .kit-alarm-band { padding: calc(var(--chev) + 10px) 14px calc(var(--chev) + 11px); }
+.kit-alarm-compact .kit-alarm-row { gap: 12px; }
+.kit-alarm-compact .kit-alarm-badge { width: 56px; height: 56px; }
+.kit-alarm-compact .kit-alarm-badge svg { width: 40px; height: 30px; }
+.kit-alarm-compact .kit-alarm-label { height: 20px; font-size: 11px; padding: 1px 7px 0; }
+.kit-alarm-compact .kit-alarm-title { font-size: 25px; }
+.kit-alarm-compact .kit-alarm-sub { font-size: 12.5px; }
+
+@keyframes kit-alarm-open { 0% { clip-path: inset(48% 0 48% 0); } 100% { clip-path: inset(0 0 0 0); } }
+@keyframes kit-alarm-shut { to { clip-path: inset(50% 0 50% 0); opacity: 0.6; } }
+@keyframes kit-alarm-flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes kit-alarm-run { to { transform: translateX(calc(2 * var(--chev))); } }
+@keyframes kit-alarm-shine { to { transform: translateX(760%) skewX(-24deg); } }
+@keyframes kit-alarm-badge { from { scale: 0.2; rotate: -50deg; } }
+@keyframes kit-alarm-tick { 50% { rotate: 5deg; } }
+@keyframes kit-alarm-punch { 0% { opacity: 0; transform: scale(1.6); } 60% { opacity: 1; transform: scale(0.96); } 100% { transform: none; } }
+:root.reduce-motion .kit-alarm, :root.reduce-motion .kit-alarm * { animation: none !important; }
+:root.reduce-motion .kit-alarm-band::after, :root.reduce-motion .kit-alarm-shine { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .kit-alarm, .kit-alarm * { animation: none !important; }
+  .kit-alarm-band::after, .kit-alarm-shine { display: none; }
+}

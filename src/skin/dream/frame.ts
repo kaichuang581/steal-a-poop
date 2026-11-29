@@ -17,10 +17,14 @@ const clamp = (lo: number, v: number, hi: number) => Math.min(hi, Math.max(lo, v
 export const RIM = 6;
 export const SHADE = 4;
 
-/** The tray's parts, in the plan's px (times `u`). */
+/**
+ * The tray's parts, in the plan's px (times `u`). A rack (Brian, 2026-11-29: "center it in the screen, and also just
+ * make it bigger ... make it more sense that the letters are supposed to be there"): a sunk channel holding a row of
+ * sockets, `chan` deep round them, on a lit lip `lip` tall, with the fence meter under it; Jump beside the channel.
+ */
 export const TRAY = {
-  computer: { tile: 44, side: 6, gap: 6, sizes: [44, 40, 36, 32, 28, 24], padX: 16, padTop: 14, padBottom: 12, band: 8, jump: 100, jumpGap: 14, meter: 8, meterGap: 10, slots: 6, bottom: 14 },
-  phone: { tile: 28, side: 4, gap: 5, sizes: [28, 24, 20], padX: 10, padTop: 9, padBottom: 8, band: 8, jump: 76, jumpGap: 8, meter: 6, meterGap: 6, slots: 0, bottom: 6 },
+  computer: { tile: 54, side: 7, gap: 8, sizes: [54, 50, 46, 42, 38, 34, 30], padX: 18, padTop: 16, padBottom: 14, band: 8, jump: 116, jumpGap: 14, meter: 8, meterGap: 10, slots: 8, bottom: 14, chan: 6, lip: 6 },
+  phone: { tile: 30, side: 4, gap: 5, sizes: [30, 26, 22], padX: 10, padTop: 9, padBottom: 8, band: 8, jump: 76, jumpGap: 8, meter: 6, meterGap: 6, slots: 0, bottom: 6, chan: 3, lip: 3 },
 } as const;
 
 export interface DreamFrame {
@@ -51,7 +55,7 @@ export function dreamFrame(w: number, h: number): DreamFrame {
     const room = { x: 0, y: bubble.y + bubble.h - CORNER_H, w, h: tray.y - (bubble.y + bubble.h - CORNER_H) };
     return {
       w, h, phone, u, strip, bedZone: 0.46 * w, room, bubble, view, tray,
-      tiles: tray.w - 2 * T.padX - T.jump - T.jumpGap,
+      tiles: tray.w - 2 * T.padX - 2 * T.chan - T.jump - T.jumpGap,
       hint: { x: bubble.x + RIM + 6, w: bubble.w - 2 * RIM - 12, bottom: h - (bubble.y + bubble.h - RIM) + 4 },
     };
   }
@@ -62,9 +66,10 @@ export function dreamFrame(w: number, h: number): DreamFrame {
   const view = { x: bubble.x + RIM, y: bubble.y + RIM, w: bubble.w - 2 * RIM, h: bubble.h - 2 * RIM };
   const room = { x: 0, y: bubble.y + bubble.h - CORNER_H, w, h: h - (bubble.y + bubble.h - CORNER_H) };
   const tiles = T.slots * (T.tile + T.gap) - T.gap;
-  const tw = (2 * T.padX + tiles + T.jumpGap + T.jump) * u;
-  const th = (T.band + T.padTop + T.tile + T.side + T.meterGap + T.meter + T.padBottom + T.side) * u;
-  const tray = { x: Math.round((bedZone + w) / 2 - tw / 2), y: Math.round(h - T.bottom * u - th), w: Math.round(tw), h: Math.round(th) };
+  const tw = (2 * T.padX + 2 * T.chan + tiles + T.jumpGap + T.jump) * u;
+  const th = (T.band + T.padTop + 2 * T.chan + T.tile + T.side + T.lip + T.meterGap + T.meter + T.padBottom + T.side) * u;
+  // Centred on the screen, along its bottom edge: over the bedroom's middle, clear of the farmer at the head of his bed.
+  const tray = { x: Math.round(w / 2 - tw / 2), y: Math.round(h - T.bottom * u - th), w: Math.round(tw), h: Math.round(th) };
   return { w, h, phone, u, strip, bedZone, room, bubble, view, tray, tiles: tiles * u, hint: { x: tray.x, w: tray.w, bottom: h - tray.y + 8 * u } };
 }
 
@@ -284,24 +289,3 @@ export function pixelDisc(d: number): string {
   return `polygon(${[...right, ...left].map(([x, y]) => `${x}px ${y}px`).join(',')})`;
 }
 
-// ---------- the sign ----------
-
-/**
- * The sign's board (Brian, 2026-11-29), in the plan's px (times `u`): what `signHeight` and the stylesheet both lay out.
- * Its top is where the post's chains end. One painted line: `letter` its type size, a capital about 0.78 of it wide and
- * the "…" about 0.9.
- */
-export const SIGN_BOARD = {
-  computer: { letter: 40, padTop: 10, padX: 18, padBottom: 10, depth: 5, min: 104 },
-  phone: { letter: 28, padTop: 7, padX: 12, padBottom: 7, depth: 4, min: 76 },
-} as const;
-/** The board's height, its side included. */
-export function signHeight(phone: boolean, u: number): number {
-  const S = phone ? SIGN_BOARD.phone : SIGN_BOARD.computer;
-  return (S.padTop + S.letter + S.padBottom + S.depth) * u;
-}
-/** The board's width for `n` letters and the "…" after them, never under its minimum. */
-export function signWidth(n: number, phone: boolean, u: number): number {
-  const S = phone ? SIGN_BOARD.phone : SIGN_BOARD.computer;
-  return Math.max(S.min, 2 * S.padX + (n * 0.78 + 0.9) * S.letter) * u;
-}

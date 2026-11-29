@@ -3068,7 +3068,7 @@ make the winning screen better with that same philosophy cuz rn it looks awful, 
 "why do the sheep not look like sheep there they look like blobs, terrible anatomy ... make something of that quality to
 refine the two art u made there", of the Queue chooser's Casual and Ranked pictures, and "make this better" of the link
 preview (public/og.png), with two pages on pixel art from spritefusion.com for quality (not style).
-- Every sheep in tools/art/playArt.js is `sheepFigure` / `headFigure`: a barrel of fleece (an ellipse with heaped curls)
+- (History: both pictures are Brian's own since later that day, below.) Every sheep in tools/art/playArt.js was `sheepFigure` / `headFigure`: a barrel of fleece (an ellipse with heaped curls)
   on four thin dark legs, a dark face (skull and long muzzle) under a woolly cap, an ear out sideways with its pink inside,
   an eye with a glint, a short tail; lit from the upper left in a six-step wool ramp, the outline broken where the light
   falls. Options: k (size), sit (on the sled), scarf, ram (curled horns: a spiral that thins toward its tip, ridged),
@@ -3096,5 +3096,9 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
   tools/renderPlayArt.mjs loads and `pixels` in playArt.js paints, so it is baked and stamped like the other layers
   (its model is that file: `drawn` in tools/bake/stale.ts). The code-drawn casual scene is gone. Checked in the real
   chooser at 1440 x 900 and 390 x 844: the action sits clear of the plate, and the phone's strip shows it whole.
-- Ranked is still drawn in code with the dark-faced `sheepFigure`, which Brian has not accepted; it goes the same way.
+- Ranked went the same way the same day (`--crop 57,0,1140,1254 --js ranked`, 46 colours). tools/art/playArt.js now
+  only paints the two pictures' pixel data and draws the two moving layers: the falling snow, and `flashes`, the
+  ranked picture's camera flashes on its crowd (y 34 to 60) and sparkle round its two fireworks (35, 14 and 128, 14).
+  `sheepFigure`, `headFigure` and both code-drawn scenes are gone. If either picture is replaced, place the flashes again
+  on the new crowd and fireworks.
 

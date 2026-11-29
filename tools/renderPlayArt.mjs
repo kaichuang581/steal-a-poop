@@ -1,5 +1,5 @@
-// Bakes the Queue chooser's pictures (src/skin/ranked/PlayChooser.tsx), drawn as pixel art by tools/art/playArt.js (Casual
-// from its pixel data in tools/art/pixels)
+// Bakes the Queue chooser's pictures (src/skin/ranked/PlayChooser.tsx), made as pixel art by tools/art/playArt.js (Casual
+// and Ranked from their pixel data in tools/art/pixels)
 // and scaled up by whole pixels (nearest neighbour, PLAY_ART.SCALE), lossless WebP so no pixel blurs into the next:
 // public/play/casual.webp (the snow day), casual-snow.webp (a tile of falling snow, clear round the flakes), ranked.webp
 // (the night rink) and ranked-flash.webp (the second frame of what twinkles there, clear elsewhere).

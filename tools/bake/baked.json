@@ -36,8 +36,8 @@
       "width": 240,
       "height": 240,
       "alpha": true,
-      "modelHash": "f45e5f25e449c1e2d01ce50a1e07e797d785ab8300f6d9be492ee2f8e81daa26",
-      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
+      "modelHash": "6bc63706e0a6f6b4175eccf513236c41d0606cd511e08b76ad03440b89415315",
+      "renderHash": "c6678cedbc795081aafa3a0ba4a556b4d8870794efdfe153cf854406a5009a34",
       "fileHash": "6d149f74149fe6c0ec8925f0c289ec89b16e934d4a7f9215a7850bc2b4854c30"
     },
     {
@@ -51,8 +51,8 @@
       "width": 800,
       "height": 880,
       "alpha": false,
-      "modelHash": "398f1f4714eac3b6f03f56b59c0fc6333d330a9c822569537ebdead7d0c5aefa",
-      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
+      "modelHash": "5d3ba8c0452a314ef6e68980bba2c3d42892e744d5e60c9ae7318693d83f0dd9",
+      "renderHash": "c6678cedbc795081aafa3a0ba4a556b4d8870794efdfe153cf854406a5009a34",
       "fileHash": "d34f51cccf81e2e68803b0ba003b144eeac48b005775cc9390077a667090ac61"
     },
     {
@@ -66,9 +66,9 @@
       "width": 800,
       "height": 880,
       "alpha": true,
-      "modelHash": "f45e5f25e449c1e2d01ce50a1e07e797d785ab8300f6d9be492ee2f8e81daa26",
-      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
-      "fileHash": "7f6f6d9ba498e02de115bc087842fb670b1639e39318951091ab8af5910f0c37"
+      "modelHash": "6bc63706e0a6f6b4175eccf513236c41d0606cd511e08b76ad03440b89415315",
+      "renderHash": "c6678cedbc795081aafa3a0ba4a556b4d8870794efdfe153cf854406a5009a34",
+      "fileHash": "ba0e9be9f4f85477f467acdc957f34f5d40004318c3b8ee31efc5348eac54cd4"
     },
     {
       "id": "play/ranked",
@@ -76,14 +76,14 @@
       "tool": "tools/renderPlayArt.mjs",
       "args": [],
       "page": null,
-      "model": "the night rink, drawn pixel by pixel (drawPlayArt(\"ranked\") in tools/art/playArt.js)",
+      "model": "the night rink, Brian's picture on one pixel grid (tools/art/pixels/ranked.js, painted by drawPlayArt(\"ranked\"))",
       "checked": "npm test",
       "width": 800,
       "height": 880,
       "alpha": false,
-      "modelHash": "f45e5f25e449c1e2d01ce50a1e07e797d785ab8300f6d9be492ee2f8e81daa26",
-      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
-      "fileHash": "20aa3cd60c694f09adac4865a9a924612f3128ca27edb7582d3a75dd5ac757ad"
+      "modelHash": "b49e96ae6ef86ab793a11e959185c0e5855356642e27bfd3c67658ad648c7f71",
+      "renderHash": "c6678cedbc795081aafa3a0ba4a556b4d8870794efdfe153cf854406a5009a34",
+      "fileHash": "96296ae089a38f02ca1a72de9e9e8375f2917e9c33174b86a3ddfd4f4a9a43c2"
     },
     {
       "id": "shop/blast-bubblegum",

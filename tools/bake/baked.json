@@ -36,8 +36,8 @@
       "width": 240,
       "height": 240,
       "alpha": true,
-      "modelHash": "22c4c9d0bde4ad6a1d1dd6243d293d02b53a70e98d64f0c3e9067e3df8dad521",
-      "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
+      "modelHash": "f45e5f25e449c1e2d01ce50a1e07e797d785ab8300f6d9be492ee2f8e81daa26",
+      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
       "fileHash": "6d149f74149fe6c0ec8925f0c289ec89b16e934d4a7f9215a7850bc2b4854c30"
     },
     {
@@ -46,14 +46,14 @@
       "tool": "tools/renderPlayArt.mjs",
       "args": [],
       "page": null,
-      "model": "the snow day, drawn pixel by pixel (drawPlayArt(\"casual\") in tools/art/playArt.js)",
+      "model": "the snow day, Brian's picture on one pixel grid (tools/art/pixels/casual.js, painted by drawPlayArt(\"casual\"))",
       "checked": "npm test",
       "width": 800,
       "height": 880,
       "alpha": false,
-      "modelHash": "22c4c9d0bde4ad6a1d1dd6243d293d02b53a70e98d64f0c3e9067e3df8dad521",
-      "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
-      "fileHash": "f20be1d7ea3cad0cf5ce0dc9356f65127bf4c15fc98d567c9a25f3bb3d13c2c4"
+      "modelHash": "398f1f4714eac3b6f03f56b59c0fc6333d330a9c822569537ebdead7d0c5aefa",
+      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
+      "fileHash": "d34f51cccf81e2e68803b0ba003b144eeac48b005775cc9390077a667090ac61"
     },
     {
       "id": "play/ranked-flash",
@@ -66,8 +66,8 @@
       "width": 800,
       "height": 880,
       "alpha": true,
-      "modelHash": "22c4c9d0bde4ad6a1d1dd6243d293d02b53a70e98d64f0c3e9067e3df8dad521",
-      "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
+      "modelHash": "f45e5f25e449c1e2d01ce50a1e07e797d785ab8300f6d9be492ee2f8e81daa26",
+      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
       "fileHash": "7f6f6d9ba498e02de115bc087842fb670b1639e39318951091ab8af5910f0c37"
     },
     {
@@ -81,8 +81,8 @@
       "width": 800,
       "height": 880,
       "alpha": false,
-      "modelHash": "22c4c9d0bde4ad6a1d1dd6243d293d02b53a70e98d64f0c3e9067e3df8dad521",
-      "renderHash": "4a6e28fee6846854b2cbc7370553b4647b920a6e2a7708a18fa3519863339eb6",
+      "modelHash": "f45e5f25e449c1e2d01ce50a1e07e797d785ab8300f6d9be492ee2f8e81daa26",
+      "renderHash": "f991ee70c74ae8af8c17e123c3d3ab62653618a7fd9b954c3df34dac4bd4524a",
       "fileHash": "20aa3cd60c694f09adac4865a9a924612f3128ca27edb7582d3a75dd5ac757ad"
     },
     {

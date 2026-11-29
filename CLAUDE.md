@@ -3090,7 +3090,11 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
   colours: one pixel size, no blur, few colours), then by hand: the moon's stray teal and pale pixels removed. The
   code-drawn 'og' scene and tools/renderOgArt.mjs are gone. Picture models draw pixels of several sizes and soft
   edges; never ship one without this pass.
-- The game's sheep has a cream face, tan ears and dark-brown legs (Brian's own sheep head), not a dark face. The
-  chooser's Casual and Ranked pictures are still drawn in code with the dark-faced `sheepFigure`, which Brian has not
-  accepted; the way forward is the same as the preview's: his ChatGPT pictures from the style sheet, then snapPixels.
+- The game's sheep has a cream face, tan ears and dark-brown legs (Brian's own sheep head), not a dark face.
+- The chooser's Casual picture is Brian's ChatGPT picture too (same day): `snapPixels.py <in> <out> 160 176 5 48
+  --crop 88,0,1140,1254 --js casual` writes tools/art/pixels/casual.js (a palette and run-length rows), which
+  tools/renderPlayArt.mjs loads and `pixels` in playArt.js paints, so it is baked and stamped like the other layers
+  (its model is that file: `drawn` in tools/bake/stale.ts). The code-drawn casual scene is gone. Checked in the real
+  chooser at 1440 x 900 and 390 x 844: the action sits clear of the plate, and the phone's strip shows it whole.
+- Ranked is still drawn in code with the dark-faced `sheepFigure`, which Brian has not accepted; it goes the same way.
 

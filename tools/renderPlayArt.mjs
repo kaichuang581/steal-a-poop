@@ -1,10 +1,11 @@
-// Bakes the Queue chooser's pictures (src/skin/ranked/PlayChooser.tsx), all drawn as pixel art by tools/art/playArt.js
+// Bakes the Queue chooser's pictures (src/skin/ranked/PlayChooser.tsx), drawn as pixel art by tools/art/playArt.js (Casual
+// from its pixel data in tools/art/pixels)
 // and scaled up by whole pixels (nearest neighbour, PLAY_ART.SCALE), lossless WebP so no pixel blurs into the next:
 // public/play/casual.webp (the snow day), casual-snow.webp (a tile of falling snow, clear round the flakes), ranked.webp
 // (the night rink) and ranked-flash.webp (the second frame of what twinkles there, clear elsewhere).
 // Needs no dev server:  node tools/renderPlayArt.mjs   (PW_CHROMIUM: an installed Chromium, as for npm run e2e)
 // Re-run after changing tools/art/playArt.js, and commit the pictures.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 export const LAYERS = ['casual', 'casual-snow', 'ranked', 'ranked-flash'];
@@ -22,6 +23,8 @@ try {
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await page.setContent('<!doctype html><html><body></body></html>');
   await page.addScriptTag({ content: readFileSync('tools/art/playArt.js', 'utf8') });
+  // A picture given as pixel data (tools/art/snapPixels.py --js) is painted from it.
+  for (const f of readdirSync('tools/art/pixels').sort()) await page.addScriptTag({ content: readFileSync(`tools/art/pixels/${f}`, 'utf8') });
   for (const name of LAYERS) {
     const data = await page.evaluate((name) => {
       const art = drawPlayArt(name), k = PLAY_ART.SCALE;

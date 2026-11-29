@@ -4,6 +4,12 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Settings has a Graphics section: Auto, Low, Medium or High. Auto lets the game choose as before; a chosen level stays on this device, so High keeps the full lighting and shadows.
+- No welcome form when you arrive: you go straight onto the farm as a guest. Your username, country and age are asked only when you make an account.
+- Counting Sheep's sign is a wooden board on its post with the starting letters painted in gold, and your word is painted on when it counts. The three empty squares and the empty bar are gone.
+- Counting Sheep's typing tray keeps your word in the middle, with larger tiles and empty places you can see.
+- Every change of world in Counting Sheep rolls the new road out across the screen, and the roll no longer jumps at the end late in a night.
+- Counting Sheep is lighter on the graphics chip: on the default setting it is drawn at a lower sharpness on high-resolution screens, an empty effects layer is no longer redrawn every frame, and the page no longer recalculates its layout every frame near a sign.
 - The admin password is a new, long random one. The old one could be read from the code's history, so anyone could have worn the admin avatars in rooms.
 - Easier to find on Google: the page title says what the game is ("Fleeced | Free Multiplayer Word Chain Game"), the page names fleeced.io as its one address, search engines get a sitemap, a robots file and a description of the game, and a new About page (linked in the small print) explains how to play.
 ## 0.9.9

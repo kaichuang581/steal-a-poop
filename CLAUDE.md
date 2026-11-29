@@ -2926,3 +2926,67 @@ from its JSON; nothing random in a model, pattern or effect; the data wins over 
     Every font size is floored at 12 px (`max(12px, calc(Npx * var(--u)))`): at 1280 x 720 `--u` is 0.8.
   - Not his kit: the Home slabs and the leaderboards' snowy boards are not used at the market (he asked for something novel,
     then said not to copy the start screen). Do not bring `hm-slab`, `rc-*` or `md-*` back here.
+
+## Graphics quality in Settings (Brian, 2026-11-29: "make it so that u can switch between low medium and high graphics so the lighting can actually look good if u want it to")
+- Settings has a Graphics group: Auto, Low, Medium, High (`GraphicsRow` in screens/PaintedSettings.tsx).
+- Auto is the old behaviour: the frames decide (perf/tier.ts). Choosing Auto also forgets a remembered Low, so a device
+  that fell to Low starts again on Medium.
+- A chosen tier is held like a `?gfx=` pin (`pinnedTier` returns it), applies at once (`chooseGfx`), and is kept in the
+  existing `sap:gfx` key as `pick:<tier>` (no new saved key; fences.test.ts pins the set). `readRemembered` ignores it.
+  A `?gfx=` in the address still wins over the choice.
+- Some scenes read the tier once when they open, so part of a change shows on the next screen.
+
+## No first-visit form for guests (Brian, 2026-11-29: "remove the welcome to the barn thing, i dont like it, make it so that u only have to give ur info if u want to make an account. make guest the auto so it just pops u into the site")
+- A new visitor is a guest on Home at once. `gateStep` (onboarding/gate.ts) returns null for every signed-out state; the
+  "Welcome to the barn" card, its Play as a guest button and the guest's country-and-age step are gone.
+- This supersedes the guest half of "Country, age and a parent's click, first" (Kai, 2026-11-14). Accounts are
+  unchanged: a new account still gives username, country and age, a parent agrees where the country's rules say so,
+  and an older account is asked its age once. Home's Log in opens the form, titled "Log in", with email and Google.
+- Guests can still chat, with no age asked. Brian was told this removes the only age check before guest chat and
+  chose it ("Remove it completely"). Kai should know.
+- Tests changed for it: gate.test.ts (a visitor is let straight in), e2e-painted smoke "first visit" and faults
+  "localStorage throws" (no form in the way). e2e-painted's FORM is now the form by its class, `.hg-onb`.
+
+## Counting Sheep: the sign, the tray, the rolling road, and lag (Brian, 2026-11-29)
+"fix this, it looks awful and isnt centered and hard to see" (the tray), "make the sign where u see the word better, i
+like the fence post but i dont like the blue and orange thing also it has these weird 3 gaps on the sign", "the
+overall game for counting sheep is really laggy", and of the road "i like how u made it so that the road/path sort of
+like rolls. make that for each map transition, not just the toy thing. also, soemtimes that glitches out".
+- The sign (Signs.tsx `SignBoard`, `.dr-sign*` in dream.css, `SIGN_BOARD` in frame.ts): the voxel signpost is kept;
+  the board hung from its chains is two planks in the game's own woods (--wood-dark face, --wood-ink side, the kit's
+  plank browns for the lit edge and seam), a dark 2 px outline in pixel corners, nails at the top corners, and one
+  painted line: the letters the word must start with in gold, then "…" (drawn by the stylesheet: the kit audit counts
+  a lone "…" in code as an icon). When the word is taken the rest of it is painted on in cream as the tiles land (the
+  flying tiles aim at `.dr-sign-line`), and the "…" goes. No navy face, no lantern tiles, no three sunk squares, no
+  word plank, no ember outline. A close, unanswered fence swings its board on the chains (none under reduced motion);
+  a refused word shakes the line; a bump still knocks it askew. The ready board's "Read the sign" picture is the same
+  board, small.
+- The tray (Interface.tsx `Tray`, frame.ts `TRAY`): the word and the meter are centred in the room Jump leaves on the
+  right; tiles are 44 (sizes 44 to 24, six places at rest on a computer); empty places are sockets a step lighter than
+  the board with a pale dash, the next one lantern-ringed with the caret; the meter's empty segments are night-3.
+  The tray keeps its old width so the bedroom strip's framing tests still hold.
+- The rolling road (world3d/anim.ts `waveAt`, DreamWorld.tsx `waveFor`): every change of world now rolls, 1 to 2 as
+  well (the farm's track, buildings, bulbs and sails roll away behind the wave as the floating lane rolls in and its
+  bays rise; the islands still grow and lift). The glitch: the wave ran 16 m a second from the gate along the lane,
+  while the gate itself scrolls away with the lane at up to about 17 m a second, so late in a night the wave barely
+  moved on screen and the rest of the road appeared at once when the change timed out. The wave is now reckoned on
+  the screen: from where the sheep runs, one front right and one left, each across the window in WAVE_COVER (0.8 s)
+  whatever the speed, with each point placed on the plane z = 0 by the camera; the left front always outruns the
+  scrolling scenery, so nothing it shows is hidden again. The moon's fill keeps the old plain distance (its `uCam` is
+  huge and `uScroll` 0).
+- Lag. Measured first, on this machine's software renderer (no graphics chip here, so only the main thread can be
+  trusted): 20 s of a running night, before and after, at 1280 x 800 with the resolution pinned. The main thread was
+  never the problem: script about 6.4 ms a frame before and 7.0 after, layout 0.18 ms to 0.09, style recalculations
+  1.9 to 1.5 a frame, garbage collection 230 ms to 103 over the 20 s. The cost players feel is the graphics chip and
+  the compositor, which these change (not measured on a real chip): (a) Fx.tsx's window-sized effects canvas was
+  cleared every frame with nothing on it, so the browser sent all of it to the screen every frame; now it is left
+  alone while there are no rings. (b) The dream's canvas was drawn at up to 2x with 4x multisampling on every tier
+  (about 16 samples a CSS pixel on a Retina screen); now `dreamCanvas` (DreamStage.tsx) caps it at 1x on Low, 1.5x on
+  Medium (where every visit starts; 2.25 samples a CSS pixel, no multisampling) and 2x with multisampling on High
+  (as before). Multisampling stays wherever the picture is under 1.5x. (c) `placeSigns` read a board's size from the
+  page every frame the sheep was near it; now it is measured once per text (`boardSize`). (d) The world's frame makes
+  no new colours (`lerpColour` writes in place).
+- Development only: `window.__dreamHold` (DreamScreen's loop), when a number, is how many more ms of the dream's clock
+  may pass (0 holds it still), so a script can step a change of world frame by frame. The transitions were checked
+  that way at speeds 151, 206, 259 and 293 (1 to 2, 2 to 3, 3 to 1, 1 to 2 again): each rolls across the whole window
+  and nothing snaps at the end.

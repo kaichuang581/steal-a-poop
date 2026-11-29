@@ -24,10 +24,7 @@ export function OnboardingGate() {
   const status = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const open = useSignInForm((s) => s.open);
-  // The browser's answers are read again whenever the form reports it is done.
-  const [checked, setChecked] = useState(0);
-  const check = useMemo(() => loadAgeCheck(), [checked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const step = gateStep(status, profile, check);
+  const step = gateStep(status, profile);
   // Signed in and set up: a Log in form that is still open has done its job.
   useEffect(() => { if (open && step === null && status === 'ready') closeSignInForm(); }, [open, step, status]);
   // On a first visit the card waits for the loading screen to lift, then eases in after Home's own entrance, instead of
@@ -36,10 +33,10 @@ export function OnboardingGate() {
   useEffect(() => whenDoorsOpen(() => setLifted(true)), []);
   if (step === 'wait' || !lifted) return null; // a moment while the saved sign-in is checked; Home is behind
   if (step === null && !open) return null;
-  return <Onboarding gate={step} blocking={step !== null} late={step !== null} onDone={() => { setChecked((n) => n + 1); closeSignInForm(); }} />;
+  return <Onboarding gate={step} blocking={step !== null} late={step !== null} onDone={closeSignInForm} />;
 }
 
-type Way = 'choose' | 'guest' | 'email' | 'details' | 'parent' | 'declined';
+type Way = 'choose' | 'email' | 'details' | 'parent' | 'declined';
 
 /** Server answers that mean "something you typed needs changing": the form returns to the questions. */
 const BACK_TO_DETAILS = new Set(['nickname_taken', 'bad_nickname', 'bad_age', 'bad_dob', 'bad_country', 'country_not_supported', 'captcha_failed']);
@@ -70,8 +67,6 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
     return () => window.removeEventListener('keydown', onKey);
   }, [blocking, onDone]);
 
-  // A guest's questions are the `guest` step; an account's are `details`.
-  const guestFlow = !account;
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError('');
@@ -85,7 +80,7 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
         setError(describeAuthError(code));
         // A problem with what was typed (a taken name, a country the game is not in) goes back to the questions, which is
         // where it is fixed. The parent's screen has nothing to fix. The bot check is used up once sent: it asks again.
-        if (BACK_TO_DETAILS.has(code)) { setWay(guestFlow ? 'guest' : 'details'); setCaptcha(null); }
+        if (BACK_TO_DETAILS.has(code)) { if (account) setWay('details'); setCaptcha(null); }
       }
     } finally {
       setBusy(false);
@@ -109,7 +104,7 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
     else void finish(false);
   };
 
-  const title = step === 'parent' ? 'For a parent' : step === 'declined' ? 'Not yet' : step === 'refused' ? 'This account is closed' : step === 'details' ? 'About you' : step === 'email' ? 'Your account' : 'Welcome to the barn';
+  const title = step === 'parent' ? 'For a parent' : step === 'declined' ? 'Not yet' : step === 'refused' ? 'This account is closed' : step === 'details' ? 'About you' : step === 'email' ? 'Your account' : 'Log in';
 
   let body;
   if (step === 'refused') {
@@ -123,12 +118,6 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
     body = (
       <div className="hg-stack">
         <p className="hg-text">How would you like to play?</p>
-        {blocking && (
-          <Slab tone="lantern" className="hg-way" onClick={() => setWay('guest')}>
-            <span className="hg-way-name">Play as a guest</span>
-            <span className="hg-way-sub">No account. Saved in this browser only.</span>
-          </Slab>
-        )}
         {authEnabled() && (
           <>
             <Slab className="hg-way" onClick={() => setWay('email')}>
@@ -145,14 +134,14 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
     );
   } else if (step === 'email') {
     body = <EmailForm busy={busy} run={run} captcha={captcha} setCaptcha={setCaptcha} onBack={() => setWay('choose')} />;
-  } else if (step === 'guest' || step === 'details') {
+  } else if (step === 'details') {
     const newAccount = step === 'details' && gate === 'profile';
     const nameProblem = newAccount ? usernameProblem(answers.nickname) : null;
     const nameTaken = newAccount && error === describeAuthError('nickname_taken');
     const ready = !!answers.country && answers.age !== null && !nameProblem && (!newAccount || !captchaAvailable() || !!captcha);
     body = (
       <form className="hg-stack" onSubmit={(e) => { e.preventDefault(); if (ready) answered(); }}>
-        <p className="hg-text">{step === 'guest' ? 'Two questions before you play.' : gate === 'age' ? 'Two questions to finish setting up your account.' : 'Last step: your username, country and age.'}</p>
+        <p className="hg-text">{gate === 'age' ? 'Two questions to finish setting up your account.' : 'Last step: your username, country and age.'}</p>
         {newAccount && (
           <label className="hg-field">
             <span>Username</span>
@@ -164,8 +153,7 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
         <CountryAndAge answers={answers} onChange={setAnswers} />
         {newAccount && <Captcha onToken={setCaptcha} />}
         <Slab type="submit" tone="lantern" disabled={busy || !ready}>Continue</Slab>
-        {step === 'guest' && <button type="button" className="hg-link" onClick={() => { setError(''); setWay('choose'); }}>Back</button>}
-        {step === 'details' && <button type="button" className="hg-link" onClick={() => void a.signOut()}>Sign out</button>}
+        <button type="button" className="hg-link" onClick={() => void a.signOut()}>Sign out</button>
       </form>
     );
   } else if (step === 'parent') {
@@ -180,7 +168,7 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
         </p>
         <Slab tone="lantern" className="hg-tall" disabled={busy} onClick={() => void finish(true)}>{PARENT_AGREE}</Slab>
         <Slab disabled={busy} onClick={() => setWay('declined')}>{PARENT_DECLINE}</Slab>
-        <button type="button" className="hg-link" disabled={busy} onClick={() => { setError(''); setWay(account ? 'details' : 'guest'); }}>
+        <button type="button" className="hg-link" disabled={busy} onClick={() => { setError(''); setWay('details'); }}>
           ← Change my {account && gate === 'profile' ? 'username, country or age' : 'country or age'}
         </button>
       </div>
@@ -189,7 +177,7 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
     body = (
       <div className="hg-stack">
         <p className="hg-text">Without a parent's OK this player can't play yet. Come back with a parent or guardian.</p>
-        <Slab tone="lantern" onClick={() => { setError(''); setWay(account ? 'details' : 'guest'); }}>Back</Slab>
+        <Slab tone="lantern" onClick={() => { setError(''); setWay('details'); }}>Back</Slab>
       </div>
     );
   }

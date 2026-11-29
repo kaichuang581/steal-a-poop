@@ -11,7 +11,7 @@
 // error is held against every case, marked or not.
 import {
   CANVAS, FORM, HOME_MS, POST, STEP_MS,
-  drawCallsAFrame, endsOnReadableText, expect, homeReady, knownToday, menuRow, postTab, test, until,
+  drawCallsAFrame, endsOnReadableText, expect, homeReady, menuRow, postTab, test, until,
 } from './helpers';
 
 const NOT_FOUND = { status: 404, contentType: 'text/plain', body: 'Not found' };
@@ -118,9 +118,9 @@ test('the main script answers 404: assets/index-*.js', async ({ page, watch }) =
 test.describe('storage', () => {
   test.use({ visitor: 'first' });
 
-  test('localStorage throws', async ({ page }, testInfo) => {
+  test('localStorage throws', async ({ page }) => {
     // No mark: this reaches the end state today. Every read and write of the game's is inside a try, so the page
-    // starts as a first visit: the form comes up over Home.
+    // starts as a first visit: a guest on Home.
     await page.addInitScript(() => {
       window.__fault = { hits: 0 };
       Object.defineProperty(window, 'localStorage', {
@@ -132,14 +132,8 @@ test.describe('storage', () => {
     await endsOnReadableText(page, 'with localStorage refused', { within: HOME_MS });
     expect(await page.evaluate(() => window.__fault?.hits ?? 0), 'times the game reached for localStorage and was refused').toBeGreaterThan(0);
 
-    // Past the plan's end state, and not held against the case: can this player get in? Measured on 2026-11-16: no.
-    // The answers cannot be kept, so the form never goes. It is written on the case and counted by the gate.
-    const form = page.locator(FORM);
-    await form.getByRole('button', { name: /Play as a guest/ }).click();
-    await form.getByLabel('Country').selectOption('US');
-    await form.getByLabel('Age').selectOption('18');
-    await form.getByRole('button', { name: 'Continue' }).click();
-    const gone = await form.waitFor({ state: 'detached', timeout: 10_000 }).then(() => true, () => false);
-    if (!gone) knownToday(testInfo, 'localStorage refused: answering the first-visit form does not reach Home. The answers cannot be kept, so the form stays up and the player can never play.');
+    // Past the plan's end state: can this player get in? Measured on 2026-11-16: no (the first-visit form could not
+    // keep its answers, so it never went). Since 2026-11-29 a guest is asked nothing, so no form stands in the way.
+    await expect(page.locator(FORM), 'a form in the way, with localStorage refused').toHaveCount(0);
   });
 });

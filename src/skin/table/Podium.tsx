@@ -324,10 +324,12 @@ function Dancer({ entry, reduced }: { entry: PodiumEntry; reduced: boolean }) {
   // Turned a little toward the winner in the middle.
   const face = x === 0 ? 0 : -Math.sign(x) * 0.28;
   const [mood, setMood] = useState<{ state: SheepState; key: number }>({ state: entry.place === 1 ? 'proud' : 'happy', key: 0 });
-  // The faces: a fresh cheer every couple of seconds, each animal on its own clock.
+  // The faces: a fresh cheer every couple of seconds, each animal on its own clock. Always 'happy', never back to
+  // 'proud': proud's one slow blink (Sheep.tsx) shuts the eyes for half a second, and re-entered every two seconds it
+  // left the crowd eyeless a quarter of the time (2026-11-30: "eyes on animal models are bugged again").
   useEffect(() => {
     if (reduced) return;
-    const id = window.setInterval(() => setMood((m) => ({ state: m.state === 'happy' ? 'proud' : 'happy', key: m.key + 1 })), 1500 + entry.place * 230);
+    const id = window.setInterval(() => setMood((m) => ({ state: 'happy', key: m.key + 1 })), 1500 + entry.place * 230);
     return () => clearInterval(id);
   }, [reduced, entry.place]);
   useFrame(({ clock }) => {

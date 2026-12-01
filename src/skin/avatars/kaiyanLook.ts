@@ -45,7 +45,7 @@ export function pictureHeight(length: number): number {
 }
 
 /** Each tall photo keeps its own look on this device. Kaiyan's key is the one it has always had. */
-const KEYS: Record<string, string> = { kaiyan: 'sap:kaiyan-look', admin2: 'sap:admin2-look', admin3: 'sap:admin3-look', admin4: 'sap:admin4-look', admin5: 'sap:admin5-look', admin6: 'sap:admin6-look' };
+const KEYS: Record<string, string> = { kaiyan: 'sap:kaiyan-look', admin2: 'sap:admin2-look', admin3: 'sap:admin3-look', admin4: 'sap:admin4-look', admin5: 'sap:admin5-look', admin6: 'sap:admin6-look', admin7: 'sap:admin7-look' };
 const keyFor = (id?: string | null): string => {
   const base = baseAvatarId(id);
   return base && Object.hasOwn(KEYS, base) ? KEYS[base] : KEYS.kaiyan;

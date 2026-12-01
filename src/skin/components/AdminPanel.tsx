@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ADMIN2_AVATAR_ID, ADMIN3_AVATAR_ID, ADMIN4_AVATAR_ID, ADMIN5_AVATAR_ID, ADMIN6_AVATAR_ID, ADMIN_AVATAR_ID, isAdminAvatar } from '../../avatars/ids';
+import { ADMIN2_AVATAR_ID, ADMIN3_AVATAR_ID, ADMIN4_AVATAR_ID, ADMIN5_AVATAR_ID, ADMIN6_AVATAR_ID, ADMIN7_AVATAR_ID, ADMIN_AVATAR_ID, isAdminAvatar } from '../../avatars/ids';
 import type { AvatarId } from '../../avatars/ids';
 import { useAdmin } from '../../lib/admin';
 import { PhotoAvatar } from '../avatars/PhotoAvatar';
@@ -34,6 +34,7 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
   const wearing4 = avatar === ADMIN4_AVATAR_ID;
   const wearing5 = avatar === ADMIN5_AVATAR_ID;
   const wearing6 = avatar === ADMIN6_AVATAR_ID;
+  const wearing7 = avatar === ADMIN7_AVATAR_ID;
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -127,6 +128,17 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
                 <HeadSliders avatar={id} title={`${name}’s head`} orange red face />
               </div>
             ))}
+            <section className="sk-paper mt-3 flex items-center gap-3 p-2" aria-label="Seventh admin avatar">
+              <PhotoAvatar size={72} avatar={ADMIN7_AVATAR_ID} label="Seventh admin avatar" />
+              <div className="min-w-0 flex-1">
+                <b className="sk-display block text-base">Seventh admin avatar</b>
+                <p className="sk-hand text-sm leading-tight" style={{ color: 'var(--ink-soft)' }}>{wearing7 ? 'On. Others in a room see the default look.' : 'Forehead and glare. Only here, only for admin.'}</p>
+                {wearing7
+                  ? <WoodButton onClick={() => setAvatar(null)} className="sk-btn mt-1" aria-pressed>Unequip</WoodButton>
+                  : <ClothButton onClick={() => setAvatar(ADMIN7_AVATAR_ID)} className="sk-btn mt-1">Equip</ClothButton>}
+              </div>
+            </section>
+            <HeadSliders avatar={ADMIN7_AVATAR_ID} title="Seventh avatar’s head" />
             {/* Jump straight to the end of a game to see the results screens; nothing is recorded. */}
             <section className="sk-paper mt-3 p-2" aria-label="See the end screens">
               <b className="sk-display block text-base">Skip to the end</b>

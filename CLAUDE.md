@@ -3121,4 +3121,6 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
   ranked picture's camera flashes on its crowd (y 34 to 60) and sparkle round its two fireworks (35, 14 and 128, 14).
   `sheepFigure`, `headFigure` and both code-drawn scenes are gone. If either picture is replaced, place the flashes again
   on the new crowd and fireworks.
-
+- A seventh admin avatar (requested by Brian, 2026-12-01, with a photo): id `admin7` (`ADMIN7_AVATAR_ID`), admin-only like the others and a tall photo with
+  Kaiyan's treatment (src/skin/assets/admin7-forehead.png, 512 x 1339, hair / stretched forehead band / face), Forehead and Glare sliders kept in
+  `sap:admin7-look` on this device; the room sees the default look. Equipped only from the admin panel. The server must be deployed for others to see it.

@@ -101,10 +101,13 @@ export function FarmBackdrop({ hour, reduced, sleepy, phone, heroYaw = 0, heroGa
       <Farm world={w} reduced={reduced} />
       <Farmstead world={w} reduced={reduced} phone={phone} onReady={onReady} />
       <Wendigo reduced={reduced} />
-      <Hero at={hero} facing={heroFacing} gaze={sleepy ? undefined : heroGaze} scale={1.5 * (isAdminAvatar(avatar) ? 1 : animalModel(byId(avatar)?.animal ?? 'sheep').drawScale)}>
+      {/* The player's own avatar never sleeps here. `sleepy` (tonight's dream is started or done) used to put it to sleep
+          for the rest of the day, and a sleeping animal's lids are shut, so its eyes were gone until midnight (2026-12-01:
+          "my own avatar's eyes are glitched, missing for good"). The barn game's sheep still nap. */}
+      <Hero at={hero} facing={heroFacing} gaze={heroGaze} scale={1.5 * (isAdminAvatar(avatar) ? 1 : animalModel(byId(avatar)?.animal ?? 'sheep').drawScale)}>
         {(look) => isAdminAvatar(avatar)
-          ? <AvatarDisc state={sleepy ? 'sleeping' : hopping ? 'happy' : 'idle'} stateKey={hopKey} reduced={reduced} yaw={sleepy ? 0 : heroYaw} avatar={avatar} />
-          : <Sheep level={2} state={sleepy ? 'sleeping' : hopping ? 'happy' : 'idle'} stateKey={hopKey} reduced={reduced} lookAt={sleepy ? undefined : look}
+          ? <AvatarDisc state={hopping ? 'happy' : 'idle'} stateKey={hopKey} reduced={reduced} yaw={heroYaw} avatar={avatar} />
+          : <Sheep level={2} state={hopping ? 'happy' : 'idle'} stateKey={hopKey} reduced={reduced} lookAt={look}
               model={byId(avatar) ? animalModel(byId(avatar)!.animal) : undefined} />}
       </Hero>
       <BarnGame reduced={reduced} phone={phone} sleepy={sleepy} />

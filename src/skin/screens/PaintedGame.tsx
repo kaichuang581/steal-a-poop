@@ -512,6 +512,8 @@ export function PaintedGame() {
                         {speaking && <i className="sk-say-caret" aria-hidden="true" />}
                       </div>
                     )}
+                    {/* Wolf Raid (plan 1.10): the last raid's victim "wants revenge" until the next raid ends. Only a tag. */}
+                    {game.raidLog?.revenge === Number(p.id) && !p.frozen && <span className="rd-revenge hm rc">wants revenge</span>}
                     <NamePlate
                       tokens name={p.name} you={p.isYou} turn={speaking} frozen={p.frozen} className="sk-seat-plate"
                       // Online, a filled seat is not marked (Brian, 2026-11-14: "dont say they are bots"); offline you chose the bots.
@@ -738,6 +740,11 @@ function Results({ players, podium }: { players: PlayerView[]; podium: PodiumEnt
                 <b>{me.longestWord ? me.longestWord.toUpperCase() : '–'}</b>
                 <span>Longest word{result?.bests.longest ? `, ${result.beat.longest ? 'new best!' : `best ${result.bests.longest.toUpperCase()}`}` : ''}</span>
               </div>
+              {/* Wolf Raid (plan 1.10): how many raids you won and how often you were fleeced, only when the game had raids. */}
+              {game.settings.raids && game.settings.raids !== 'off' && (<>
+                <div className="sk-final-stat rc-tile"><b>{game.raidLog?.won[mySeat] ?? 0}</b><span>Raids won</span></div>
+                <div className="sk-final-stat rc-tile"><b>{game.raidLog?.fleeced[mySeat] ?? 0}</b><span>Times fleeced</span></div>
+              </>)}
             </div>
             {payout && <PayoutLines payout={payout} className="sk-final-note" />}
             {mode === 'room' && <RewardBanner />}

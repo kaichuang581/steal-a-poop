@@ -78,3 +78,17 @@
 }
 :root.reduce-motion .rd-word:first-child, :root.reduce-motion .rd-chip-n, :root.reduce-motion .rd-clock[data-late] { animation: none; }
 :root.reduce-motion .rd-board { animation: rd-fade 200ms linear both; }
+
+/* "wants revenge" (plan 1.10): a small barn-red label over the last raid victim's name tag, the tag's own shape and
+   type a step smaller (never under 11 px, the phone's tag is 12). Only a tag: it gives nothing. Pinned to a whole pixel like the tag. */
+.rd-revenge {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center;
+  height: max(16px, round(calc(16 * var(--u)), 1px)); padding: 0 round(calc(6 * var(--u)), 1px); margin-bottom: round(calc(-8 * var(--u)), 1px);
+  font: 700 max(11px, round(calc(11 * var(--u)), 1px))/1 var(--skin-font-display); color: var(--hm-wool); white-space: nowrap; pointer-events: none;
+}
+.rd-revenge::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; background: var(--hm-barn);
+  --c: round(calc(2 * var(--u)), 1px);
+  clip-path: polygon(0 var(--c), var(--c) var(--c), var(--c) 0, calc(100% - var(--c)) 0, calc(100% - var(--c)) var(--c), 100% var(--c),
+    100% calc(100% - var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, var(--c) calc(100% - var(--c)), 0 calc(100% - var(--c)));
+}

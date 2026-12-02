@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { RAID_DEFAULT } from '../../engine/raid/raidConfig';
+import type { RaidSetting } from '../../engine/raid/types';
 import type { PointerEvent, ReactNode } from 'react';
 import pkg from '../../../package.json';
 import { useAuth } from '../../auth/authStore';
@@ -29,7 +30,7 @@ import { openSignInForm } from '../onboarding/Onboarding';
 import { LEGAL_TITLES } from '../../ui/legal/legalLinks';
 import type { LegalSlug } from '../../ui/legal/legalLinks';
 import { LegalDialog } from '../components/LegalDialog';
-import { ChainIcon, FlameIcon, GearIcon, GustIcon, HelpIcon, TrophyIcon } from '../components/Icons';
+import { ChainIcon, FlameIcon, GearIcon, GustIcon, HelpIcon, LanternIcon, TrophyIcon } from '../components/Icons';
 import { AdminPanel } from '../components/AdminPanel';
 import { whenDoorsOpen } from '../components/BarnDoors';
 import { useAdmin } from '../../lib/admin';
@@ -100,6 +101,9 @@ const RULES: { key: keyof GameSettings; label: string; values: (number | string 
   { key: 'twists', label: 'Round twists', values: [true, false], show: (v) => (v ? 'On' : 'Off') },
 ];
 
+/** Wolf raids' three choices (plan 1.1): none, one in round 2, one every round. */
+const RAID_CHOICES: [RaidSetting, string][] = [['off', 'Off'], ['rare', 'Rare'], ['normal', 'Normal']];
+
 /**
  * The start screen (plan V3.1 Part 2): the farm diorama behind a title sign, and a two-step panel: choose a table,
  * then set it. Every control calls the store's existing functions; Practice has its own small panel for its difficulty.
@@ -163,7 +167,7 @@ export function PaintedHome() {
     if (!nick.ok) return setError(nick.message);
     setError('');
     // The game opens behind the barn doors (PaintedApp): they shut first, and open once its scene has drawn.
-    // A painted Quick Game has Wolf Raids unless the table says otherwise (RAID_DEFAULT, the lobby's default; R4 adds the row).
+    // A painted Quick Game has Wolf Raids unless the table says otherwise (RAID_DEFAULT; the Wolf raids row in Custom game sets it).
     start(mode, mode === 'quick' ? { ...table.game, raids: table.game.raids ?? RAID_DEFAULT } : undefined);
   };
   const shareDream = async () => {
@@ -310,7 +314,7 @@ export function PaintedHome() {
   const tableNote = [rooms && 'A table of your own against the farm sheep (bots).', table.first && 'An easy table for your first games.'].filter(Boolean).join(' ');
   const setup = (
     <SetupSheet key="setup" label="Set the table" kicker={rooms ? 'Farm sheep' : 'Your own table'} title={rooms ? 'Custom game' : 'Set the table'} onClose={() => setStep('tables')}
-      action={<SetupGo icon={<PenIcon name="room" color="currentColor" />} label="Sit down" onClick={() => go('quick')} disabled={!ready} sub={`${cap(preset)}, ${settings.playerCount} sheep, ${table.difficulty} bots`} />}
+      action={<SetupGo icon={<PenIcon name="room" color="currentColor" />} label="Sit down" onClick={() => go('quick')} disabled={!ready} sub={`${cap(preset)}, ${settings.playerCount} sheep, ${table.difficulty} bots${(rules.raids ?? RAID_DEFAULT) === 'off' ? ', no raids' : ''}`} />}
       note={tableNote || error ? <>{tableNote}{error && <b role="alert"> {error}</b>}</> : undefined}>
       <SetupRow icon={<HourglassIcon />} name="Length" label="Game length" foot={`About ${minutes} min`}>
         {PRESET_IDS.map((id) => (
@@ -333,6 +337,14 @@ export function PaintedHome() {
           ))}
         </SetupRow>
       ))}
+      {/* Wolf raids (docs/raid/PLAN_WOLF_RAID.md 4.1), one of the rules Custom shows (beside them, as the plan puts it), named "Raids": "Wolf raids" does not fit the 116 px name column. The lantern stands in for the plan's wolf head until Brian draws one. */}
+      {rulesShown && (
+        <SetupRow icon={<LanternIcon size={22} />} name="Raids" label="Wolf raids" foot="A wolf howls and sheep race to fleece each other">
+          {RAID_CHOICES.map(([v, text]) => (
+            <SetupChoice key={v} on={(rules.raids ?? RAID_DEFAULT) === v} onClick={() => setRule({ raids: v })}>{text}</SetupChoice>
+          ))}
+        </SetupRow>
+      )}
     </SetupSheet>
   );
 

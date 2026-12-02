@@ -89,6 +89,16 @@ describe('a Wolf Raid in a game', () => {
       expect(s.raidLog!.won[0]).toBe(1);
       expect(s.raidLog!.fleeced[target]).toBe(1);
       expect(s.raidLog!.lastFleecedBy[target]).toBe(0);
+      // The victim "wants revenge" (plan 1.10) until the next raid ends: then it is that raid's victim, or nobody.
+      expect(s.raidLog!.revenge).toBe(target);
+      const firstEvent = s.events.filter((e) => e.kind === 'raid').at(-1)!.id;
+      ({ s, t } = runUntil(s, (g) => g.phase === 'raid', t));
+      expect(s.phase).toBe('raid');
+      expect(s.raidLog!.revenge).toBe(target);
+      ({ s } = runUntil(s, (g) => g.phase !== 'raid' && !!g.events.length, t));
+      const next = s.events.filter((e) => e.kind === 'raid' && e.id > firstEvent && e.text !== 'A wolf is near!');
+      const fleece = next.find((e) => e.seat !== null && e.amount > 0);
+      expect(s.raidLog!.revenge).toBe(fleece ? fleece.seat : null);
       expect(s.events.some((e) => e.kind === 'raid' && e.seat === target && e.amount > 0)).toBe(true);
     }
     for (const p of s.players) expect(p.frozen ? 0 : p.lives).toBeGreaterThanOrEqual(p.frozen ? 0 : 1);

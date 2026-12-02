@@ -3163,5 +3163,13 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
 - This machine draws the table in software at about one picture a second: a 1.6 s notice is often not in a screenshot
   even when it is in the page, and a board that moves on a phase change once failed to paint. Check by hiding the
   canvas or holding the notice (`window.__notice`), not by trusting one picture.
+- R4 (built, docs/raid/R4-finish.md). Kai, 2026-12-02: "lower the bot aims, then do R4"; asked, chose "raise the
+  caps": `BOT_RACE.aim` is easy 2-5, medium 3-8, hard 4-10. It moved the balance by 2 to 4 points: at the game's own
+  answer times the 15 s clock, not the aim, stops a bot. Custom game's sheet has a "Raids" row (Off, Rare, Normal;
+  spoken label "Wolf raids", too long for the 116 px name column) among the rules Custom shows, not on the default
+  sheet (it made the rows scroll and cut the hint); the lantern stands in for the wolf head. `settings.game.raids` is
+  carried in save codes. `raidLog.revenge` is the last raid's victim until the next raid ends; the table shows
+  "wants revenge" over its tag (`.rd-revenge`). The scoreboard has "Raids won" and "Times fleeced" when the game had
+  raids. French: every raid line is in the swap files (raidText.test.ts checks them and that nothing says "shear").
 - Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
-  and the text (the French swap files, not keyed files).
+  and the balance (the race's length and the bots' race speed are the levers).

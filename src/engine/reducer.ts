@@ -122,6 +122,7 @@ function payRaid(s: GameState) {
   log.lastFleecedBy = { ...log.lastFleecedBy, [o.victim]: o.winner };
   log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
   log.fleeced = { ...log.fleeced, [o.victim]: (log.fleeced[o.victim] ?? 0) + 1 };
+  log.revenge = o.victim;
   s.raidLog = log;
   emit(s, at, 'raid', o.victim, `${s.players[o.winner].name} fleeced ${victim.name}!`, o.wool);
 }
@@ -134,6 +135,7 @@ function finishRaid(s: GameState, r: RaidState) {
   if (!o || o.why !== 'fleeced') {
     const log = s.raidLog ?? { lastFleecedBy: {}, won: {}, fleeced: {} };
     if (o?.winner != null) log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
+    log.revenge = null;
     s.raidLog = log;
     emit(s, at, 'raid', null, o?.why === 'no_target' ? 'Every sheep is on its last wool: the wolf leaves with nothing' : 'The wolf leaves hungry', 0);
   }

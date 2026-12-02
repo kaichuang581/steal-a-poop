@@ -147,7 +147,8 @@ export interface GameState {
   /** The raid's fleece has been taken from the victim (as the steal begins, not when the raid ends). */
   raidPaid?: boolean;
   /** Who last fleeced each seat (a bot's revenge), and each seat's raids won and times fleeced (the results' lines). */
-  raidLog?: { lastFleecedBy: Record<number, number>; won: Record<number, number>; fleeced: Record<number, number> };
+  /** `revenge`: the last raid's victim, who "wants revenge" until the next raid ends (plan 1.10); only a tag. */
+  raidLog?: { lastFleecedBy: Record<number, number>; won: Record<number, number>; fleeced: Record<number, number>; revenge?: number | null };
   history: ChainEntry[];
   events: GameEvent[];
   eventSeq: number;

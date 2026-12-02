@@ -53,11 +53,13 @@ export const RAID_LETTER_MIN_WORDS = 300;
  * is the game's own answer time for its level (`BOT_PROFILES.responseMs`, tuned for a 10 s turn, the length of the
  * race). Kai, 2026-12-02, after the R1 balance run: "slow the bots to the game's own speed". The plan's own times
  * (1.4 to 3.6 s a word) were two to three times quicker than the same bot anywhere else in the game.
+ * The aims were raised the same day (Kai: "raise the caps"), so a bot keeps chaining until the clock stops it; at the
+ * game's speed the 15 s clock, not the aim, is what ends most bots' races.
  */
 export const BOT_RACE: Record<Difficulty, { aim: [number, number]; first: [number, number]; between: [number, number] }> = {
-  easy: { aim: [1, 3], first: BOT_PROFILES.easy.responseMs, between: BOT_PROFILES.easy.responseMs },
-  medium: { aim: [2, 5], first: BOT_PROFILES.medium.responseMs, between: BOT_PROFILES.medium.responseMs },
-  hard: { aim: [3, 6], first: BOT_PROFILES.hard.responseMs, between: BOT_PROFILES.hard.responseMs },
+  easy: { aim: [2, 5], first: BOT_PROFILES.easy.responseMs, between: BOT_PROFILES.easy.responseMs },
+  medium: { aim: [3, 8], first: BOT_PROFILES.medium.responseMs, between: BOT_PROFILES.medium.responseMs },
+  hard: { aim: [4, 10], first: BOT_PROFILES.hard.responseMs, between: BOT_PROFILES.hard.responseMs },
 };
 /** How long a bot that won thinks before it chooses. */
 export const BOT_THINK_MS: [number, number] = [1200, 2200];

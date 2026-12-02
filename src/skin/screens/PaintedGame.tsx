@@ -35,6 +35,7 @@ import '../ranked/ranked.css';
 import { TourMarks } from '../tour/TourMarks';
 import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
+import { RaidBoard } from '../raid/RaidBoard';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
 import { FrostRim } from '../components/FrostRim';
@@ -562,6 +563,9 @@ export function PaintedGame() {
         </>
       )}
 
+      {/* A Wolf Raid between two turns (src/engine/raid): its warning, race, choice and fleece, over the table. */}
+      {game.phase === 'raid' && game.raid && <RaidBoard game={game} mySeat={mySeat} name={(seat) => name(String(seat))} />}
+
       {/* Every solo table opens by saying who is at it, so nobody takes the farm's sheep for people. Over the letter card,
           which can sit anywhere the barn's camera puts it. */}
       {game.phase === 'intro' && game.round === 1 && (storeMode === 'quick' || storeMode === 'daily') && (
@@ -580,12 +584,12 @@ export function PaintedGame() {
       {game.phase !== 'gameOver' && !practice && (
         <div className="relative z-20 mt-auto">
           <InputStrip
-            letter={view.letter ?? ''} typed={input.typed} myTurn={input.myTurn}
-            turnName={(view.currentPlayerId || view.nextPlayerId) === '' ? 'Next sheep' : name(view.currentPlayerId || view.nextPlayerId)}
+            letter={input.raiding ? input.raidLetter : view.letter ?? ''} typed={input.typed} myTurn={input.myTurn}
+            turnName={game.phase === 'raid' ? 'The wolf' : (view.currentPlayerId || view.nextPlayerId) === '' ? 'Next sheep' : name(view.currentPlayerId || view.nextPlayerId)}
             onChange={input.onChange} onSubmit={input.submit} acceptKey={input.acceptKey} out={!!game.players[mySeat]?.frozen}
             message={input.message} turnKey={game.turn?.seat}
-            rule={roundRule}
-            onPass={storeMode !== 'tour' && !practice && game.players[mySeat]?.passedRound !== game.round ? () => void useStore.getState().act({ type: 'pass', seat: mySeat }) : undefined}
+            rule={input.raiding ? undefined : roundRule}
+            onPass={storeMode !== 'tour' && !practice && game.phase === 'playing' && game.players[mySeat]?.passedRound !== game.round ? () => void useStore.getState().act({ type: 'pass', seat: mySeat }) : undefined}
             hints={input.learning ? { ideas: input.ideas, onHint: input.hintIdeas, onPick: input.useIdea } : undefined}
           />
         </div>

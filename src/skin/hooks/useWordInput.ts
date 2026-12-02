@@ -4,6 +4,7 @@ import { useStore } from '../../state/store';
 import type { MessageView } from '../model/types';
 import { fuseLit } from '../model/turnClock';
 import { everydayIdeas } from '../tour/ideas';
+import { neededLetter } from '../../engine/raid/chain';
 
 /**
  * The classic InputBar's behaviour, kept as local state the same way: typed text, the typo fix (submit the same text
@@ -28,8 +29,14 @@ export function useWordInput() {
   const [reject, setReject] = useState<{ reason: string; word: string; key: number } | null>(null);
 
   const playing = game.phase === 'playing' && !!game.turn;
+  // A Wolf Raid's race (src/engine/raid): everyone types at once, each word onto your own chain, starting with the raid
+  // letter and then the last letter of your last word. The same bar and keys as a turn.
+  const raid = game.phase === 'raid' ? game.raid ?? null : null;
+  const raiding = !!raid && raid.phase === 'race' && raid.sheep.some((x) => x.seat === mySeat && !x.gone);
+  const myChain = raid?.entries.find((e) => e.seat === mySeat)?.words ?? [];
+  const raidLetter = raid ? neededLetter(myChain, raid.letter) : '';
   // Yours once your fuse is lit: in the beat after a bomb has gone off a word can be typed ahead, not sent.
-  const myTurn = playing && game.turn!.seat === mySeat && lit;
+  const myTurn = raiding || (playing && game.turn!.seat === mySeat && lit);
   const learning = mode === 'tour';
 
   useEffect(() => setIdeas([]), [game.turn?.seat]);
@@ -56,8 +63,23 @@ export function useWordInput() {
       if (!res.reason) setAcceptKey((k) => k + 1);
     }
   };
+  // A raid word: right, it joins your chain; wrong (not a word, the wrong letter, already in your chain), the bar shakes,
+  // the word is cleared and your chain stays as it was. A mistake costs only time (plan 1.4).
+  const sendRaid = async () => {
+    const word = typed.trim();
+    if (!word) return;
+    const res = await act({ type: 'raidWord', seat: mySeat, word });
+    setTyped('');
+    setFix(null);
+    if (res?.accepted) { setAcceptKey((k) => k + 1); return; }
+    if (res?.reason) {
+      setHint(res.reason === 'already_used' ? 'Already in your chain.' : rejectMessage(res.reason, raidLetter));
+      setReject({ reason: res.reason, word, key: Date.now() });
+    }
+  };
   const submit = () => {
-    if (myTurn) void send('play');
+    if (raiding) void sendRaid();
+    else if (myTurn) void send('play');
   };
   const onChange = (next: string) => {
     setTyped(next);
@@ -71,7 +93,7 @@ export function useWordInput() {
       : null;
 
   return {
-    game, typed, onChange, submit, message, ideas, learning, myTurn, acceptKey, reject,
+    game, typed, onChange, submit, message, ideas, learning, myTurn, acceptKey, reject, raiding, raidLetter,
     // Everyday words when the tutorial has its list in (tour/ideas.ts); the engine's picker until then.
     hintIdeas: () => setIdeas((dict && everydayIdeas(dict, game, 3)) || suggest(3)),
     useIdea: (w: string) => setTyped(w),

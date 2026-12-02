@@ -1,0 +1,142 @@
+import { useEffect } from 'react';
+import { useStore } from '../../state/store';
+import { CHOICE_SECONDS, LETTER_REVEAL_MS, RAID_SECONDS, WOOL_PROTECT_AT } from '../../engine/raid/raidConfig';
+import type { RaidState } from '../../engine/raid/types';
+import type { GameState } from '../../engine/types';
+import { BoardFrame, SnowCap } from '../kit/surfaces';
+import { InkCard, Ribbon, Slab } from '../kit/modern';
+import './raid.css';
+
+/**
+ * Wolf Raid, plain (docs/raid/PLAN_WOLF_RAID.md, step R2): the warning card, the race board (the raid letter, your own
+ * chain, every living sheep's count, the clock), the result, the winner's choice and the fleece, in the kit's own pieces.
+ * No wolf, no change of light, no tufts and no sound yet (R3). The words are typed in the table's own word bar.
+ * Nothing here decides anything: it shows `game.raid` and sends the choice through the store's `act`.
+ */
+export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: number; name: (seat: number) => string }) {
+  const raid = game.raid!;
+  const now = useStore((s) => s.now);
+  const act = useStore((s) => s.act);
+  const choosing = raid.phase === 'choose' && raid.winner === mySeat;
+  // Number keys choose, as the eligible sheep are numbered on the card.
+  useEffect(() => {
+    if (!choosing) return;
+    const onKey = (e: KeyboardEvent) => {
+      const k = Number(e.key);
+      if (!Number.isInteger(k) || k < 1 || k > raid.eligible.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void act({ type: 'raidChoose', seat: mySeat, target: raid.eligible[k - 1] });
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [choosing, raid.eligible, mySeat, act]);
+
+  if (now < raid.startedAt) return null;
+
+  if (raid.phase === 'warning') {
+    const letter = now - raid.startedAt >= LETTER_REVEAL_MS;
+    return (
+      <div className="rd-warn" role="status">
+        {letter
+          ? <InkCard tone="barn" size="lg" icon={<span className="rd-tile rd-tile--big">{raid.letter.toUpperCase()}</span>} title="Raid letter" sub="Chain words. The longest chain fleeces a rival" />
+          : <InkCard tone="barn" size="lg" title="A wolf is near!" sub="Chain words. The longest chain fleeces a rival" />}
+      </div>
+    );
+  }
+
+  return (
+    <section className="rd-board hm rc rc-board" aria-label="Wolf raid" data-phase={raid.phase}>
+      <BoardFrame corners={['bl', 'br']} />
+      <SnowCap icicles />
+      <header className="rd-head">
+        <Ribbon>Wolf raid!</Ribbon>
+        <span className="rd-letter"><span className="rd-tile rd-tile--big">{raid.letter.toUpperCase()}</span><small>Raid letter</small></span>
+      </header>
+      {raid.phase === 'race' && <Race raid={raid} now={now} mySeat={mySeat} name={name} />}
+      {raid.phase === 'result' && <Result raid={raid} mySeat={mySeat} name={name} />}
+      {raid.phase === 'choose' && (choosing
+        ? <Choose raid={raid} now={now} game={game} mySeat={mySeat} name={name} onPick={(t) => void act({ type: 'raidChoose', seat: mySeat, target: t })} />
+        : <p className="rd-line">{`${name(raid.winner!)} is choosing…`}</p>)}
+      {(raid.phase === 'steal' || raid.phase === 'done') && <Outcome raid={raid} name={name} />}
+    </section>
+  );
+}
+
+function Chain({ words }: { words: readonly string[] }) {
+  if (!words.length) return <p className="rd-empty">Type a word in the bar below</p>;
+  const shown = [...words].reverse().slice(0, 5);
+  return (
+    <ol className="rd-chain" aria-label="Your chain">
+      {shown.map((w, i) => (
+        <li key={words.length - i} className="rd-word" data-old={i > 0 || undefined}>
+          {w.toUpperCase().split('').map((c, j) => <span key={j} className="rd-tile" data-last={j === w.length - 1 || undefined}>{c}</span>)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Clock({ left, total }: { left: number; total: number }) {
+  const share = Math.max(0, Math.min(1, left / total));
+  return (
+    <div className="rd-clock" data-late={left <= 3000 || undefined} role="timer" aria-label={`${Math.ceil(left / 1000)} seconds`}>
+      <i style={{ transform: `scaleX(${share})` }} />
+    </div>
+  );
+}
+
+function Race({ raid, now, mySeat, name }: { raid: RaidState; now: number; mySeat: number; name: (seat: number) => string }) {
+  const mine = raid.entries.find((e) => e.seat === mySeat)?.words ?? [];
+  return (
+    <>
+      <Chain words={mine} />
+      <ul className="rd-chips" aria-label="Chains so far">
+        {raid.entries.map((e) => (
+          <li key={e.seat} className="rd-chip" data-you={e.seat === mySeat || undefined}>
+            <span className="rd-chip-name">{e.seat === mySeat ? 'You' : name(e.seat)}</span>
+            <b className="rd-chip-n" key={e.words.length}>{e.words.length}</b>
+          </li>
+        ))}
+      </ul>
+      <Clock left={raid.raceEndsAt - now} total={RAID_SECONDS * 1000} />
+    </>
+  );
+}
+
+function Result({ raid, mySeat, name }: { raid: RaidState; mySeat: number; name: (seat: number) => string }) {
+  if (raid.winner === null) return <p className="rd-line">The wolf leaves hungry</p>;
+  const n = raid.entries.find((e) => e.seat === raid.winner)!.words.length;
+  return <p className="rd-line">{raid.winner === mySeat ? `You won the raid with a chain of ${n}!` : `${name(raid.winner)} won the raid with a chain of ${n}`}</p>;
+}
+
+function Choose({ raid, now, game, mySeat, name, onPick }: {
+  raid: RaidState; now: number; game: GameState; mySeat: number; name: (seat: number) => string; onPick: (seat: number) => void;
+}) {
+  const rest = raid.sheep.filter((s) => s.seat !== mySeat && !s.gone);
+  return (
+    <>
+      <p className="rd-line rd-line--win">You won the raid!</p>
+      <p className="rd-sub">Choose a sheep to fleece</p>
+      <div className="rd-picks">
+        {rest.map((s) => {
+          const k = raid.eligible.indexOf(s.seat);
+          return k >= 0
+            ? <Slab key={s.seat} size="sm" tone="lantern" onClick={() => onPick(s.seat)}>{`${k + 1}  ${name(s.seat)} (${game.players[s.seat].lives} wool)`}</Slab>
+            : <Slab key={s.seat} size="sm" tone="night" disabled title="Protected (last wool)">{`${name(s.seat)}: protected (last wool)`}</Slab>;
+        })}
+      </div>
+      <Clock left={raid.phaseEndsAt - now} total={CHOICE_SECONDS * 1000} />
+    </>
+  );
+}
+
+function Outcome({ raid, name }: { raid: RaidState; name: (seat: number) => string }) {
+  const o = raid.outcome;
+  if (!o || o.why === 'hungry') return <p className="rd-line">The wolf leaves hungry</p>;
+  if (o.why === 'no_target') return <p className="rd-line">{`Every sheep is on its last wool. ${name(o.winner!)} wins, but nobody can be fleeced`}</p>;
+  return <p className="rd-line rd-line--win">{`${name(o.winner!)} fleeced ${name(o.victim!)}!`}<small>{`${o.wool} wool`}</small></p>;
+}
+
+/** For tests and the protected line: a sheep at or under this cannot be chosen. */
+export const PROTECTED_AT = WOOL_PROTECT_AT;

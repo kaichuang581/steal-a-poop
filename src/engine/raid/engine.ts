@@ -203,14 +203,15 @@ export function leaveRaid(state: RaidState, ctx: RaidContext, seat: number, now:
   if (r.phase === 'choose') {
     if (seat === r.winner) {
       if (r.eligible.length) steal(r, autoTarget(r.sheep, r.eligible, r), 'auto', now);
-      else { r.outcome = { winner: r.winner, victim: null, wool: 0, why: 'no_target', chosenBy: null }; r.phase = 'done'; }
+      else { r.outcome = { winner: r.winner, victim: null, wool: 0, why: 'no_target', chosenBy: null }; r.phase = 'done'; r.phaseEndsAt = now; }
     } else if (!r.eligible.length) {
       r.outcome = { winner: r.winner, victim: null, wool: 0, why: 'no_target', chosenBy: null };
       r.phase = 'done';
+      r.phaseEndsAt = now;
     } else if (r.eligible.length === 1) steal(r, r.eligible[0], 'only', now);
   } else if (r.phase === 'steal' && r.outcome?.victim === seat) {
     if (r.eligible.length) steal(r, autoTarget(r.sheep, r.eligible, r), 'auto', now);
-    else { r.outcome = { winner: r.winner, victim: null, wool: 0, why: 'no_target', chosenBy: null }; r.phase = 'done'; }
+    else { r.outcome = { winner: r.winner, victim: null, wool: 0, why: 'no_target', chosenBy: null }; r.phase = 'done'; r.phaseEndsAt = now; }
   }
   return r;
 }

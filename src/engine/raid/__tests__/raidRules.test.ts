@@ -19,9 +19,10 @@ const sheep = (lives: number[], humans = 1): RaidSheep[] =>
 const entry = (seat: number, n: number, reachedAt: number | null): RaidEntry => ({ seat, words: Array(n).fill('w'), reachedAt });
 
 describe('the setting', () => {
-  it('defaults to Normal in a normal game, and is always off at the Daily Table, in practice and in the tutorial', () => {
+  it('is Normal by the lobby\'s default, off where nothing chose it, and always off at the Daily Table, in practice and in the tutorial', () => {
     expect(RAID_DEFAULT).toBe('normal');
-    expect(raidSettingFor(DEFAULT_SETTINGS, 'normal', 'quick:1')).toBe('normal');
+    expect(raidSettingFor(DEFAULT_SETTINGS, 'normal', 'quick:1')).toBe('off');
+    expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: RAID_DEFAULT }, 'normal', 'quick:1')).toBe('normal');
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'rare' }, 'normal', 'x')).toBe('rare');
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'normal' }, 'normal', 'daily:2026-12-02')).toBe('off');
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'normal' }, 'practice', 'x')).toBe('off');

@@ -3140,8 +3140,16 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   It draws only from its own streams (`raidStream`: the seed, the round, and 'gap', 'raid' or one per bot,
   'bot<seat>', so no seat is favoured by its listing), never the game's, so the
   main game plays the same with raids on. `GameSettings.raids` is stored and read by nothing yet; absent it is
-  RAID_DEFAULT ('normal'), and `raidSettingFor` makes it off for practice, the tutorial and the Daily Table.
+  RAID_DEFAULT ('normal') where the painted Quick Game passes it, off where nothing does, and `raidSettingFor` makes it off for practice, the tutorial and the Daily Table.
   src/engine/raid/__tests__/offUnchanged.test.ts pins a recorded game with raids off: R2's hook must keep it green.
   `npx vite-node tools/raid/balance.ts -- [raids] [easy|medium|hard]` is the plan's balance run.
+- The bots race at the game's own speed (Kai, 2026-12-02): `BOT_RACE` reads `BOT_PROFILES.responseMs` for every
+  word. At that speed easy and medium bots rarely make three words in 10 s, so most raids end hungry
+  (docs/raid/R2-race.md); the levers are RAID_SECONDS and MIN_CHAIN_TO_WIN, Brian's to set after a playtest.
+- R2 (built): the phase `'raid'` in the engine (`raidGap`, `raid`, `raidNext`, `raidLog`; actions `raidWord`,
+  `raidChoose`; events of kind `'raid'`). A game has raids only if its settings say so: no `raids` field is OFF (the
+  classic look, rooms, queues, the daily table, old saves); the painted Quick Game passes RAID_DEFAULT (PaintedHome).
+  The screen is src/skin/raid/RaidBoard.tsx in kit pieces; words go through the table's own bar (useWordInput).
+  R2 is a stop for Brian: he plays it before R3 (the wolf, light, tufts, sound) and R4 (lobby row, French, results).
 - Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon, the three
   sounds (synthesised, there are no sound files), and the text (the French swap files, not keyed files).

@@ -3,6 +3,7 @@
  * Kai, 2026-12-02: the plan's defaults, and wool is destroyed, never given to the winner (decision 4, option 2; nobody
  * gains wool since 2026-11-13).
  */
+import { BOT_PROFILES } from '../bots';
 import type { Difficulty } from '../types';
 import type { RaidSetting } from './types';
 
@@ -45,11 +46,16 @@ export const GAP_TO = 2 / 3;
 export const RAID_LETTERS = 'abcdefghilmnoprstw'.split('');
 export const RAID_LETTER_MIN_WORDS = 300;
 
-/** How a bot races (plan section 2.2): the chain it aims for, ms to its first word and between words, inclusive. */
+/**
+ * How a bot races: the chain it aims for (plan section 2.2), and how long each word takes it, first and between, which
+ * is the game's own answer time for its level (`BOT_PROFILES.responseMs`, tuned for a 10 s turn, the length of the
+ * race). Kai, 2026-12-02, after the R1 balance run: "slow the bots to the game's own speed". The plan's own times
+ * (1.4 to 3.6 s a word) were two to three times quicker than the same bot anywhere else in the game.
+ */
 export const BOT_RACE: Record<Difficulty, { aim: [number, number]; first: [number, number]; between: [number, number] }> = {
-  easy: { aim: [1, 3], first: [2400, 3600], between: [2000, 3200] },
-  medium: { aim: [2, 5], first: [1800, 3000], between: [1500, 2600] },
-  hard: { aim: [3, 6], first: [1400, 2400], between: [1200, 2200] },
+  easy: { aim: [1, 3], first: BOT_PROFILES.easy.responseMs, between: BOT_PROFILES.easy.responseMs },
+  medium: { aim: [2, 5], first: BOT_PROFILES.medium.responseMs, between: BOT_PROFILES.medium.responseMs },
+  hard: { aim: [3, 6], first: BOT_PROFILES.hard.responseMs, between: BOT_PROFILES.hard.responseMs },
 };
 /** How long a bot that won thinks before it chooses. */
 export const BOT_THINK_MS: [number, number] = [1200, 2200];

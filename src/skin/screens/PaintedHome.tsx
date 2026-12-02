@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { RAID_DEFAULT } from '../../engine/raid/raidConfig';
 import type { PointerEvent, ReactNode } from 'react';
 import pkg from '../../../package.json';
 import { useAuth } from '../../auth/authStore';
@@ -162,7 +163,8 @@ export function PaintedHome() {
     if (!nick.ok) return setError(nick.message);
     setError('');
     // The game opens behind the barn doors (PaintedApp): they shut first, and open once its scene has drawn.
-    start(mode, mode === 'quick' ? table.game : undefined);
+    // A painted Quick Game has Wolf Raids unless the table says otherwise (RAID_DEFAULT, the lobby's default; R4 adds the row).
+    start(mode, mode === 'quick' ? { ...table.game, raids: table.game.raids ?? RAID_DEFAULT } : undefined);
   };
   const shareDream = async () => {
     if (dream?.status !== 'done') return;

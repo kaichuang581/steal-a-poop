@@ -13,3 +13,4 @@ export * from './hints';
 export * from './game';
 export { advance, apply, needsAdvance, previewBotTurn, replaceWithBot } from './reducer';
 export type { BotPlan, EngineContext } from './reducer';
+export * as raid from './raid';

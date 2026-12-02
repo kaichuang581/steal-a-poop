@@ -3124,3 +3124,24 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
 - A seventh admin avatar (requested by Brian, 2026-12-01, with a photo): id `admin7` (`ADMIN7_AVATAR_ID`), admin-only like the others and a tall photo with
   Kaiyan's treatment (src/skin/assets/admin7-forehead.png, 512 x 1339, hair / stretched forehead band / face), Forehead and Glare sliders kept in
   `sap:admin7-look` on this device; the room sees the default look. Equipped only from the admin panel. The server must be deployed for others to see it.
+
+## Wolf Raid (Kai, 2026-12-02) — plan: docs/raid/PLAN_WOLF_RAID.md
+Brian's request, of 2026-11-30: once a round a wolf howls, every sheep races for the longest word chain in 10 s, and
+the winner fleeces a rival's wool. The R0 survey is docs/raid/R0-survey.md; R1's notes and balance run are
+docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaults, destroy wool only"):
+- Wool is destroyed, never given to the winner: nobody gains wool (2026-11-13) still holds. A chain of 3 to 5 takes
+  one, 6 or more two, and never a sheep's last (a sheep on one wool cannot be chosen).
+- The gap: after a seeded turn between a third and two thirds of the round's turns (a round is every unfrozen sheep x
+  turnsPerRound, not the plan's five).
+- No points: a tie goes to who reached the length first, then the least wool, then a seeded draw; the automatic choice
+  and a bot's are revenge, then the most wool, then a seeded draw. The plan's decision 6 (a point bonus) is dropped.
+- Never X, Z, Q, J, Y, K (CORNER_LETTERS); the raid letter is the plan's list less K, each starting 300+ words.
+- R1 (built): src/engine/raid, pure and time-in, shared by the client and the server. Every number is raidConfig.ts.
+  It draws only from its own streams (`raidStream`: the seed, the round, and 'gap', 'raid' or one per bot,
+  'bot<seat>', so no seat is favoured by its listing), never the game's, so the
+  main game plays the same with raids on. `GameSettings.raids` is stored and read by nothing yet; absent it is
+  RAID_DEFAULT ('normal'), and `raidSettingFor` makes it off for practice, the tutorial and the Daily Table.
+  src/engine/raid/__tests__/offUnchanged.test.ts pins a recorded game with raids off: R2's hook must keep it green.
+  `npx vite-node tools/raid/balance.ts -- [raids] [easy|medium|hard]` is the plan's balance run.
+- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon, the three
+  sounds (synthesised, there are no sound files), and the text (the French swap files, not keyed files).

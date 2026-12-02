@@ -1,5 +1,6 @@
 import { roundTurnMs } from './timer';
 import type { Difficulty } from './types';
+import type { RaidSetting } from './raid/types';
 
 /**
  * Game length settings (plan V3.3 Part 2). Every rule that used to be a constant reads from here; the defaults are
@@ -26,6 +27,12 @@ export interface GameSettings {
    * it, never the Daily Table or a room, where every player has to meet the same bots.
    */
   softGame?: boolean;
+  /**
+   * Wolf raids (docs/raid/PLAN_WOLF_RAID.md): off, one in round 2 ('rare'), or one every round ('normal'). Absent, the
+   * raid's default (RAID_DEFAULT). Only normal games away from the Daily Table ever have raids (`raidSettingFor`).
+   * Stored only since R1: nothing reads it to start a raid yet.
+   */
+  raids?: RaidSetting;
   /** Practice runs only: the starting clock in seconds. 15 when absent. */
   practiceClock?: 5 | 10 | 15;
 }

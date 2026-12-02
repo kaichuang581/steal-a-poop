@@ -337,3 +337,31 @@ export function pageTurn(): void {
   tone(c, { freq: 520, dur: 0.09, type: 'triangle', vol: 0.045, to: 260 });
   tone(c, { freq: 760, at: 0.06, dur: 0.08, type: 'triangle', vol: 0.03, to: 380 });
 }
+
+/**
+ * Wolf Raid (docs/raid/PLAN_WOLF_RAID.md 4.5). The plan asks for sound files; the game has none, every sound is made
+ * here, so these follow the game's own rules: tones only, no noise, nothing that clips, notes from C pentatonic.
+ */
+/** The wolf on the ridge: one long soft howl that rises and falls, with a quieter voice a fifth under it. */
+export function raidHowl(): void {
+  const c = out();
+  if (!c) return;
+  tone(c, { freq: 392, dur: 0.55, vol: 0.07, to: 587.33 });
+  tone(c, { freq: 587.33, at: 0.5, dur: 1.1, vol: 0.07, to: 440 });
+  tone(c, { freq: 261.63, dur: 0.55, vol: 0.03, to: 392 });
+  tone(c, { freq: 392, at: 0.5, dur: 1.1, vol: 0.03, to: 293.66 });
+}
+/** Each of the race's last three seconds: a knock on wood, a step higher each second. */
+export function raidTick(secondsLeft: number): void {
+  const c = out();
+  if (!c) return;
+  wood(c, secondsLeft <= 1 ? 880 : secondsLeft === 2 ? 783.99 : 659.25, 0, 0.12);
+}
+/** The fleece: two soft bells falling, and a puff of wool (a low glide). Playful, never a jeer. */
+export function fleeceSound(): void {
+  const c = out();
+  if (!c) return;
+  bell(c, 1046.5, 0, 0.5, 0.09);
+  bell(c, 783.99, 0.12, 0.6, 0.08);
+  tone(c, { freq: 330, at: 0.05, dur: 0.35, type: 'triangle', vol: 0.04, to: 196 });
+}

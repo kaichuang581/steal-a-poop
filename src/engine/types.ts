@@ -144,6 +144,8 @@ export interface GameState {
   /** The raid on now (phase 'raid'), and the seat whose turn it holds back. */
   raid?: RaidState | null;
   raidNext?: number | null;
+  /** The raid's fleece has been taken from the victim (as the steal begins, not when the raid ends). */
+  raidPaid?: boolean;
   /** Who last fleeced each seat (a bot's revenge), and each seat's raids won and times fleeced (the results' lines). */
   raidLog?: { lastFleecedBy: Record<number, number>; won: Record<number, number>; fleeced: Record<number, number> };
   history: ChainEntry[];

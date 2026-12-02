@@ -76,6 +76,13 @@ describe('a Wolf Raid in a game', () => {
       expect(apply(s, ctx, { type: 'raidChoose', seat: 1, target: 2 }, t).accepted).toBe(false);
       const target = s.raid.eligible[0];
       s = apply(s, ctx, { type: 'raidChoose', seat: 0, target }, t).state;
+      // The wool goes as the fleece starts (plan 4.4), while the raid still holds the table, and only once.
+      expect(s.phase).toBe('raid');
+      expect(s.raid!.phase).toBe('steal');
+      const taken = before[target] - s.players[target].lives;
+      expect(taken).toBeGreaterThan(0);
+      s = advance(s, ctx, t + 500);
+      expect(before[target] - s.players[target].lives).toBe(taken);
       ({ s } = runUntil(s, (g) => g.phase !== 'raid', t));
       expect(s.players[target].lives).toBe(before[target] - Math.min(2, before[target] - 1));
       expect(s.players[0].lives).toBe(before[0]);

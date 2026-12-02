@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { raidHowl, raidTick } from '../../audio/sound';
 import { useStore } from '../../state/store';
-import { CHOICE_SECONDS, LETTER_REVEAL_MS, RAID_SECONDS, WOOL_PROTECT_AT } from '../../engine/raid/raidConfig';
+import { CHOICE_SECONDS, LETTER_REVEAL_MS, RAID_LIGHT, RAID_SECONDS, WOOL_PROTECT_AT } from '../../engine/raid/raidConfig';
 import type { RaidState } from '../../engine/raid/types';
 import type { GameState } from '../../engine/types';
 import { BoardFrame, SnowCap } from '../kit/surfaces';
@@ -32,7 +33,18 @@ export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: num
     return () => window.removeEventListener('keydown', onKey, true);
   }, [choosing, raid.eligible, mySeat, act]);
 
-  if (now < raid.startedAt) return null;
+  // The howl as the warning comes up, and a knock on wood for each of the race's last three seconds.
+  const up = now >= raid.startedAt;
+  useEffect(() => { if (up) raidHowl(); }, [up, raid.startedAt]);
+  const lastSecond = raid.phase === 'race' ? Math.ceil((raid.raceEndsAt - now) / 1000) : 0;
+  const ticked = useRef(0);
+  useEffect(() => {
+    if (lastSecond >= 1 && lastSecond <= 3 && ticked.current !== lastSecond) { ticked.current = lastSecond; raidTick(lastSecond); }
+  }, [lastSecond]);
+
+  if (!up) return null;
+  // The fleece itself is the table's (the tufts, the banner): the board steps aside for it.
+  if (raid.phase === 'steal' || raid.phase === 'done') return null;
 
   if (raid.phase === 'warning') {
     const letter = now - raid.startedAt >= LETTER_REVEAL_MS;
@@ -58,7 +70,6 @@ export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: num
       {raid.phase === 'choose' && (choosing
         ? <Choose raid={raid} now={now} game={game} mySeat={mySeat} name={name} onPick={(t) => void act({ type: 'raidChoose', seat: mySeat, target: t })} />
         : <p className="rd-line">{`${name(raid.winner!)} is choosing…`}</p>)}
-      {(raid.phase === 'steal' || raid.phase === 'done') && <Outcome raid={raid} name={name} />}
     </section>
   );
 }
@@ -131,12 +142,16 @@ function Choose({ raid, now, game, mySeat, name, onPick }: {
   );
 }
 
-function Outcome({ raid, name }: { raid: RaidState; name: (seat: number) => string }) {
-  const o = raid.outcome;
-  if (!o || o.why === 'hungry') return <p className="rd-line">The wolf leaves hungry</p>;
-  if (o.why === 'no_target') return <p className="rd-line">{`Every sheep is on its last wool. ${name(o.winner!)} wins, but nobody can be fleeced`}</p>;
-  return <p className="rd-line rd-line--win">{`${name(o.winner!)} fleeced ${name(o.victim!)}!`}<small>{`${o.wool} wool`}</small></p>;
-}
 
 /** For tests and the protected line: a sheep at or under this cannot be chosen. */
 export const PROTECTED_AT = WOOL_PROTECT_AT;
+
+/**
+ * The table's light eases to RAID_LIGHT while a raid is up (600 ms down, 400 ms back; plan 4.5), as a layer of ink
+ * over the picture and under the name tags, so no frame changes the window's brightness by more than 8%. None under
+ * reduced motion (plan 4.6).
+ */
+export function RaidDim({ reduced }: { reduced: boolean }) {
+  const on = useStore((s) => s.game?.phase === 'raid' && !!s.game.raid && s.now >= s.game.raid.startedAt);
+  return <div aria-hidden="true" className="rd-dim" data-on={(on && !reduced) || undefined} style={{ ['--rd-dim' as string]: 1 - RAID_LIGHT }} />;
+}

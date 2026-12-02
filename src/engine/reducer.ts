@@ -13,6 +13,7 @@ import { suggestCorrection } from './typos';
 import { hasPlayableWord, validateWord } from './validation';
 import { advanceRaid, chooseVictim, planRaid, raidNeedsAdvance, raidSettingFor, shouldRaid, startRaid, submitRaidWord } from './raid';
 import type { RaidState } from './raid';
+import { STEAL_MS } from './raid/raidConfig';
 
 export interface EngineContext {
   dict: Dictionary;
@@ -105,26 +106,38 @@ function concludeTurn(s: GameState, ctx: EngineContext, t: number, wait = 0) {
 }
 
 /**
- * The raid is over: the victim loses the wool the winning chain took (never its last: nobody is chosen on one wool, so
- * a raid freezes nobody) and nobody gains any (Kai, 2026-12-02: wool is destroyed). The turn it held back starts now,
- * whole: the raid used no game time.
+ * The fleece, as it starts (plan 4.4: the victim's meter drops at once): the victim loses the wool the winning chain
+ * took (never its last: nobody is chosen on one wool, so a raid freezes nobody) and nobody gains any (Kai, 2026-12-02:
+ * wool is destroyed). Once a raid: `raidPaid`.
  */
+function payRaid(s: GameState) {
+  const r = s.raid;
+  const o = r?.outcome;
+  if (!r || s.raidPaid || !o || o.why !== 'fleeced' || o.winner === null || o.victim === null) return;
+  s.raidPaid = true;
+  const at = r.phase === 'steal' ? r.phaseEndsAt - STEAL_MS : r.phaseEndsAt;
+  const log = s.raidLog ?? { lastFleecedBy: {}, won: {}, fleeced: {} };
+  const victim = s.players[o.victim];
+  if (o.wool > 0) victim.lives = Math.max(1, victim.lives - o.wool);
+  log.lastFleecedBy = { ...log.lastFleecedBy, [o.victim]: o.winner };
+  log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
+  log.fleeced = { ...log.fleeced, [o.victim]: (log.fleeced[o.victim] ?? 0) + 1 };
+  s.raidLog = log;
+  emit(s, at, 'raid', o.victim, `${s.players[o.winner].name} fleeced ${victim.name}!`, o.wool);
+}
+
+/** The raid is over. The turn it held back starts now, whole: the raid used no game time. */
 function finishRaid(s: GameState, r: RaidState) {
   const at = r.phaseEndsAt;
   const o = r.outcome;
-  const log = s.raidLog ?? { lastFleecedBy: {}, won: {}, fleeced: {} };
-  if (o && o.why === 'fleeced' && o.winner !== null && o.victim !== null && o.wool > 0) {
-    const victim = s.players[o.victim];
-    victim.lives = Math.max(1, victim.lives - o.wool);
-    log.lastFleecedBy = { ...log.lastFleecedBy, [o.victim]: o.winner };
-    log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
-    log.fleeced = { ...log.fleeced, [o.victim]: (log.fleeced[o.victim] ?? 0) + 1 };
-    emit(s, at, 'raid', o.victim, `${s.players[o.winner].name} fleeced ${victim.name}!`, o.wool);
-  } else {
+  payRaid(s);
+  if (!o || o.why !== 'fleeced') {
+    const log = s.raidLog ?? { lastFleecedBy: {}, won: {}, fleeced: {} };
     if (o?.winner != null) log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
+    s.raidLog = log;
     emit(s, at, 'raid', null, o?.why === 'no_target' ? 'Every sheep is on its last wool: the wolf leaves with nothing' : 'The wolf leaves hungry', 0);
   }
-  s.raidLog = log;
+  s.raidPaid = false;
   s.raid = null;
   const next = s.raidNext;
   s.raidNext = null;
@@ -379,6 +392,7 @@ export function advance(state: GameState, ctx: EngineContext, now: number): Game
       if (!s.raid) break;
       const r = advanceRaid(s.raid, ctx, now);
       s.raid = r;
+      payRaid(s);
       if (r.phase !== 'done') break;
       finishRaid(s, r);
       continue;
@@ -430,6 +444,7 @@ export function apply(state: GameState, ctx: EngineContext, action: Action, now:
       ? submitRaidWord(s.raid, ctx, action.seat, action.word, now)
       : chooseVictim(s.raid, ctx, action.seat, action.target, now);
     s.raid = out.state;
+    payRaid(s);
     return out.accepted ? { state: s, accepted: true } : reject(out.reason ?? 'refused');
   }
   const turn = s.turn;

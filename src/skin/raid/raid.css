@@ -5,14 +5,30 @@
 
 .rd-board {
   --side: calc(6 * var(--u)); --in: calc(5 * var(--s) + 6 * var(--u));
-  position: absolute; z-index: 40; left: 50%; top: 44%; translate: -50% -50%;
+  /* Off the sheep (plan 4.6: never over a third of one): on a computer the board takes the top left, under the round tab,
+     where the wide shot has the lanterns and the tree; the ring, the doorway and the wolf in it stay clear. */
+  position: absolute; z-index: 40; left: 16px; top: 84px;
+  animation: rd-drop 180ms steps(4) both;
   isolation: isolate; display: flex; flex-direction: column; gap: calc(10 * var(--u)); box-sizing: border-box;
-  width: min(calc(460 * var(--u)), calc(100vw - 24px)); max-height: 62dvh;
+  width: min(calc(420 * var(--u)), calc(100vw - 24px)); max-height: 62dvh;
   padding: calc(22 * var(--u)) var(--in) calc(var(--in) + var(--side)); filter: var(--shadow);
   color: var(--hm-wool); font: 700 calc(14 * var(--u))/1.4 var(--skin-font-body);
 }
 /* On a phone, above the word bar and its "Starts with" line. */
-@media (max-width: 640px) { .rd-board { top: auto; bottom: 208px; translate: -50% 0; max-height: calc(100dvh - 208px - 64px); } }
+/* On a phone, above the word bar and its "Starts with" line, and short: only your two newest words show (plan 4.6). */
+@media (max-width: 640px) {
+  .rd-board { left: 50%; top: auto; bottom: 208px; translate: -50% 0; max-height: calc(100dvh - 208px - 64px); }
+  .rd-word:nth-child(n + 3) { display: none; }
+  /* The choice stays where the race was, as short: the sheep two to a row, no second line. */
+  .rd-board[data-phase="choose"] .rd-sub { display: none; }
+  .rd-board[data-phase="choose"] .rd-picks { grid-template-columns: 1fr 1fr; }
+  .rd-board[data-phase="choose"] .rd-picks .md-slab { padding-inline: 6px; font-size: 12px; }
+}
+@keyframes rd-drop { from { transform: translateY(-12px); opacity: 0; } }
+
+/* The light going down: a layer of ink over the picture, under the name tags (their layer is z 20). */
+.rd-dim { position: absolute; inset: 0; z-index: 10; pointer-events: none; background: var(--hm-ink); opacity: 0; transition: opacity 400ms linear; }
+.rd-dim[data-on] { opacity: var(--rd-dim); transition-duration: 600ms; }
 .rd-head { display: flex; align-items: center; gap: calc(12 * var(--u)); }
 .rd-letter { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); color: var(--hm-frost); font: 800 calc(12 * var(--u))/1 var(--skin-font-body); }
 .rd-letter small { font: inherit; }
@@ -54,7 +70,11 @@
 .rd-sub { margin: 0; color: var(--hm-frost); font: 800 calc(13 * var(--u))/1.3 var(--skin-font-body); }
 .rd-picks { display: grid; gap: calc(8 * var(--u)); }
 
+/* Reduced motion (plan 4.6): no slide, pop or blink; the board comes and goes in a plain 200 ms fade. */
+@keyframes rd-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .rd-word:first-child, .rd-chip-n, .rd-clock[data-late] { animation: none; }
+  .rd-board { animation: rd-fade 200ms linear both; }
 }
 :root.reduce-motion .rd-word:first-child, :root.reduce-motion .rd-chip-n, :root.reduce-motion .rd-clock[data-late] { animation: none; }
+:root.reduce-motion .rd-board { animation: rd-fade 200ms linear both; }

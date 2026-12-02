@@ -12,8 +12,10 @@ export const RAID_DEFAULT: RaidSetting = 'normal';
 /** Rare: the one round that has a raid. */
 export const RARE_ROUND = 2;
 
-/** The race's length. */
-export const RAID_SECONDS = 10;
+/** The table's light while a raid is up (plan 7.1). */
+export const RAID_LIGHT = 0.75;
+/** The race's length (Kai, 2026-12-02: "make it a 15 second race", after the R2 balance run; the plan had 10). */
+export const RAID_SECONDS = 15;
 /** The warning before the race: the card, the howl. The clock is held. */
 export const WARNING_MS = 1600;
 /** When the warning card turns to the raid letter. */

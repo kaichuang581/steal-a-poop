@@ -35,7 +35,10 @@ import '../ranked/ranked.css';
 import { TourMarks } from '../tour/TourMarks';
 import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
-import { RaidBoard } from '../raid/RaidBoard';
+import { RaidBoard, RaidDim } from '../raid/RaidBoard';
+import { RaidWolf } from '../raid/RaidWolf';
+import { useTier } from '../perf/tier';
+import { fleeceSound } from '../../audio/sound';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
 import { FrostRim } from '../components/FrostRim';
@@ -112,6 +115,7 @@ export function PaintedGame() {
   // something it shows changes. What follows the clock frame by frame reads it as it draws (model/turnClock.ts).
   const mobile = usePhoneLayout();
   const reduced = useMotionLevel() === 'reduced';
+  const lowTier = useTier() === 'low';
   const deviceHour = useHour();
   const [moods, setMoods] = useState<Record<number, Mood>>({});
   const [moments, setMoments] = useState<BarnMoments>({});
@@ -221,6 +225,22 @@ export function PaintedGame() {
     setFx((list) => [...list.slice(-5), { id, node }]);
     setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), ms);
   };
+  // Wolf Raid's banner (plan 4.4): the fleece names both sheep 800 ms into it, for 1.6 s, with its sound; a raid nobody
+  // won says the wolf leaves hungry. Read from the game's 'raid' events, each once.
+  const raidSeen = useRef(0);
+  useEffect(() => {
+    const fresh = game.events.filter((e) => e.kind === 'raid' && e.id > raidSeen.current);
+    if (!fresh.length) return;
+    raidSeen.current = fresh[fresh.length - 1].id;
+    for (const e of fresh) {
+      if (e.seat !== null && e.amount > 0) {
+        fleeceSound();
+        window.setTimeout(() => flash(<Notice tone="gold" size="lg" title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), 800);
+      } else if (e.seat === null && e.text !== 'A wolf is near!') {
+        flash(<Notice tone="wood" size="md" title={e.text} ms={1600} />, 1600);
+      }
+    }
+  }, [game.eventSeq]);
   // Development only: hold an alarm or one of the moments on screen, for a script to photograph (CLAUDE.md, "The table's
   // moments ..."). Never in the build players load.
   useEffect(() => {
@@ -507,8 +527,11 @@ export function PaintedGame() {
         >
           <PlaceExtras mode={view.mode} reduced={reduced} streak={view.streakDays} />
           {storeMode === 'tour' && <TourMarks speaker={speaker} n={n} />}
+          {game.settings.raids && game.settings.raids !== 'off' && <RaidWolf n={n} ringOf={rel} still={reduced || lowTier} />}
         </Stage>
         )}
+        {/* Wolf Raid: the table's light goes down under the name tags while the wolf is near. */}
+        {game.settings.raids && game.settings.raids !== 'off' && <RaidDim reduced={reduced} />}
       </div>
 
       {/* A soft vignette holds the eye on the pile (plan V3.2 Part 2). */}

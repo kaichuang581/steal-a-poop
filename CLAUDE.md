@@ -3151,5 +3151,17 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   classic look, rooms, queues, the daily table, old saves); the painted Quick Game passes RAID_DEFAULT (PaintedHome).
   The screen is src/skin/raid/RaidBoard.tsx in kit pieces; words go through the table's own bar (useWordInput).
   R2 is a stop for Brian: he plays it before R3 (the wolf, light, tufts, sound) and R4 (lobby row, French, results).
-- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon, the three
-  sounds (synthesised, there are no sound files), and the text (the French swap files, not keyed files).
+- The race is 15 s (Kai, 2026-12-02). At 15 s a person wins most raids against any bot level (docs/raid/R3-look.md);
+  the bots' aims (`BOT_RACE.aim`) cap them. Brian tunes after a playtest.
+- R3 (built, docs/raid/R3-look.md): src/skin/raid/RaidWolf.tsx is a child of BarnTable's scene (BarnTable untouched): the
+  game's voxel wolf (`wolfModel`) unlit in ink 0 with brass eyes, standing in the open back doors (`WOLF_AT`), walking in
+  and out; tufts that fly from the victim TO THE WOLF (wool is destroyed; not to the winner). `RaidDim` is ink at 25%
+  under the name tags. The victim's wool goes as the fleece starts (`payRaid`, `raidPaid` in reducer.ts). The banner is
+  a Notice read from `raid` events. Sounds are made in code like every other (`raidHowl`, `raidTick`, `fleeceSound`).
+  Reduced motion and the Low tier: no walk, no tufts; reduced motion also no dim. The board is top left on a computer.
+  On a 390 x 844 phone it still covers about 40% of the back sheep (plan 4.6 says a third): open, Brian's choice.
+- This machine draws the table in software at about one picture a second: a 1.6 s notice is often not in a screenshot
+  even when it is in the page, and a board that moves on a phase change once failed to paint. Check by hiding the
+  canvas or holding the notice (`window.__notice`), not by trusting one picture.
+- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
+  and the text (the French swap files, not keyed files).

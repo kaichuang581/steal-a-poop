@@ -6,6 +6,7 @@ import type { RaidState } from '../../engine/raid/types';
 import type { GameState } from '../../engine/types';
 import { BoardFrame, SnowCap } from '../kit/surfaces';
 import { InkCard, Ribbon, Slab } from '../kit/modern';
+import { WolfHead } from './WolfHead';
 import './raid.css';
 
 /**
@@ -52,7 +53,7 @@ export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: num
       <div className="rd-warn" role="status">
         {letter
           ? <InkCard tone="barn" size="lg" icon={<span className="rd-tile rd-tile--big">{raid.letter.toUpperCase()}</span>} title="Raid letter" sub="Chain words. The longest chain fleeces a rival" />
-          : <InkCard tone="barn" size="lg" title="A wolf is near!" sub="Chain words. The longest chain fleeces a rival" />}
+          : <InkCard tone="barn" size="lg" icon={<WolfHead box={48} />} title="A wolf is near!" sub="Chain words. The longest chain fleeces a rival" />}
       </div>
     );
   }
@@ -62,7 +63,7 @@ export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: num
       <BoardFrame corners={['bl', 'br']} />
       <SnowCap icicles />
       <header className="rd-head">
-        <Ribbon>Wolf raid!</Ribbon>
+        <Ribbon icon={<WolfHead />}>Wolf raid!</Ribbon>
         <span className="rd-letter"><span className="rd-tile rd-tile--big">{raid.letter.toUpperCase()}</span><small>Raid letter</small></span>
       </header>
       {raid.phase === 'race' && <Race raid={raid} now={now} mySeat={mySeat} name={name} />}

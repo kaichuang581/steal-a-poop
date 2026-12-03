@@ -3167,10 +3167,19 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   caps": `BOT_RACE.aim` is easy 2-5, medium 3-8, hard 4-10. It moved the balance by 2 to 4 points: at the game's own
   answer times the 15 s clock, not the aim, stops a bot. Custom game's sheet has a "Raids" row (Off, Rare, Normal;
   spoken label "Wolf raids", too long for the 116 px name column) among the rules Custom shows, not on the default
-  sheet (it made the rows scroll and cut the hint); the lantern stands in for the wolf head. `settings.game.raids` is
+  sheet (it made the rows scroll and cut the hint); its icon is the wolf head. `settings.game.raids` is
   carried in save codes. `raidLog.revenge` is the last raid's victim until the next raid ends; the table shows
   "wants revenge" over its tag (`.rd-revenge`). The scoreboard has "Raids won" and "Times fleeced" when the game had
   raids. French: every raid line is in the swap files (raidText.test.ts checks them and that nothing says "shear").
+- The wolf head (Brian, 2026-12-03: "make a wolf head icon"): src/skin/assets/raid/wolf-head.png, 24 x 22, drawn by
+  tools/art/wolfHead.py to the rules of his six heads (one-pixel dark outline, three tones of fur, small eyes, a pale
+  muzzle), shown by `WolfHead` (raid/WolfHead.tsx) at whole multiples only. It is on the Raids row of Custom game, the
+  "A wolf is near!" card, the raid board's ribbon and the fleece and hungry banners. Redraw it in that script.
+- Sheep icons are Brian's head (2026-12-03: "a lot of the sheep icons arent the sheep icon asset i sent u, instead
+  theyre like weirdly pixelated shapes"): `SheepHead` in rooms/penArt.tsx (used by the pen, the profile and the
+  dream's counter and start board) draws assets/heads/px/sheep.png at whole multiples from 24 px, and the full head
+  smooth under that (the seat row). Never draw a sheep icon as a grid again. Unused and left: the dream pack's
+  'sheep-head' and 'sheep-side' grids (pixelArt.ts must match docs/dream/v3/data) and avatars/portraits.ts.
 - R5 (Kai, 2026-12-03: "pick from the sim"; no playtest yet): RAID_SECONDS is back to 10 and MIN_CHAIN_TO_WIN is 2
   (was 15 and 3), so a chain of 2 to 5 takes one wool. This is a SIMULATION pick, not a playtest result: the criteria,
   the sweep and its limits are in docs/raid/R5-tuning.md. No setting of these two numbers makes raids even against

@@ -92,3 +92,6 @@
   clip-path: polygon(0 var(--c), var(--c) var(--c), var(--c) 0, calc(100% - var(--c)) 0, calc(100% - var(--c)) var(--c), 100% var(--c),
     100% calc(100% - var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, var(--c) calc(100% - var(--c)), 0 calc(100% - var(--c)));
 }
+
+/* The wolf head (WolfHead.tsx) at its own pixels: the ribbon's 22 px icon slot widens to its 24. */
+.rd-board .md-ribbon-icon { width: auto; height: auto; }

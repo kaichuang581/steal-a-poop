@@ -4,6 +4,8 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Wolf Raids have their own wolf-head icon: on the Raids setting, the raid board and the raid banners.
+- Every sheep icon is Brian's own sheep head: the lobby's seat row and Players heading, the profile, and Counting Sheep's counter and start board no longer use drawn stand-ins.
 - Wolf Raids are on in online games too: the casual queue, lobbies and ranked.
 - Bots start filling empty seats in the queue and in lobbies after 5 seconds with nobody new, not 15.
 - The admin panel's numbers are readable again: the labels and counts were dark brown on the dark blue board.

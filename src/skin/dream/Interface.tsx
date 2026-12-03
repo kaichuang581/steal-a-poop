@@ -1,3 +1,4 @@
+import { SheepHead } from '../rooms/penArt';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Pix } from '../kit/surfaces';
@@ -174,13 +175,14 @@ export function bestTab(count: number, best: number): { text: string; beaten: bo
  * Top right (v3/08, section 3): the counter (the sheep's head, the count) with the best tab hung under it, and the quiet
  * close button. Nothing in the middle.
  */
-export function Counter({ count, best, phone, onClose }: { count: number; best: number; phone: boolean; onClose: () => void }) {
+export function Counter({ count, best, onClose }: { count: number; best: number; onClose: () => void }) {
   const tab = bestTab(count, best);
   return (
     <div className="dr-corner">
       <div className="dr-counter-at">
         <div className="dr-counter hm-slab hm-slab--night" aria-live="polite" aria-label={`${count} sheep counted`}>
-          <Art name="sheep-head" px={phone ? 2 : 3} />
+          {/* Brian's sheep head, not the pack's drawn grid (2026-12-03: the sheep icons must be his asset). */}
+          <SheepHead px={3} />
           <b key={count} className="dr-counter-n">{count}</b>
         </div>
         {tab && <span className="dr-best" data-beaten={tab.beaten || undefined}>{tab.text}</span>}
@@ -235,7 +237,7 @@ export function ReadyBoard({ practice, touch }: { practice: boolean; touch: bool
         </figure>
         <Art name="arrow-right" className="dr-ready-arrow" />
         <figure>
-          <div className="dr-ready-pic rc-well"><span className="dr-ready-leap"><Art name="sheep-side" /><Art name="fence" /></span></div>
+          <div className="dr-ready-pic rc-well"><span className="dr-ready-leap"><SheepHead px={3} /><Art name="fence" /></span></div>
           <figcaption>Press Enter to jump</figcaption>
         </figure>
       </div>

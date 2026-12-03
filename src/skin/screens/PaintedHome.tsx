@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { RAID_DEFAULT } from '../../engine/raid/raidConfig';
+import { WolfHead } from '../raid/WolfHead';
 import type { RaidSetting } from '../../engine/raid/types';
 import type { PointerEvent, ReactNode } from 'react';
 import pkg from '../../../package.json';
@@ -30,7 +31,7 @@ import { openSignInForm } from '../onboarding/Onboarding';
 import { LEGAL_TITLES } from '../../ui/legal/legalLinks';
 import type { LegalSlug } from '../../ui/legal/legalLinks';
 import { LegalDialog } from '../components/LegalDialog';
-import { ChainIcon, FlameIcon, GearIcon, GustIcon, HelpIcon, LanternIcon, TrophyIcon } from '../components/Icons';
+import { ChainIcon, FlameIcon, GearIcon, GustIcon, HelpIcon, TrophyIcon } from '../components/Icons';
 import { AdminPanel } from '../components/AdminPanel';
 import { whenDoorsOpen } from '../components/BarnDoors';
 import { useAdmin } from '../../lib/admin';
@@ -337,9 +338,9 @@ export function PaintedHome() {
           ))}
         </SetupRow>
       ))}
-      {/* Wolf raids (docs/raid/PLAN_WOLF_RAID.md 4.1), one of the rules Custom shows (beside them, as the plan puts it), named "Raids": "Wolf raids" does not fit the 116 px name column. The lantern stands in for the plan's wolf head until Brian draws one. */}
+      {/* Wolf raids (docs/raid/PLAN_WOLF_RAID.md 4.1), one of the rules Custom shows (beside them, as the plan puts it), named "Raids": "Wolf raids" does not fit the 116 px name column. Its icon is the wolf head (raid/WolfHead.tsx, 2026-12-03). */}
       {rulesShown && (
-        <SetupRow icon={<LanternIcon size={22} />} name="Raids" label="Wolf raids" foot="A wolf howls and sheep race to fleece each other">
+        <SetupRow icon={<WolfHead />} name="Raids" label="Wolf raids" foot="A wolf howls and sheep race to fleece each other">
           {RAID_CHOICES.map(([v, text]) => (
             <SetupChoice key={v} on={(rules.raids ?? RAID_DEFAULT) === v} onClick={() => setRule({ raids: v })}>{text}</SetupChoice>
           ))}

@@ -1,3 +1,5 @@
+import sheepPx from '../assets/heads/px/sheep.png?no-inline';
+import sheepFull from '../assets/heads/sheep.png';
 import { Pix } from '../kit/surfaces';
 
 /**
@@ -64,10 +66,19 @@ export const Crown = ({ px = 2, onLantern = false }: { px?: number; onLantern?: 
 export const Shield = ({ px = 2 }: { px?: number }) =>
   <Pix rows={PEN_ART.shield} colors={{ H: 'var(--hm-lantern-hi)', X: 'var(--hm-lantern)', L: 'var(--hm-lantern-lip)', K: 'var(--hm-ink)' }} px={px} />;
 
-/** 11.2, the sheep head: wool, face, its lip, ink eyes and a nose. The seat row's filled seat and the Players icon (at 3). */
-export const SHEEP_HEAD = ['..WWWW..', '.WWWWWW.', 'EWFFFFWE', 'EFKFFKFE', '.FFFFFF.', '.FFNNFF.', '..FFFF..', '........'] as const;
-export const SheepHead = ({ px = 2 }: { px?: number }) =>
-  <Pix rows={SHEEP_HEAD} colors={{ W: 'var(--hm-wool)', E: 'var(--pn-face-lip)', F: 'var(--pn-face)', K: 'var(--hm-ink)', N: 'var(--pn-nose)' }} px={px} />;
+/**
+ * The sheep head is Brian's own (src/skin/assets/heads, his sheet of six), never a drawn grid (Brian, 2026-12-03: "a lot of
+ * the sheep icons arent the sheep icon asset i sent u, instead theyre like weirdly pixelated shapes"). `px` keeps the old
+ * grid's meaning, a box of 8 x px CSS pixels: from 24 up, his pixel head (24 x 21) at the largest whole multiple that
+ * fits; under it (the seat row's 8 to 16), his full head drawn smooth, as the Custom game's flock row draws it.
+ */
+export const SheepHead = ({ px = 2 }: { px?: number }) => {
+  const box = 8 * px;
+  if (box < SHEEP_PX_W) return <img src={sheepFull} width={box} height={box} alt="" aria-hidden="true" draggable={false} className="pn-sheep pn-sheep--small" />;
+  const k = Math.floor(box / SHEEP_PX_W);
+  return <img src={sheepPx} width={SHEEP_PX_W * k} height={SHEEP_PX_H * k} alt="" aria-hidden="true" draggable={false} className="sk-pixel-head pn-sheep" style={{ imageRendering: 'pixelated' }} />;
+};
+const SHEEP_PX_W = 24, SHEEP_PX_H = 21;
 
 /** A seat in the status card's row: the sheep head (filled) or the empty slot (11.3), 8 x 8 at 2: 16. */
 export const Seat = ({ filled, px = 2 }: { filled: boolean; px?: number }) => filled

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /**
- * Whether Counting Sheep is open, and which dream it is: the night's one attempt, practice (never counts), or a
+ * Whether Counting Sheep is open, and which dream it is: one of the night's three tries, practice (never counts), or a
  * repair of last night's missed dream (V4 Part 12.2 rule 4), played with that night's seed and recorded under it.
  */
 interface DreamUi {

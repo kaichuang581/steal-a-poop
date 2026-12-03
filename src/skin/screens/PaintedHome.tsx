@@ -10,7 +10,7 @@ import { useDevice, usePhoneLayout } from '../device';
 import { estimateMinutes, MAX_PLAYERS, MIN_PLAYERS, PRACTICE_CLOCKS, PRESETS, presetOf } from '../../engine';
 import type { Difficulty, GameSettings, PresetId } from '../../engine';
 import { dreamSeed, dreamShareText } from '../../dream/dream';
-import { getDream, getDreamStreak, repairAvailable, takeCoverNotice } from '../../dream/daily';
+import { DREAM_TRIES, getDream, getDreamStreak, repairAvailable, takeCoverNotice, triesUsed } from '../../dream/daily';
 import { dreamLink, useDreamUi } from '../dream/dreamStore';
 import { useToday } from '../hooks/useToday';
 import { checkNickname } from '../../lib/nickname';
@@ -154,6 +154,8 @@ export function PaintedHome() {
   const mobile = usePhoneLayout();
   const today = useToday();
   const dream = getDream(today);
+  // Three tries a night (Brian, 2026-12-03); the record keeps the best run.
+  const dreamLeft = Math.max(0, DREAM_TRIES - triesUsed(dream));
   const streak = getDreamStreak(today);
   const repair = repairAvailable(today);
   // The day a Warm Blanket covered a missed night, the ticket says so once.
@@ -232,11 +234,20 @@ export function PaintedHome() {
     ...(rooms ? [
       { id: 'join', label: 'Join party', icon: <MenuIcon id="join" />, badge: <MenuTag tone="gray">Got a code?</MenuTag>, caption: 'Got a party code from a friend? Type it in and you are at their table.', onSelect: () => { setPartyCode(''); setStep('join'); } },
     ] satisfies MenuItem[] : []),
-    // Admin plays tonight's dream as often as it likes; everyone else gets the one attempt, then the share.
+    // Admin plays tonight's dream as often as it likes; everyone else gets three tries, then the share of the best one.
     admin
       ? {
         id: 'dream', label: 'Counting Sheep', icon: <MenuIcon id="dream" />, badge: <MenuTag tone="gold">Admin</MenuTag>, disabled: !ready,
         caption: `Tonight's dream, as often as you like${dream?.status === 'done' ? ` (last run: ${dream.count ?? 0} sheep)` : ''}.`,
+        onSelect: () => useDreamUi.getState().openDream(false),
+      }
+      : dream && dreamLeft > 0
+      ? {
+        id: 'dream', label: 'Counting Sheep', icon: <MenuIcon id="dream" />, disabled: !ready,
+        badge: <MenuTag tone="gold">{dreamLeft === 1 ? '1 try left' : `${dreamLeft} tries left`}</MenuTag>,
+        caption: dream.status === 'done'
+          ? `Tonight's best: ${dream.count ?? 0} sheep. ${dreamLeft} of ${DREAM_TRIES} tries left; your best run counts.`
+          : `${dreamLeft} of ${DREAM_TRIES} tries left at tonight's dream; your best run counts.`,
         onSelect: () => useDreamUi.getState().openDream(false),
       }
       : dream
@@ -248,7 +259,7 @@ export function PaintedHome() {
       }
       : {
         id: 'dream', label: 'Counting Sheep', icon: <MenuIcon id="dream" />, badge: streak > 0 ? <MenuTag tone="flame" label={`${streak}-night streak`}><FlameIcon size={11} />{streak} night{streak === 1 ? '' : 's'}</MenuTag> : <MenuTag tone="gold">Daily</MenuTag>, disabled: !ready,
-        caption: <>{covered ? `A Warm Blanket kept your streak warm: ${streak} nights. ` : ''}Keep the farmer asleep: type words with each fence's letters so the sheep clears it. One dream a night.</>,
+        caption: <>{covered ? `A Warm Blanket kept your streak warm: ${streak} nights. ` : ''}Keep the farmer asleep: type words with each fence's letters so the sheep clears it. Three tries a night; your best run counts.</>,
         onSelect: () => useDreamUi.getState().openDream(false),
       },
     ...(repair && !admin ? [{

@@ -367,7 +367,7 @@
  "On the site": "Sur le site",
  "On your turn, type a real word (3+ letters) that starts with the last letter of the previous word. A word that doesn’t work just bounces, so try again while your timer runs.": "À ton tour, tape un vrai mot (3 lettres ou plus) qui commence par la dernière lettre du mot précédent. Un mot qui ne marche pas rebondit, alors réessaie tant que ton chrono tourne.",
  "On. The others in a room see it too.": "Activé. Les autres joueurs du salon le voient aussi.",
- "One dream a night, new at midnight, with the same fences for everyone. Each fence shows the start of a word: type any real word that begins with those letters and the sheep jumps it. The first bump wakes the farmer.": "Un rêve par nuit, nouveau à minuit, avec les mêmes clôtures pour tout le monde. Chaque clôture montre le début d’un mot : tape n’importe quel vrai mot qui commence par ces lettres et le mouton saute. Le premier choc réveille le fermier.",
+ "Three tries a night at one dream, new at midnight, with the same fences for everyone; your best run counts. Each fence shows the start of a word: type any real word that begins with those letters and the sheep jumps it. The first bump wakes the farmer.": "Trois essais par nuit pour un même rêve, nouveau à minuit, avec les mêmes clôtures pour tout le monde ; ta meilleure partie compte. Chaque clôture montre le début d’un mot : tape n’importe quel vrai mot qui commence par ces lettres et le mouton saute. Le premier choc réveille le fermier.",
  "One more": "Encore un",
  "One random item. A repeat pays coins back; rare and legendary never repeat.": "Un objet au hasard. Un doublon rembourse des pièces ; les rares et légendaires ne se répètent jamais.",
  "One round with the farm’s sheepdog, about a minute. Nothing here counts: nobody loses wool.": "Une manche avec le chien de berger de la ferme, environ une minute. Rien ne compte ici : personne ne perd de laine.",
@@ -1188,5 +1188,7 @@
  "Cannot reach the game server. Check your connection and try again.": "Impossible de joindre le serveur du jeu. Vérifie ta connexion et réessaie.",
  "Something went wrong. Please try again.": "Un problème est survenu. Réessaie.",
  "Check your email and open the link we sent to finish signing up.": "Regarde tes e-mails et ouvre le lien que nous t’avons envoyé pour terminer l’inscription.",
- "If that address has an account, we sent a link to choose a new password.": "Si cette adresse a un compte, nous avons envoyé un lien pour choisir un nouveau mot de passe."
+ "If that address has an account, we sent a link to choose a new password.": "Si cette adresse a un compte, nous avons envoyé un lien pour choisir un nouveau mot de passe.",
+ "Dream again": "Rêver encore",
+ "Keep the farmer asleep: type words with each fence's letters so the sheep clears it. Three tries a night; your best run counts.": "Garde le fermier endormi : tape des mots avec les lettres de chaque clôture pour que le mouton la franchisse. Trois essais par nuit ; ta meilleure partie compte."
 }

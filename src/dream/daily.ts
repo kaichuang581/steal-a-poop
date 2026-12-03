@@ -1,9 +1,14 @@
 import { load, save } from '../lib/storage';
 
-/** One dream a night, like a daily puzzle: starting counts as the attempt. */
+/**
+ * Tonight's dream, like a daily puzzle: starting counts as a try, and a night has DREAM_TRIES of them. The fences are the
+ * night's own every try; the record keeps the best run (most sheep, then asleep, then the longest word).
+ */
 export interface DreamRecord {
   date: string;
   status: 'started' | 'done';
+  /** Tries started that night. A record from before tries were counted holds one. */
+  tries?: number;
   count?: number;
   longest?: number;
   /** A missed night dreamt the day after (V4 Part 12.2 rule 4). */
@@ -37,8 +42,41 @@ export function getDream(date: string): DreamRecord | null {
   return rec && rec.date === date ? rec : null;
 }
 
+/** Tries at tonight's dream (Brian, 2026-12-03: "make it so that u can do countign sheep 3 times a day instead of 1"). */
+export const DREAM_TRIES = 3;
+
+/** Tries a night's record has used: none without one, one for a record from before tries were counted. */
+export function triesUsed(rec: DreamRecord | null): number {
+  return rec ? Math.max(1, rec.tries ?? 1) : 0;
+}
+
+/** Tries left at a night's dream. */
+export function triesLeft(date: string): number {
+  return Math.max(0, DREAM_TRIES - triesUsed(getDream(date)));
+}
+
+/** A try begins: the night's count of tries goes up, and the best run so far stays. */
 export function markDreamStarted(date: string): void {
-  save(DREAM_KEY, { date, status: 'started' } satisfies DreamRecord);
+  const stored = load<DreamRecord | null>(DREAM_KEY, null);
+  // A repair (last night's dream) begun after tonight's must not wipe tonight's record; its own lands at the end (`recordDream`).
+  if (stored && stored.date > date) return;
+  const rec = stored?.date === date ? stored : null;
+  save(DREAM_KEY, { ...(rec ?? { date }), date, status: rec?.status === 'done' ? 'done' : 'started', tries: triesUsed(rec) + 1 } satisfies DreamRecord);
+}
+
+/** Whether run `a` is better than run `b`: more sheep, then the farmer asleep, then the longer word. A tie keeps `b`. */
+function beats(a: DreamRecord, b: DreamRecord): boolean {
+  const x = [a.count ?? 0, a.asleep ? 1 : 0, a.longest ?? 0];
+  const y = [b.count ?? 0, b.asleep ? 1 : 0, b.longest ?? 0];
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+
+/** The night's record after a finished run: the better of the two runs, with every try counted. */
+function withRun(prev: DreamRecord | null, run: DreamRecord): DreamRecord {
+  if (!prev || prev.date !== run.date) return run;
+  const keep = prev.status === 'done' && !beats(run, prev) ? prev : run;
+  return { ...keep, status: 'done', tries: Math.max(triesUsed(prev), run.tries ?? 1) };
 }
 
 function shiftDay(date: string, days: number): string {
@@ -124,7 +162,7 @@ export function recordBest(count: number): number {
 export function recordDream(rec: DreamRecord): number {
   const played = load<DreamRecord | null>(DREAM_KEY, null);
   // A repair's record must not hide today's own record; keep whichever is today's.
-  if (!rec.repaired || !played || played.date < rec.date) save(DREAM_KEY, rec);
+  if (!rec.repaired || !played || played.date < rec.date) save(DREAM_KEY, withRun(played, rec));
   if (rec.repaired) save(REPAIRED_KEY, rec.date);
   recordBest(rec.count ?? 0);
   const s = rec.repaired ? loadStreak() : settle(rec.date);

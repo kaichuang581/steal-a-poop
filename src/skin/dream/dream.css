@@ -362,6 +362,9 @@
 @keyframes dr-row-in { from { opacity: 0; } }
 .dr-res-buttons { flex: none; display: flex; gap: calc(4 * var(--u)); }
 .dr-res-buttons .md-slab { flex: 1 1 auto; padding-inline: calc(10 * var(--u)); font-size: calc(14 * var(--u)); }
+/* With tries left, "Dream again" takes its own row over the other three. */
+.dr-res-buttons[data-again] { flex-wrap: wrap; }
+.dr-res-buttons[data-again] > :first-child { flex-basis: 100%; }
 .dr-res-foot { flex: none; margin: 0; font: 800 calc(11.5 * var(--u))/1 var(--skin-font-body); color: var(--hm-frost); }
 /* What is over his head in the room: large "z"s when he drifted off, an "!" for the first second when he woke. */
 .dr-res-head-at { position: absolute; z-index: 35; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }

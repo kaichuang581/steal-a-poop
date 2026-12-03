@@ -33,6 +33,9 @@ interface Props {
   pay: { id: string; sheep: number; slept: boolean; bestStreak: number };
   /** When the next dream arrives ("12:00 am"); null on a practice run. */
   next: string | null;
+  /** Tries left at tonight's dream: a number, 'any' for admin, null when none are left (or on practice). */
+  again?: number | 'any' | null;
+  onAgain?: () => void;
   copied: boolean; reduced: boolean;
   onShare: () => void; onPractice: () => void; onClose: () => void;
   /** The line under a practice run's count. */
@@ -103,7 +106,7 @@ function WordList({ words, lines }: { words: readonly string[]; lines: number })
   );
 }
 
-export function Results({ title, count, best, newBest, facts, words, seed, lines, streak, pay, next, copied, reduced, onShare, onPractice, onClose, note }: Props) {
+export function Results({ title, count, best, newBest, facts, words, seed, lines, streak, pay, next, again = null, onAgain, copied, reduced, onShare, onPractice, onClose, note }: Props) {
   const shown = useCountUp(count, 600, reduced);
   const payout = usePayout(pay.id, { mode: 'dream', sheep: pay.sheep, slept: pay.slept });
   const [granted, setGranted] = useState<string[]>([]);
@@ -162,8 +165,12 @@ export function Results({ title, count, best, newBest, facts, words, seed, lines
           </div>
         )}
       </div>
-      <div className="dr-res-buttons">
-        <Slab tone="lantern" onClick={onShare} autoFocus>{copied ? 'Copied!' : 'Share'}</Slab>
+      <div className="dr-res-buttons" data-again={again !== null || undefined}>
+        {/* Another try at tonight's dream, while any are left (three a night): the board's main button then. */}
+        {again !== null && onAgain && (
+          <Slab tone="lantern" onClick={onAgain} autoFocus>{again === 'any' ? 'Dream again' : again === 1 ? 'Dream again: 1 try left' : `Dream again: ${again} tries left`}</Slab>
+        )}
+        <Slab tone={again !== null ? 'wool' : 'lantern'} onClick={onShare} autoFocus={again === null}>{copied ? 'Copied!' : 'Share'}</Slab>
         <Slab onClick={onPractice}>Practice</Slab>
         <Slab onClick={onClose}>Back to the farm</Slab>
       </div>

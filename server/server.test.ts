@@ -184,6 +184,19 @@ describe('playing', () => {
     cs[0].send({ t: 'act', action: { type: 'dance' } });
     expect((await cs[0].waitFor((m) => m.t === 'error')).error).toBe('bad_message');
   });
+  it('takes raid moves, and refuses malformed ones', async () => {
+    const server = await boot();
+    const { cs } = await join4(server);
+    // Not in a running game yet: a well-formed raid move reaches the room and is refused there, not as a bad message.
+    const refused = cs[0].next('error');
+    cs[0].send({ t: 'act', action: { type: 'raidWord', word: 'wolf' } });
+    expect((await refused).error).toBe('game_not_running');
+    for (const action of [{ type: 'raidWord', word: 7 }, { type: 'raidChoose', target: 1.5 }, { type: 'raidChoose', target: -1 }, { type: 'raidChoose', target: '2' }]) {
+      const reply = cs[1].next('error');
+      cs[1].send({ t: 'act', action });
+      expect((await reply).error).toBe('bad_message');
+    }
+  });
   it('returns a typo suggestion to the sender only', async () => {
     const server = await boot();
     const { cs } = await join4(server);

@@ -100,6 +100,13 @@ interface Props {
   moments: BarnMoments;
   /** Extra 3D content for a mode's place (pen lanterns, the sheepdog). */
   children?: ReactNode;
+  /**
+   * A shot of the mode's own, in place of the table's (the wolf raid's: the doors as it howls, the fleece side on).
+   * The camera swings to it and back like any other; `key` says when it is a new one. Never under reduced motion.
+   */
+  shot?: (Shot & { key: string }) | null;
+  /** A point every animal watches while nobody has the floor (the raid's wolf). The array is read every frame, so it may move. */
+  gaze?: [number, number, number] | null;
   /** How many pictures a second the table is drawn at (the frame governor): 0 once the podium covers it whole. */
   fps?: number;
 }
@@ -315,7 +322,7 @@ export function Building() {
   );
 }
 
-function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction, secondsLeft, letter, isTrap, hour, reduced, phone, blizzard, moments, children, world: w, anchors }: Props & { world: World; anchors: Anchors }) {
+function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction, secondsLeft, letter, isTrap, hour, reduced, phone, blizzard, moments, children, shot = null, gaze = null, world: w, anchors }: Props & { world: World; anchors: Anchors }) {
   // Who the table is turned to: the speaker, or in the beat after a bomb the dazed sheep and then the one up next.
   const focus = speaker ?? dazed ?? upNext;
   useLooksVersion(); // the admin avatars' name plates follow the forehead's length
@@ -352,7 +359,7 @@ function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction
 
   return (
     <>
-      <SpeakerCamera speaker={focus} n={n} phone={phone} reduced={reduced} moments={moments} fade={anchors.fade} headY={speakerHeadY} />
+      <SpeakerCamera speaker={focus} n={n} phone={phone} reduced={reduced} moments={moments} fade={anchors.fade} headY={speakerHeadY} shot={reduced ? null : shot} />
       <Atmosphere hour={hour} />
       <Lights hour={hour} phone={phone} viewYaw={0} lampRef={(i, l) => { lamps.current[i] = l; }} />
       <Sky hour={hour} reduced={reduced} blizzard={blizzard} />
@@ -367,7 +374,7 @@ function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction
               <AvatarDisc state={s.thinking && s.state === 'idle' ? 'thinking' : s.state} stateKey={s.stateKey} dimmed={s.dimmed} reduced={reduced} speaking={s.index === speaker} avatar={s.avatar} />
             ) : (
               <Sheep level={s.level} state={s.state} stateKey={s.stateKey} dimmed={s.dimmed} reduced={reduced} scarf={s.scarf}
-                gustFrom={[0, 0.8, -6]} lookAt={s.index === focus ? 'camera' : speakerHead} speaking={s.index === speaker} thinking={s.thinking}
+                gustFrom={[0, 0.8, -6]} lookAt={s.index === focus ? 'camera' : speakerHead ?? gaze ?? undefined} speaking={s.index === speaker} thinking={s.thinking}
                 model={byId(s.avatar) ? animalModel(byId(s.avatar)!.animal) : undefined} />
             )}
             {/* The name plate (and the speaker's speech bubble) stands over the head, so it follows the step and the scale. */}
@@ -394,7 +401,7 @@ const polar = (p: readonly number[]) => ({ a: Math.atan2(p[0] - SEAT_RING.cx, -(
  * beat after a bomb has gone off `speaker` is the dazed sheep and then the one up next (see Props), so the bang is
  * watched where it happened and the camera has arrived when the next fuse is lit. Reduced motion cuts behind a 150 ms fade.
  */
-function SpeakerCamera({ speaker, n, phone, reduced, moments, fade, headY }: { speaker: number | null; n: number; phone: boolean; reduced: boolean; moments: BarnMoments; fade: Anchors['fade']; headY: number }) {
+function SpeakerCamera({ speaker, n, phone, reduced, moments, fade, headY, shot }: { speaker: number | null; n: number; phone: boolean; reduced: boolean; moments: BarnMoments; fade: Anchors['fade']; headY: number; shot: (Shot & { key: string }) | null }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const st = useMemo(() => ({
     key: '', at: -10, from: null as Shot | null, to: null as Shot | null, cur: null as Shot | null,
@@ -407,9 +414,9 @@ function SpeakerCamera({ speaker, n, phone, reduced, moments, fade, headY }: { s
     if (t - st.freezeAt < 2.4) seat = st.freezeSeat;
     // The gaps between turns are seen from the wide home shot; every turn zooms on its speaker.
     const home = seat === null;
-    const key = home ? `home/${phone}` : `${seat}/${n}/${phone}/${headY.toFixed(2)}`;
+    const key = shot ? shot.key : home ? `home/${phone}` : `${seat}/${n}/${phone}/${headY.toFixed(2)}`;
     if (key !== st.key) {
-      const to = home ? homeShot(phone) : speakerShot(seat!, n, phone, headY);
+      const to = shot ?? (home ? homeShot(phone) : speakerShot(seat!, n, phone, headY));
       const cut = reduced || !st.cur;
       st.from = cut ? to : st.cur;
       st.to = to;
@@ -431,7 +438,7 @@ function SpeakerCamera({ speaker, n, phone, reduced, moments, fade, headY }: { s
       fov: from.fov + (to.fov - from.fov) * u,
     };
     // While a sheep has the floor the camera breathes on a slow 0.05 m ellipse.
-    const drift = !reduced && !home && u >= 1 ? 0.05 : 0;
+    const drift = !reduced && (!home || shot) && u >= 1 ? 0.05 : 0;
     const w = (t / 9) * Math.PI * 2;
     camera.position.set(st.cur.position[0] + Math.cos(w) * drift, st.cur.position[1] + Math.sin(w) * drift * 0.5, st.cur.position[2]);
     camera.lookAt(st.cur.target[0], st.cur.target[1], st.cur.target[2]);

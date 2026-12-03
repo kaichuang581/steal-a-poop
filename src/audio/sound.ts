@@ -269,7 +269,8 @@ export function stopPreviewTick(): void {
 }
 /** How much of itself the music should play at: it steps back while a fuse sound is being sampled, so the sample is heard. */
 export function musicDuck(): number {
-  return performance.now() < sampleUntil ? 0.25 : 1;
+  const now = performance.now();
+  return now < sampleUntil ? 0.25 : now < raidUntil ? 0.3 : 1;
 }
 
 /** The Feed Sack machine's reel: a short wooden click as each tile passes the window. */
@@ -339,23 +340,117 @@ export function pageTurn(): void {
 }
 
 /**
- * Wolf Raid (docs/raid/PLAN_WOLF_RAID.md 4.5). The plan asks for sound files; the game has none, every sound is made
- * here, so these follow the game's own rules: tones only, no noise, nothing that clips, notes from C pentatonic.
+ * Wolf Raid (docs/raid/PLAN_WOLF_RAID.md 4.5; made frightening on 2026-12-03, Brian: "make it more exciting/scary").
+ * The plan asks for sound files; the game has none, every sound is made here, so these follow the game's own rules:
+ * sines and triangles only, no noise, nothing that clips. A howl is a voice whose pitch is drawn as a curve; a growl
+ * is a low note made to rumble by swelling it some thirty times a second; a heartbeat is two soft thumps.
  */
-/** The wolf on the ridge: one long soft howl that rises and falls, with a quieter voice a fifth under it. */
-export function raidHowl(): void {
+interface VoiceOpts { at?: number; dur: number; curve: readonly (readonly [number, number])[]; vol: number; vibrato?: readonly [rate: number, depth: number]; rumble?: number; attack?: number; release?: number; type?: OscillatorType }
+/** One note whose pitch follows `curve` ([seconds, hertz] points), swelling in over `attack` and dying over `release`. */
+function voice(c: AudioContext, { at = 0, dur, curve, vol, vibrato, rumble, attack = 0.09, release = 0.3, type = 'sine' }: VoiceOpts) {
+  const t0 = c.currentTime + at;
+  const osc = c.createOscillator(), gain = c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(curve[0][1], t0);
+  for (const [t, f] of curve.slice(1)) osc.frequency.linearRampToValueAtTime(f, t0 + t);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.linearRampToValueAtTime(vol * gainScale, t0 + attack);
+  gain.gain.setValueAtTime(vol * gainScale, t0 + Math.max(attack, dur - release));
+  gain.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+  const stops: OscillatorNode[] = [osc];
+  if (vibrato) {
+    const lfo = c.createOscillator(), depth = c.createGain();
+    lfo.frequency.value = vibrato[0];
+    depth.gain.setValueAtTime(0, t0);
+    depth.gain.linearRampToValueAtTime(vibrato[1], t0 + dur * 0.5);
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(t0);
+    stops.push(lfo);
+  }
+  let last: AudioNode = gain;
+  if (rumble) {
+    // The rumble: the note's loudness swung between a quarter and the whole of itself, `rumble` times a second.
+    const am = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();
+    am.gain.value = 0.62;
+    lfo.frequency.value = rumble;
+    depth.gain.value = 0.38;
+    lfo.connect(depth).connect(am.gain);
+    lfo.start(t0);
+    stops.push(lfo);
+    gain.connect(am);
+    last = am;
+  }
+  osc.connect(gain);
+  last.connect(destination(c));
+  osc.start(t0);
+  for (const o of stops) o.stop(t0 + dur + 0.05);
+}
+/** A soft thump, as a heart's or a heavy paw's: a low sine that drops. */
+function thump(c: AudioContext, freq: number, at: number, vol: number, dur = 0.14) {
+  tone(c, { freq, at, dur, vol, to: freq * 0.68 });
+}
+
+/** Until when (performance.now) a raid is up: the music steps back under it (musicDuck). */
+let raidUntil = 0;
+/** Called while a raid is up, each call good for `ms` more: the music plays under the wolf, not over it. */
+export function raidHush(ms = 1500): void { raidUntil = performance.now() + ms; }
+
+/**
+ * The raid begins: the light goes with one deep thump, and `after` seconds on (as the wolf lifts its head in the
+ * doors) it howls: a voice that climbs, holds with a waver and falls away, its overtones over it, and a second wolf
+ * answering from far off.
+ */
+export function raidHowl(after = 0): void {
   const c = out();
   if (!c) return;
-  tone(c, { freq: 392, dur: 0.55, vol: 0.07, to: 587.33 });
-  tone(c, { freq: 587.33, at: 0.5, dur: 1.1, vol: 0.07, to: 440 });
-  tone(c, { freq: 261.63, dur: 0.55, vol: 0.03, to: 392 });
-  tone(c, { freq: 392, at: 0.5, dur: 1.1, vol: 0.03, to: 293.66 });
+  thump(c, 74, 0, 0.2, 0.7);
+  thump(c, 49, 0.02, 0.14, 0.9);
+  const howl = (at: number, k: number, vol: number, dur: number) => {
+    const curve = [[0, 196 * k], [0.32 * dur / 2.3, 380 * k], [0.55 * dur / 2.3, 440 * k], [1.5 * dur / 2.3, 452 * k], [2.0 * dur / 2.3, 392 * k], [dur, 300 * k]] as const;
+    voice(c, { at, dur, curve, vol, vibrato: [5.2, 7 * k], attack: 0.16, release: 0.6 });
+    voice(c, { at, dur, curve: curve.map(([t, f]) => [t, f * 2] as const), vol: vol * 0.26, vibrato: [5.2, 14 * k], attack: 0.22, release: 0.7 });
+    voice(c, { at, dur, curve: curve.map(([t, f]) => [t, f * 3] as const), vol: vol * 0.07, attack: 0.3, release: 0.8 });
+  };
+  howl(after, 1, 0.1, 2.3);
+  howl(after + 1.1, 0.84, 0.03, 1.9);
+}
+/** A growl, `dur` seconds of it: low, rumbling, rising a little as it goes. `hard` for the charge. */
+export function raidGrowl(dur = 0.9, hard = false): void {
+  const c = out();
+  if (!c) return;
+  const v = hard ? 0.15 : 0.1;
+  voice(c, { dur, curve: [[0, 78], [dur, hard ? 104 : 88]], vol: v, rumble: 27, attack: 0.08, release: 0.2 });
+  voice(c, { dur, curve: [[0, 117], [dur, hard ? 156 : 132]], vol: v * 0.5, rumble: 31, attack: 0.08, release: 0.2, type: 'triangle' });
+  voice(c, { dur, curve: [[0, 234], [dur, hard ? 300 : 262]], vol: v * 0.12, rumble: 27, attack: 0.1, release: 0.2, type: 'triangle' });
+}
+/** One beat of the heart under the race: lub, dub. `k` 0 to 1 is how near the end is: louder, a little higher. */
+export function raidHeart(k = 0): void {
+  const c = out();
+  if (!c) return;
+  thump(c, 58 + 8 * k, 0, 0.13 + 0.07 * k, 0.15);
+  thump(c, 50 + 6 * k, 0.15, 0.09 + 0.05 * k, 0.17);
 }
 /** Each of the race's last three seconds: a knock on wood, a step higher each second. */
 export function raidTick(secondsLeft: number): void {
   const c = out();
   if (!c) return;
-  wood(c, secondsLeft <= 1 ? 880 : secondsLeft === 2 ? 783.99 : 659.25, 0, 0.12);
+  wood(c, secondsLeft <= 1 ? 880 : secondsLeft === 2 ? 783.99 : 659.25, 0, 0.08);
+}
+/** Its jaws shut on the wool: two hard clacks and the thud of its paws. */
+export function raidSnap(): void {
+  const c = out();
+  if (!c) return;
+  wood(c, 330, 0, 0.2);
+  wood(c, 262, 0.05, 0.16);
+  thump(c, 82, 0, 0.2, 0.25);
+}
+/** It goes with nothing: a short whine that falls, and its paws padding off. */
+export function raidWhine(): void {
+  const c = out();
+  if (!c) return;
+  voice(c, { dur: 0.55, curve: [[0, 560], [0.2, 600], [0.55, 350]], vol: 0.05, vibrato: [7, 12], attack: 0.05, release: 0.25 });
+  thump(c, 70, 0.5, 0.08);
+  thump(c, 64, 0.72, 0.06);
 }
 /** The fleece: two soft bells falling, and a puff of wool (a low glide). Playful, never a jeer. */
 export function fleeceSound(): void {

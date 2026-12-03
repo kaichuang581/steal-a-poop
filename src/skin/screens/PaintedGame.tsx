@@ -35,11 +35,12 @@ import '../ranked/ranked.css';
 import { TourMarks } from '../tour/TourMarks';
 import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
-import { RaidBoard, RaidDim } from '../raid/RaidBoard';
+import { RaidBoard } from '../raid/RaidBoard';
 import { RaidWolf } from '../raid/RaidWolf';
 import { WolfHead } from '../raid/WolfHead';
-import { useTier } from '../perf/tier';
-import { fleeceSound } from '../../audio/sound';
+import { fleeceSound, raidGrowl, raidSnap, raidWhine } from '../../audio/sound';
+import { BITE, raidShot, stealStart } from '../raid/wolfAct';
+import { STEAL_MS } from '../../engine/raid/raidConfig';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
 import { FrostRim } from '../components/FrostRim';
@@ -116,7 +117,6 @@ export function PaintedGame() {
   // something it shows changes. What follows the clock frame by frame reads it as it draws (model/turnClock.ts).
   const mobile = usePhoneLayout();
   const reduced = useMotionLevel() === 'reduced';
-  const lowTier = useTier() === 'low';
   const deviceHour = useHour();
   const [moods, setMoods] = useState<Record<number, Mood>>({});
   const [moments, setMoments] = useState<BarnMoments>({});
@@ -226,8 +226,8 @@ export function PaintedGame() {
     setFx((list) => [...list.slice(-5), { id, node }]);
     setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), ms);
   };
-  // Wolf Raid's banner (plan 4.4): the fleece names both sheep 800 ms into it, for 1.6 s, with its sound; a raid nobody
-  // won says the wolf leaves hungry. Read from the game's 'raid' events, each once.
+  // Wolf Raid's banners: the fleece names both sheep as the wolf's jaws shut (the bite, `BITE` of the way through the
+  // fleece), for 1.6 s; a raid nobody won says the wolf leaves hungry. Read from the game's 'raid' events, each once.
   const raidSeen = useRef(0);
   useEffect(() => {
     const fresh = game.events.filter((e) => e.kind === 'raid' && e.id > raidSeen.current);
@@ -235,13 +235,57 @@ export function PaintedGame() {
     raidSeen.current = fresh[fresh.length - 1].id;
     for (const e of fresh) {
       if (e.seat !== null && e.amount > 0) {
-        fleeceSound();
-        window.setTimeout(() => flash(<Notice tone="gold" size="lg" icon={<WolfHead />} title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), 800);
+        window.setTimeout(() => flash(<Notice tone="cold" size="lg" icon={<WolfHead />} title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), BITE * STEAL_MS + 120);
       } else if (e.seat === null && e.text !== 'A wolf is near!') {
+        raidWhine();
         flash(<Notice tone="wood" size="md" icon={<WolfHead />} title={e.text} ms={1600} />, 1600);
       }
     }
   }, [game.eventSeq]);
+  // What the raid is up to, for the sheep and the sounds: its phases as the clock reaches them, the fleece split at the
+  // bite. Every sheep starts as the wolf comes, shivers while it circles them, and the one it fleeces is knocked dazed.
+  const raidStage = useStore((s) => {
+    const r = s.game?.phase === 'raid' ? s.game.raid : null;
+    if (!r || s.now < r.startedAt) return null;
+    if (r.phase !== 'steal') return r.phase;
+    return s.now >= stealStart(r, null) + BITE * STEAL_MS ? 'bitten' : 'steal';
+  });
+  useEffect(() => {
+    const r = game.raid;
+    const flock = (state: SheepState) => setMoods((m) => {
+      const next = { ...m };
+      for (const p of game.players) { const now = m[Number(p.id)]?.state; if (!p.frozen && now !== 'freezing' && now !== 'frozen' && now !== 'thawing') next[Number(p.id)] = { state, key: k() }; }
+      return next;
+    });
+    if (raidStage === null) {
+      // The wolf has gone: the shivering stops (a dazed sheep gets up by itself).
+      setMoods((m) => Object.fromEntries(Object.entries(m).filter(([, v]) => v.state !== 'cold' && v.state !== 'startled')));
+      return;
+    }
+    // The fleece is heard whatever the motion setting: the growl as it charges, the snap and the wool at the bite.
+    const fleeced = r?.outcome?.victim != null && (r.outcome.wool ?? 0) > 0;
+    if (raidStage === 'steal' && fleeced) raidGrowl(0.85, true);
+    else if (raidStage === 'bitten' && fleeced) { raidSnap(); fleeceSound(); }
+    if (reduced) return;
+    if (raidStage === 'warning') flock('startled');
+    else if (raidStage === 'race') flock('cold');
+    else if (raidStage === 'result' && r && r.winner !== null) mood(r.winner, 'happy');
+    else if (raidStage === 'steal' && fleeced) mood(r!.outcome!.victim!, 'startled');
+    else if (raidStage === 'bitten' && fleeced) mood(r!.outcome!.victim!, 'dazed');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raidStage]);
+  // The raid's own shots (wolfAct.ts): the doors as it howls, the fleece side on (from above in a tall window). Reduced
+  // motion keeps the table's wide shot throughout.
+  const raidEnv = { n, ringOf: rel };
+  const raidShotKey = useStore((s) => (reduced ? null : raidShot(s.game?.phase === 'raid' ? s.game.raid ?? null : null, s.now, raidEnv)?.key ?? null));
+  const raidCam = useMemo(() => {
+    const s = useStore.getState();
+    const shot = raidShotKey ? raidShot(s.game?.phase === 'raid' ? s.game.raid ?? null : null, s.now, { ...raidEnv, aspect: window.innerWidth / Math.max(1, window.innerHeight) }) : null;
+    return shot;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raidShotKey, mobile]);
+  // Where the wolf's head is (RaidWolf writes it every frame): the sheep watch it while it is in the barn.
+  const wolfGaze = useMemo((): [number, number, number] => [0, 1.4, 8], []);
   // Development only: hold an alarm or one of the moments on screen, for a script to photograph (CLAUDE.md, "The table's
   // moments ..."). Never in the build players load.
   useEffect(() => {
@@ -488,6 +532,7 @@ export function PaintedGame() {
           fraction={view.turnSeconds ? view.secondsLeft / view.turnSeconds : 0}
           secondsLeft={game.turn ? view.secondsLeft : null} letter={view.letter ?? ''} isTrap={view.isTrapLetter}
           hour={hour} reduced={reduced} phone={mobile} blizzard={view.twist === 'doublePointsShort'} moments={moments}
+          shot={raidCam} gaze={raidStage !== null ? wolfGaze : null}
           seats={view.players.map((p) => {
             const st = stateOf(p);
             return {
@@ -530,11 +575,9 @@ export function PaintedGame() {
         >
           <PlaceExtras mode={view.mode} reduced={reduced} streak={view.streakDays} />
           {storeMode === 'tour' && <TourMarks speaker={speaker} n={n} />}
-          {game.settings.raids && game.settings.raids !== 'off' && <RaidWolf n={n} ringOf={rel} still={reduced || lowTier} />}
+          {game.settings.raids && game.settings.raids !== 'off' && <RaidWolf n={n} ringOf={rel} still={reduced} gaze={wolfGaze} />}
         </Stage>
         )}
-        {/* Wolf Raid: the table's light goes down under the name tags while the wolf is near. */}
-        {game.settings.raids && game.settings.raids !== 'off' && <RaidDim reduced={reduced} />}
       </div>
 
       {/* A soft vignette holds the eye on the pile (plan V3.2 Part 2). */}
@@ -590,7 +633,7 @@ export function PaintedGame() {
       )}
 
       {/* A Wolf Raid between two turns (src/engine/raid): its warning, race, choice and fleece, over the table. */}
-      {game.phase === 'raid' && game.raid && <RaidBoard game={game} mySeat={mySeat} name={(seat) => name(String(seat))} />}
+      {game.phase === 'raid' && game.raid && <RaidBoard game={game} mySeat={mySeat} name={(seat) => name(String(seat))} cinema={!reduced && !mobile} />}
 
       {/* Every solo table opens by saying who is at it, so nobody takes the farm's sheep for people. Over the letter card,
           which can sit anywhere the barn's camera puts it. */}

@@ -3190,4 +3190,32 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   that takes wool can change a ranked result; he chose that. The socket takes `raidWord` and `raidChoose` (`act`,
   server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
   must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
+- R6, the raid made frightening (Brian, 2026-12-03: "fully refine the wolf raid thing, make it more exciting/scary, the
+  models for it and just overall are really underwhelming"; docs/raid/R6-scarier.md). It replaces R3's look: the ink
+  wolf in the doors (`WOLF_AT`), `RaidDim`, the tufts that flew to the wolf, the warning card. The raid's rules are unchanged.
+  - The wolf is a dire wolf (voxel/direWolf.ts: body, head, jaw, tail, legs, eyes of their own) on a rig
+    (raid/WolfRig.tsx) that is handed a `WolfPose` every frame. Everything it does is raid/wolfAct.ts, a PURE function
+    of the raid and the clock (`wolfFrame`, `nightAt`, `raidShot`, `wolfHead`): eyes out of the dark, a howl in the
+    doors, a leap over the back seat, circling inside the ring through the race, then charge, rear, bite, shake and
+    out with a mouthful of wool (or a snap at the air and a whine). Never give it state, a spring or a random number:
+    raid/__tests__/wolfAct.test.ts walks whole raids frame by frame for 2 to 10 seats and every victim (no jumps, never
+    in a sheep, the weathervane or a wall, the night easing, the cameras clear).
+  - The night is one full-screen layer in the table's scene that multiplies the picture (RaidWolf.tsx, order 50),
+    blue, RAID_LIGHT (0.22) of the light left; the wolf, its eyes and the tufts draw after it (`WOLF_ORDER` 60) and
+    keep their light. It eases in 0.6 s and out 0.45 s on the game's clock. Nothing flashes or blinks (for children).
+  - Two shots of the raid's own (BarnTable's optional `shot`): the doors for the howl, and the fleece side on (from
+    further back and higher on a tall window). The table's canvas is the top-left part of a view 1.275 times as big
+    (`FRAMING.crop`), so a camera's target is drawn at 64% of the screen, not the middle: place a subject with `aim`
+    in wolfAct.ts. Seats are not evenly spaced (`seatAngles`), so where the wolf stands to fleece is chosen per table
+    (`fleeceStand`).
+  - The warning is `.rd-alarm` (the name torn by three claw marks, large on the left on a computer; a strip on a
+    phone and under reduced motion); the race's clock is a chase track (`.rd-track`); the leader's chip is lit.
+  - Sounds (src/audio/sound.ts, tones only): `raidHowl`, `raidGrowl`, `raidHeart`, `raidTick`, `raidSnap`,
+    `raidWhine`; `raidHush` steps the music back to 0.3 while a raid is up. Test: src/audio/__tests__/raidSound.test.ts.
+  - Engine numbers (raidConfig.ts, fences pinned again): WARNING_MS 2600 (was 1600), LETTER_REVEAL_MS 1500 (1000),
+    STEAL_MS 2200 (1500), RAID_LIGHT 0.22 (0.75). Deploy the website before the server.
+  - Reduced motion: no night, shots or tufts; the wolf stands in the doors while the raid is up. The wolf takes wool,
+    never harms the sheep: no blood, and the sheep's model never changes.
+  - `?preview=raidwolf` (development only) shows the wolf alone. The old `wolfModel` (voxel/characters.ts) is no longer drawn.
+  - Not checked: a real graphics chip or phone, how it sounds, an online room.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).

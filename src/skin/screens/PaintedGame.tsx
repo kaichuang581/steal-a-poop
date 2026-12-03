@@ -723,6 +723,12 @@ function Results({ players, podium }: { players: PlayerView[]; podium: PodiumEnt
   const rematch = useStore((s) => s.rematch);
   const quit = useStore((s) => s.quit);
   const [copied, setCopied] = useState(false);
+  // Play again after a room's game (Brian, 2026-12-03): a queue's player queues again, a lobby goes back to its waiting
+  // room. `held`: someone else has already brought the lobby back, and this end screen is all that is in the way.
+  const queued = useRoomStore((s) => !!s.room?.queue);
+  const asking = useRoomStore((s) => s.entering);
+  const held = useRoomStore((s) => s.held);
+  const again = useRoomStore((s) => s.again);
   // The scoreboard is up at once beside the podium; it can be hidden for a screenshot and shown again.
   const stats = true;
   const [hidden, setHidden] = useState(false);
@@ -799,7 +805,9 @@ function Results({ players, podium }: { players: PlayerView[]; podium: PodiumEnt
               </div>
             )}
             <div className="md-stack sk-final-actions">
-              {mode === 'quick' && <Slab tone="lantern" onClick={rematch}>Same table again</Slab>}
+              {held && <p className="sk-final-note">The lobby is open again.</p>}
+              {mode === 'quick' && <Slab tone="lantern" onClick={rematch} autoFocus>Play again</Slab>}
+              {mode === 'room' && <Slab tone="lantern" onClick={again} disabled={asking} autoFocus data-again>{!asking ? 'Play again' : queued ? 'Finding a game…' : 'Opening the lobby…'}</Slab>}
               <div className="md-row">
                 <Slab onClick={share}>{copied ? 'Copied!' : 'Share'}</Slab>
                 <Slab onClick={quit}>{mode === 'room' ? 'Leave room' : 'Back to the farm'}</Slab>

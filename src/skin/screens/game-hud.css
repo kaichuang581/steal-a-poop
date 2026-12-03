@@ -72,6 +72,9 @@
 .sk-final-days i { width: 10px; height: 10px; background: var(--hm-night-3); }
 .sk-final-days i[data-on] { background: var(--hm-lantern); }
 .sk-final-days i[data-today] { box-shadow: 0 0 0 2px var(--hm-wool); }
+/* The buttons stay in view while the rest of a short board scrolls under them: a phone's board is 56vh, and Play
+   again above Share and Leave had pushed those two under its fold. The face is the board's own (kit/surfaces.css). */
+.sk-final-actions { position: sticky; bottom: 0; z-index: 1; padding-top: 8px; margin-top: -8px; background: var(--hm-night) var(--felt) 0 0 / var(--felt-size); }
 .sk-final-show { position: fixed; z-index: 45; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 640px) {
   .sk-final-wrap { align-items: flex-end; justify-content: center; padding: 10px; }

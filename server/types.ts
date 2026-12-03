@@ -22,6 +22,15 @@ export interface RoomSettings {
 }
 /** The most farm sheep a host can add. The table never seats more than MAX_ROOM_SIZE, people and bots together. */
 export const MAX_BOTS = 7;
+
+/**
+ * Anti-AFK (Brian, 2026-12-03: "dont make it too intense like it disconnects after 5 seconds, but if someone like closes
+ * their computer or closes the browser then make it so they disconnect after a bit"). A player whose page is open but
+ * who gives no sign of life (no key, tap, pointer move, word or chat line) through this many of their own turns in a
+ * row is taken out of the game: a bot takes the seat, as when a player leaves. A closed browser or a sleeping computer
+ * is caught sooner by the connection itself (server/index.ts: the heartbeat, then the reconnect grace).
+ */
+export const AFK_TURNS = 2;
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = { turnsPerRound: 2, lives: 3, twists: true, bots: null, botLevel: 'medium' };
 
 /** Ranked tables (src/lib/ranked.ts has the ladder): people only, started by the server itself. */

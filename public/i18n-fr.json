@@ -460,7 +460,6 @@
  "Run out of time and you lose a wool ball. Lose them all and you freeze solid.": "Si ton temps s’écoule, tu perds une pelote de laine. Perds-les toutes et tu gèles sur place.",
  "Run over": "Course terminée",
  "Running out of time": "À court de temps",
- "Same table again": "Même table encore",
  "Save code": "Code de sauvegarde",
  "Saved.": "Enregistré.",
  "Saved. Rooms you join from now on show the new name.": "Enregistré. Les salons que tu rejoins affichent maintenant le nouveau nom.",
@@ -1196,5 +1195,9 @@
  "Play tonight's Counting Sheep to get a place.": "Joue à Compter les moutons ce soir pour avoir une place.",
  "This month": "Ce mois-ci",
  "letters": "lettres",
- "letter": "lettre"
+ "letter": "lettre",
+ "Finding a game…": "Recherche d’une partie…",
+ "Opening the lobby…": "Ouverture du salon…",
+ "The lobby is open again.": "Le salon est de nouveau ouvert.",
+ "You were away for two turns, so you were taken out of the game.": "Tu étais absent pendant deux tours, tu as donc été retiré de la partie."
 }

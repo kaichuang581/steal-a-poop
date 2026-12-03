@@ -35,6 +35,10 @@ import '../ranked/ranked.css';
 import { TourMarks } from '../tour/TourMarks';
 import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
+import { RaidBoard, RaidDim } from '../raid/RaidBoard';
+import { RaidWolf } from '../raid/RaidWolf';
+import { useTier } from '../perf/tier';
+import { fleeceSound } from '../../audio/sound';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
 import { FrostRim } from '../components/FrostRim';
@@ -111,6 +115,7 @@ export function PaintedGame() {
   // something it shows changes. What follows the clock frame by frame reads it as it draws (model/turnClock.ts).
   const mobile = usePhoneLayout();
   const reduced = useMotionLevel() === 'reduced';
+  const lowTier = useTier() === 'low';
   const deviceHour = useHour();
   const [moods, setMoods] = useState<Record<number, Mood>>({});
   const [moments, setMoments] = useState<BarnMoments>({});
@@ -220,6 +225,22 @@ export function PaintedGame() {
     setFx((list) => [...list.slice(-5), { id, node }]);
     setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), ms);
   };
+  // Wolf Raid's banner (plan 4.4): the fleece names both sheep 800 ms into it, for 1.6 s, with its sound; a raid nobody
+  // won says the wolf leaves hungry. Read from the game's 'raid' events, each once.
+  const raidSeen = useRef(0);
+  useEffect(() => {
+    const fresh = game.events.filter((e) => e.kind === 'raid' && e.id > raidSeen.current);
+    if (!fresh.length) return;
+    raidSeen.current = fresh[fresh.length - 1].id;
+    for (const e of fresh) {
+      if (e.seat !== null && e.amount > 0) {
+        fleeceSound();
+        window.setTimeout(() => flash(<Notice tone="gold" size="lg" title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), 800);
+      } else if (e.seat === null && e.text !== 'A wolf is near!') {
+        flash(<Notice tone="wood" size="md" title={e.text} ms={1600} />, 1600);
+      }
+    }
+  }, [game.eventSeq]);
   // Development only: hold an alarm or one of the moments on screen, for a script to photograph (CLAUDE.md, "The table's
   // moments ..."). Never in the build players load.
   useEffect(() => {
@@ -491,6 +512,8 @@ export function PaintedGame() {
                         {speaking && <i className="sk-say-caret" aria-hidden="true" />}
                       </div>
                     )}
+                    {/* Wolf Raid (plan 1.10): the last raid's victim "wants revenge" until the next raid ends. Only a tag. */}
+                    {game.raidLog?.revenge === Number(p.id) && !p.frozen && <span className="rd-revenge hm rc">wants revenge</span>}
                     <NamePlate
                       tokens name={p.name} you={p.isYou} turn={speaking} frozen={p.frozen} className="sk-seat-plate"
                       // Online, a filled seat is not marked (Brian, 2026-11-14: "dont say they are bots"); offline you chose the bots.
@@ -506,8 +529,11 @@ export function PaintedGame() {
         >
           <PlaceExtras mode={view.mode} reduced={reduced} streak={view.streakDays} />
           {storeMode === 'tour' && <TourMarks speaker={speaker} n={n} />}
+          {game.settings.raids && game.settings.raids !== 'off' && <RaidWolf n={n} ringOf={rel} still={reduced || lowTier} />}
         </Stage>
         )}
+        {/* Wolf Raid: the table's light goes down under the name tags while the wolf is near. */}
+        {game.settings.raids && game.settings.raids !== 'off' && <RaidDim reduced={reduced} />}
       </div>
 
       {/* A soft vignette holds the eye on the pile (plan V3.2 Part 2). */}
@@ -562,6 +588,9 @@ export function PaintedGame() {
         </>
       )}
 
+      {/* A Wolf Raid between two turns (src/engine/raid): its warning, race, choice and fleece, over the table. */}
+      {game.phase === 'raid' && game.raid && <RaidBoard game={game} mySeat={mySeat} name={(seat) => name(String(seat))} />}
+
       {/* Every solo table opens by saying who is at it, so nobody takes the farm's sheep for people. Over the letter card,
           which can sit anywhere the barn's camera puts it. */}
       {game.phase === 'intro' && game.round === 1 && (storeMode === 'quick' || storeMode === 'daily') && (
@@ -580,12 +609,12 @@ export function PaintedGame() {
       {game.phase !== 'gameOver' && !practice && (
         <div className="relative z-20 mt-auto">
           <InputStrip
-            letter={view.letter ?? ''} typed={input.typed} myTurn={input.myTurn}
-            turnName={(view.currentPlayerId || view.nextPlayerId) === '' ? 'Next sheep' : name(view.currentPlayerId || view.nextPlayerId)}
+            letter={input.raiding ? input.raidLetter : view.letter ?? ''} typed={input.typed} myTurn={input.myTurn}
+            turnName={game.phase === 'raid' ? 'The wolf' : (view.currentPlayerId || view.nextPlayerId) === '' ? 'Next sheep' : name(view.currentPlayerId || view.nextPlayerId)}
             onChange={input.onChange} onSubmit={input.submit} acceptKey={input.acceptKey} out={!!game.players[mySeat]?.frozen}
             message={input.message} turnKey={game.turn?.seat}
-            rule={roundRule}
-            onPass={storeMode !== 'tour' && !practice && game.players[mySeat]?.passedRound !== game.round ? () => void useStore.getState().act({ type: 'pass', seat: mySeat }) : undefined}
+            rule={input.raiding ? undefined : roundRule}
+            onPass={storeMode !== 'tour' && !practice && game.phase === 'playing' && game.players[mySeat]?.passedRound !== game.round ? () => void useStore.getState().act({ type: 'pass', seat: mySeat }) : undefined}
             hints={input.learning ? { ideas: input.ideas, onHint: input.hintIdeas, onPick: input.useIdea } : undefined}
           />
         </div>
@@ -711,6 +740,11 @@ function Results({ players, podium }: { players: PlayerView[]; podium: PodiumEnt
                 <b>{me.longestWord ? me.longestWord.toUpperCase() : '–'}</b>
                 <span>Longest word{result?.bests.longest ? `, ${result.beat.longest ? 'new best!' : `best ${result.bests.longest.toUpperCase()}`}` : ''}</span>
               </div>
+              {/* Wolf Raid (plan 1.10): how many raids you won and how often you were fleeced, only when the game had raids. */}
+              {game.settings.raids && game.settings.raids !== 'off' && (<>
+                <div className="sk-final-stat rc-tile"><b>{game.raidLog?.won[mySeat] ?? 0}</b><span>Raids won</span></div>
+                <div className="sk-final-stat rc-tile"><b>{game.raidLog?.fleeced[mySeat] ?? 0}</b><span>Times fleeced</span></div>
+              </>)}
             </div>
             {payout && <PayoutLines payout={payout} className="sk-final-note" />}
             {mode === 'room' && <RewardBanner />}

@@ -11,6 +11,9 @@ import { carriedTurnMs, practiceTurnMs, roundTurnMs, turnDurationMs, wordShiftMs
 import type { Action, ActionResult, Difficulty, EventKind, GameState, Round } from './types';
 import { suggestCorrection } from './typos';
 import { hasPlayableWord, validateWord } from './validation';
+import { advanceRaid, chooseVictim, planRaid, raidNeedsAdvance, raidSettingFor, shouldRaid, startRaid, submitRaidWord } from './raid';
+import type { RaidState } from './raid';
+import { STEAL_MS } from './raid/raidConfig';
 
 export interface EngineContext {
   dict: Dictionary;
@@ -75,7 +78,7 @@ function startTurn(s: GameState, seat: number, t: number, wait = 0) {
   s.turn = { seat, startedAt: t, endsAt, durationMs, botActAt };
 }
 
-function concludeTurn(s: GameState, t: number, wait = 0) {
+function concludeTurn(s: GameState, ctx: EngineContext, t: number, wait = 0) {
   const turn = s.turn!;
   if (s.phase === 'gameOver') { s.turn = null; return; }
   s.players[turn.seat].turnsTaken += 1;
@@ -83,7 +86,70 @@ function concludeTurn(s: GameState, t: number, wait = 0) {
   // Frozen players are skipped, so the round ends once every unfrozen player has used their turns.
   const next = nextSeat(s, turn.seat);
   if (next === null) { s.lastSeat = turn.seat; return endRound(s, t, wait); }
+  // A Wolf Raid comes between two turns: it holds the next sheep's turn back whole, and starts once the bomb that may
+  // have just gone off is done going off (`wait`).
+  const alive = s.players.filter((p) => !p.frozen);
+  const taken = s.players.reduce((n, p) => n + p.turnsTaken, 0);
+  if (shouldRaid({ gap: s.raidGap ?? null, turnsTaken: taken, alive: alive.length, gameOver: false })) {
+    s.raidGap = null;
+    s.phase = 'raid';
+    s.raidNext = next;
+    s.raid = startRaid({
+      seed: s.seed, round: s.round, now: t + wait,
+      sheep: alive.map((p) => ({ seat: p.id, isHuman: p.isHuman, difficulty: p.difficulty, lives: p.lives })),
+      lastFleecedBy: s.raidLog?.lastFleecedBy,
+    }, ctx);
+    emit(s, t + wait, 'raid', null, 'A wolf is near!', 0, s.raid.letter);
+    return;
+  }
   startTurn(s, next, t, wait);
+}
+
+/**
+ * The fleece, as it starts (plan 4.4: the victim's meter drops at once): the victim loses the wool the winning chain
+ * took (never its last: nobody is chosen on one wool, so a raid freezes nobody) and nobody gains any (Kai, 2026-12-02:
+ * wool is destroyed). Once a raid: `raidPaid`.
+ */
+function payRaid(s: GameState) {
+  const r = s.raid;
+  const o = r?.outcome;
+  if (!r || s.raidPaid || !o || o.why !== 'fleeced' || o.winner === null || o.victim === null) return;
+  s.raidPaid = true;
+  const at = r.phase === 'steal' ? r.phaseEndsAt - STEAL_MS : r.phaseEndsAt;
+  const log = s.raidLog ?? { lastFleecedBy: {}, won: {}, fleeced: {} };
+  const victim = s.players[o.victim];
+  if (o.wool > 0) victim.lives = Math.max(1, victim.lives - o.wool);
+  log.lastFleecedBy = { ...log.lastFleecedBy, [o.victim]: o.winner };
+  log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
+  log.fleeced = { ...log.fleeced, [o.victim]: (log.fleeced[o.victim] ?? 0) + 1 };
+  log.revenge = o.victim;
+  s.raidLog = log;
+  emit(s, at, 'raid', o.victim, `${s.players[o.winner].name} fleeced ${victim.name}!`, o.wool);
+}
+
+/** The raid is over. The turn it held back starts now, whole: the raid used no game time. */
+function finishRaid(s: GameState, r: RaidState) {
+  const at = r.phaseEndsAt;
+  const o = r.outcome;
+  payRaid(s);
+  if (!o || o.why !== 'fleeced') {
+    const log = s.raidLog ?? { lastFleecedBy: {}, won: {}, fleeced: {} };
+    if (o?.winner != null) log.won = { ...log.won, [o.winner]: (log.won[o.winner] ?? 0) + 1 };
+    log.revenge = null;
+    s.raidLog = log;
+    emit(s, at, 'raid', null, o?.why === 'no_target' ? 'Every sheep is on its last wool: the wolf leaves with nothing' : 'The wolf leaves hungry', 0);
+  }
+  s.raidPaid = false;
+  s.raid = null;
+  const next = s.raidNext;
+  s.raidNext = null;
+  s.phase = 'playing';
+  if (next == null || s.players[next].frozen) {
+    const after = nextSeat(s, next ?? 0);
+    if (after === null) return endRound(s, at);
+    return startTurn(s, after, at);
+  }
+  startTurn(s, next, at);
 }
 
 /** Wool can't go below zero or above the cap; at zero the sheep freezes. Returns true if it froze. */
@@ -162,11 +228,11 @@ function recordWord(s: GameState, seat: number, word: string, points: number) {
   else if (s.settings.timeCarry === 'less') s.carryMs = -wordShiftMs(word);
 }
 
-function playTurn(s: GameState, seat: number, word: string, t: number) {
+function playTurn(s: GameState, ctx: EngineContext, seat: number, word: string, t: number) {
   recordWord(s, seat, word, word.length);
   s.history.push({ round: s.round, seat, kind: 'play', word, points: 0 });
   emit(s, t, 'play', seat, `${s.players[seat].name}: ${word.toUpperCase()}`, 0, word);
-  concludeTurn(s, t);
+  concludeTurn(s, ctx, t);
 }
 
 /** Who loses wool when a turn runs out: everyone in a normal game; in a practice run only the human, whose one life ends it. */
@@ -197,7 +263,7 @@ function failTurn(s: GameState, seat: number, t: number, ctx: EngineContext) {
     }
   }
   // The bomb has gone off: the table takes a beat before the next fuse is lit.
-  concludeTurn(s, t, AFTERMATH_MS);
+  concludeTurn(s, ctx, t, AFTERMATH_MS);
 }
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
@@ -271,11 +337,11 @@ function runBotTurn(s: GameState, ctx: EngineContext, t: number) {
     // A practice bot can't end the run, so its fumble just hands you a fresh letter at once.
     if (s.mode === 'practice') {
       drawChainLetter(s, ctx, t, `${s.players[turn.seat].name} fumbled`);
-      concludeTurn(s, t);
+      concludeTurn(s, ctx, t);
     }
     return;
   }
-  playTurn(s, turn.seat, plan.word, t);
+  playTurn(s, ctx, turn.seat, plan.word, t);
   // A run never dead-ends on you: the letter the bot leaves always has a legal word.
   if (s.mode === 'practice') ensurePlayable(s, ctx, t);
 }
@@ -292,6 +358,7 @@ export function previewBotTurn(state: GameState, ctx: EngineContext): BotPlan | 
 
 export function needsAdvance(s: GameState, now: number): boolean {
   if (s.phase === 'intro') return s.introEndsAt !== null && now >= s.introEndsAt;
+  if (s.phase === 'raid') return !!s.raid && raidNeedsAdvance(s.raid, now);
   const t = s.turn;
   if (s.phase !== 'playing' || !t) return false;
   return t.endsAt <= now || (t.botActAt !== null && t.botActAt <= now);
@@ -313,8 +380,23 @@ export function advance(state: GameState, ctx: EngineContext, now: number): Game
       // The order keeps going round the table across rounds (Brian, 2026-11-24: turns were being skipped): a round opens
       // with the seat after the one that took the last turn. Round 1 opens with seat 0. Frozen seats are passed over.
       const first = nextSeat(s, s.lastSeat ?? s.players.length - 1);
+      // The round's Wolf Raid, if it has one: after how many of its turns (its own seeded stream, not the game's).
+      const raids = raidSettingFor(s.settings, s.mode, s.seed);
+      if (raids !== 'off') {
+        const turns = s.players.filter((p) => !p.frozen).length * s.settings.turnsPerRound;
+        s.raidGap = planRaid(raids, s.round, turns, s.seed);
+      }
       if (first === null) checkLastSheep(s, at);
       else startTurn(s, first, at);
+      continue;
+    }
+    if (s.phase === 'raid') {
+      if (!s.raid) break;
+      const r = advanceRaid(s.raid, ctx, now);
+      s.raid = r;
+      payRaid(s);
+      if (r.phase !== 'done') break;
+      finishRaid(s, r);
       continue;
     }
     if (s.phase !== 'playing' || !s.turn) break;
@@ -358,6 +440,15 @@ export function replaceWithBot(state: GameState, seat: number, difficulty: Diffi
 export function apply(state: GameState, ctx: EngineContext, action: Action, now: number): ActionResult {
   const s = structuredClone(advance(state, ctx, now));
   const reject = (reason: string): ActionResult => ({ state: s, accepted: false, reason });
+  if (action.type === 'raidWord' || action.type === 'raidChoose') {
+    if (s.phase !== 'raid' || !s.raid) return reject('no_raid');
+    const out = action.type === 'raidWord'
+      ? submitRaidWord(s.raid, ctx, action.seat, action.word, now)
+      : chooseVictim(s.raid, ctx, action.seat, action.target, now);
+    s.raid = out.state;
+    payRaid(s);
+    return out.accepted ? { state: s, accepted: true } : reject(out.reason ?? 'refused');
+  }
   const turn = s.turn;
   if (s.phase !== 'playing' || !turn) return reject('not_playing');
   const player = s.players[action.seat];
@@ -377,7 +468,7 @@ export function apply(state: GameState, ctx: EngineContext, action: Action, now:
         const suggestion = typoFix(v.reason, action.word);
         return suggestion ? { ...reject(v.reason), suggestion } : reject(v.reason);
       }
-      playTurn(s, turn.seat, v.word, now);
+      playTurn(s, ctx, turn.seat, v.word, now);
       return { state: s, accepted: true };
     }
     case 'pass': {
@@ -390,7 +481,7 @@ export function apply(state: GameState, ctx: EngineContext, action: Action, now:
       s.history.push({ round: s.round, seat: turn.seat, kind: 'pass', word: null, points: 0 });
       emit(s, now, 'pass', turn.seat, `${player.name} passed the bomb`);
       s.carryMs = 0;
-      concludeTurn(s, now);
+      concludeTurn(s, ctx, now);
       return { state: s, accepted: true };
     }
     case 'bank':

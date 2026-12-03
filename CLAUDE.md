@@ -3124,3 +3124,57 @@ preview (public/og.png), with two pages on pixel art from spritefusion.com for q
 - A seventh admin avatar (requested by Brian, 2026-12-01, with a photo): id `admin7` (`ADMIN7_AVATAR_ID`), admin-only like the others and a tall photo with
   Kaiyan's treatment (src/skin/assets/admin7-forehead.png, 512 x 1339, hair / stretched forehead band / face), Forehead and Glare sliders kept in
   `sap:admin7-look` on this device; the room sees the default look. Equipped only from the admin panel. The server must be deployed for others to see it.
+
+## Wolf Raid (Kai, 2026-12-02) — plan: docs/raid/PLAN_WOLF_RAID.md
+Brian's request, of 2026-11-30: once a round a wolf howls, every sheep races for the longest word chain in 10 s, and
+the winner fleeces a rival's wool. The R0 survey is docs/raid/R0-survey.md; R1's notes and balance run are
+docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaults, destroy wool only"):
+- Wool is destroyed, never given to the winner: nobody gains wool (2026-11-13) still holds. A chain of 3 to 5 takes
+  one, 6 or more two, and never a sheep's last (a sheep on one wool cannot be chosen).
+- The gap: after a seeded turn between a third and two thirds of the round's turns (a round is every unfrozen sheep x
+  turnsPerRound, not the plan's five).
+- No points: a tie goes to who reached the length first, then the least wool, then a seeded draw; the automatic choice
+  and a bot's are revenge, then the most wool, then a seeded draw. The plan's decision 6 (a point bonus) is dropped.
+- Never X, Z, Q, J, Y, K (CORNER_LETTERS); the raid letter is the plan's list less K, each starting 300+ words.
+- R1 (built): src/engine/raid, pure and time-in, shared by the client and the server. Every number is raidConfig.ts.
+  It draws only from its own streams (`raidStream`: the seed, the round, and 'gap', 'raid' or one per bot,
+  'bot<seat>', so no seat is favoured by its listing), never the game's, so the
+  main game plays the same with raids on. `GameSettings.raids` is stored and read by nothing yet; absent it is
+  RAID_DEFAULT ('normal') where the painted Quick Game passes it, off where nothing does, and `raidSettingFor` makes it off for practice, the tutorial and the Daily Table.
+  src/engine/raid/__tests__/offUnchanged.test.ts pins a recorded game with raids off: R2's hook must keep it green.
+  `npx vite-node tools/raid/balance.ts -- [raids] [easy|medium|hard]` is the plan's balance run.
+- The bots race at the game's own speed (Kai, 2026-12-02): `BOT_RACE` reads `BOT_PROFILES.responseMs` for every
+  word. At that speed easy and medium bots rarely make three words in 10 s, so most raids end hungry
+  (docs/raid/R2-race.md); the levers are RAID_SECONDS and MIN_CHAIN_TO_WIN, Brian's to set after a playtest.
+- R2 (built): the phase `'raid'` in the engine (`raidGap`, `raid`, `raidNext`, `raidLog`; actions `raidWord`,
+  `raidChoose`; events of kind `'raid'`). A game has raids only if its settings say so: no `raids` field is OFF (the
+  classic look, rooms, queues, the daily table, old saves); the painted Quick Game passes RAID_DEFAULT (PaintedHome).
+  The screen is src/skin/raid/RaidBoard.tsx in kit pieces; words go through the table's own bar (useWordInput).
+  R2 is a stop for Brian: he plays it before R3 (the wolf, light, tufts, sound) and R4 (lobby row, French, results).
+- The race is 15 s (Kai, 2026-12-02). At 15 s a person wins most raids against any bot level (docs/raid/R3-look.md);
+  the bots' aims (`BOT_RACE.aim`) cap them. Brian tunes after a playtest.
+- R3 (built, docs/raid/R3-look.md): src/skin/raid/RaidWolf.tsx is a child of BarnTable's scene (BarnTable untouched): the
+  game's voxel wolf (`wolfModel`) unlit in ink 0 with brass eyes, standing in the open back doors (`WOLF_AT`), walking in
+  and out; tufts that fly from the victim TO THE WOLF (wool is destroyed; not to the winner). `RaidDim` is ink at 25%
+  under the name tags. The victim's wool goes as the fleece starts (`payRaid`, `raidPaid` in reducer.ts). The banner is
+  a Notice read from `raid` events. Sounds are made in code like every other (`raidHowl`, `raidTick`, `fleeceSound`).
+  Reduced motion and the Low tier: no walk, no tufts; reduced motion also no dim. The board is top left on a computer.
+  On a 390 x 844 phone it still covers about 40% of the back sheep (plan 4.6 says a third): open, Brian's choice.
+- This machine draws the table in software at about one picture a second: a 1.6 s notice is often not in a screenshot
+  even when it is in the page, and a board that moves on a phase change once failed to paint. Check by hiding the
+  canvas or holding the notice (`window.__notice`), not by trusting one picture.
+- R4 (built, docs/raid/R4-finish.md). Kai, 2026-12-02: "lower the bot aims, then do R4"; asked, chose "raise the
+  caps": `BOT_RACE.aim` is easy 2-5, medium 3-8, hard 4-10. It moved the balance by 2 to 4 points: at the game's own
+  answer times the 15 s clock, not the aim, stops a bot. Custom game's sheet has a "Raids" row (Off, Rare, Normal;
+  spoken label "Wolf raids", too long for the 116 px name column) among the rules Custom shows, not on the default
+  sheet (it made the rows scroll and cut the hint); the lantern stands in for the wolf head. `settings.game.raids` is
+  carried in save codes. `raidLog.revenge` is the last raid's victim until the next raid ends; the table shows
+  "wants revenge" over its tag (`.rd-revenge`). The scoreboard has "Raids won" and "Times fleeced" when the game had
+  raids. French: every raid line is in the swap files (raidText.test.ts checks them and that nothing says "shear").
+- R5 (Kai, 2026-12-03: "pick from the sim"; no playtest yet): RAID_SECONDS is back to 10 and MIN_CHAIN_TO_WIN is 2
+  (was 15 and 3), so a chain of 2 to 5 takes one wool. This is a SIMULATION pick, not a playtest result: the criteria,
+  the sweep and its limits are in docs/raid/R5-tuning.md. No setting of these two numbers makes raids even against
+  Medium bots (an average typist wins about 73%): the bots' answer time is what limits them. Replace these numbers once
+  people have played it.
+- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
+  and the balance (the race's length and the bots' race speed are the levers).

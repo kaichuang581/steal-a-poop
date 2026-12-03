@@ -1,4 +1,5 @@
 import type { GameSettings } from './settings';
+import type { RaidState } from './raid/types';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type Personality = 'cautious' | 'greedy' | 'random';
@@ -18,7 +19,8 @@ export type RoundModifier =
   | 'vowel_double'
   | 'double_points_fast';
 
-export type Phase = 'intro' | 'playing' | 'gameOver';
+/** 'raid': a Wolf Raid holds the table between two turns (src/engine/raid); nobody's fuse is lit. */
+export type Phase = 'intro' | 'playing' | 'raid' | 'gameOver';
 
 /**
  * normal: full rules. practice: a 1v1 speed run against one bot: one life, no rounds, the score is the words you play.
@@ -95,7 +97,9 @@ export type EventKind =
   | 'seatBot'
   | 'lifeLost'
   | 'frozen'
-  | 'gameOver';
+  | 'gameOver'
+  /** A Wolf Raid began, or ended (seat: the victim, amount: wool taken; or no seat when the wolf left hungry). */
+  | 'raid';
 
 export interface GameEvent {
   id: number;
@@ -135,6 +139,16 @@ export interface GameState {
   /** How many sheep in a row have run out of time on `letter` (normal games): at STUCK_LIMIT the chain moves on. */
   stuck?: { letter: string; count: number } | null;
   trap: Trap | null;
+  /** Wolf Raid: after how many of this round's turns its raid comes, or null (none, or it has been). */
+  raidGap?: number | null;
+  /** The raid on now (phase 'raid'), and the seat whose turn it holds back. */
+  raid?: RaidState | null;
+  raidNext?: number | null;
+  /** The raid's fleece has been taken from the victim (as the steal begins, not when the raid ends). */
+  raidPaid?: boolean;
+  /** Who last fleeced each seat (a bot's revenge), and each seat's raids won and times fleeced (the results' lines). */
+  /** `revenge`: the last raid's victim, who "wants revenge" until the next raid ends (plan 1.10); only a tag. */
+  raidLog?: { lastFleecedBy: Record<number, number>; won: Record<number, number>; fleeced: Record<number, number>; revenge?: number | null };
   history: ChainEntry[];
   events: GameEvent[];
   eventSeq: number;
@@ -145,7 +159,10 @@ export type Action =
   | { type: 'play'; seat: number; word: string }
   | { type: 'bank'; seat: number }
   /** Hand the bomb to the next sheep without playing a word: once a round, and they get the fuse that is left. */
-  | { type: 'pass'; seat: number };
+  | { type: 'pass'; seat: number }
+  /** Wolf Raid: a word for this sheep's chain in the race, and the winner's choice of whom to fleece. */
+  | { type: 'raidWord'; seat: number; word: string }
+  | { type: 'raidChoose'; seat: number; target: number };
 
 export interface ActionResult {
   state: GameState;

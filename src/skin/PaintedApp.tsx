@@ -52,6 +52,8 @@ const PropBoard = DEV ? lazy(() => import('./scene/style/PropPreview').then((m) 
 const RoomPreview = DEV ? lazy(() => import('./rooms/RoomPreview').then((m) => ({ default: m.RoomPreview }))) : null;
 const PenPreview = DEV ? lazy(() => import('./rooms/PenStage').then((m) => ({ default: () => <m.PenStage guests={['sheep', 'cow', 'pig', 'chicken'].map((avatar, i) => ({ id: `p${i}`, name: ['Brian', 'Maple', 'Barley', 'Tansy'][i], avatar, you: i === 0, host: i === 0 }))} max={10} reduced={false} phone={innerWidth < 640} frame={null} /> }))) : null;
 // ?preview=farmer: the farmer board (docs/dream/01-farmer.md, section 2): the model beside Brian's sheet, the match, his poses.
+// ?preview=raidwolf: the raid's wolf alone, in each of its poses, beside a sheep for its size (development only).
+const RaidWolfPreview = DEV ? lazy(() => import('./raid/RaidWolfPreview')) : null;
 const FarmerBoard = DEV ? lazy(() => import('./dream/FarmerBoard').then((m) => ({ default: m.FarmerBoard }))) : null;
 // ?preview=dreamprops&board=farm|world2|world3|obstacles: the dream's voxel models alone (docs/dream/v3/03, section 9).
 const DreamPropBoard = DEV ? lazy(() => import('./dream/world3d/DreamPropBoard').then((m) => ({ default: m.DreamPropBoard }))) : null;
@@ -215,6 +217,7 @@ export function PaintedApp() {
   if (PREVIEW === 'models' && TpModelPreview) return <Suspense fallback={null}><TpModelPreview /></Suspense>;
   if (PREVIEW === 'palette' && PaletteSwatches) return <Suspense fallback={null}><PaletteSwatches /></Suspense>;
   if (PREVIEW === 'boards' && BoardsPreview) return <Suspense fallback={null}><BoardsPreview /></Suspense>;
+  if (PREVIEW === 'raidwolf' && RaidWolfPreview) return <Suspense fallback={null}><RaidWolfPreview /></Suspense>;
   if (PREVIEW === 'wendigo') return <div style={{ position: 'fixed', inset: 0 }}><WendigoPreviewCanvas /></div>;
   // A ?join=CODE address joins that room once the player is signed in and online.
   // The start screen is always the first thing: nothing to get through before it. The name is picked there, and signing

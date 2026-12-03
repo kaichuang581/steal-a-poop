@@ -24,6 +24,7 @@ import type { RoomAnchors } from './BedroomBubble';
 import { DreamStage } from './DreamStage';
 import type { FenceView, Phase } from './DreamStage';
 import { dreamLink, useDreamUi } from './dreamStore';
+import { sendDreamRun } from './dreamScores';
 import { flyTiles } from './fly';
 import { Fx } from './Fx';
 import type { FxHandle } from './Fx';
@@ -254,12 +255,18 @@ export function DreamScreen() {
     const L = live.current;
     setPhase('results');
     if (practice) recordPracticeBest(L.count);
-    else setStreak(recordDream(recordOf(L, night, !!repair)));
+    else {
+      setStreak(recordDream(recordOf(L, night, !!repair)));
+      if (!repair) void sendDreamRun(night, L.words.slice(0, L.count));
+    }
   }, [practice, night, repair]);
 
   // Leaving mid-dream still uses up the try, with what was counted so far.
   useEffect(() => () => {
-    if (['running', 'crashed', 'drifting'].includes(phaseRef.current) && !practice) recordDream(recordOf(live.current, night, !!repair));
+    if (['running', 'crashed', 'drifting'].includes(phaseRef.current) && !practice) {
+      recordDream(recordOf(live.current, night, !!repair));
+      if (!repair) void sendDreamRun(night, live.current.words.slice(0, live.current.count));
+    }
   }, [practice, night, repair]);
 
   // ---------- typing ----------
@@ -304,6 +311,7 @@ export function DreamScreen() {
       if (layer && !reduced) flyTiles(layer, [...layer.parentElement!.querySelectorAll('.dr-tray .dr-tile--typed')].map((el) => ({ ch: el.textContent ?? '', from: el.getBoundingClientRect() })), () => signRect(index), landed);
       a.locked = true;
       a.word = w;
+      L.words[a.index] = w;
       L.used.add(w);
       L.longest = Math.max(L.longest, w.length);
       L.typed = '';

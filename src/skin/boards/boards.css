@@ -53,6 +53,9 @@
 }
 .lb-plate-score, .lb-plate-none { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 calc(12.5 * var(--u))/1.1 var(--skin-font-body); color: var(--hm-night); }
 .lb-plate-score .lb-tier { display: inline-block; margin-right: calc(5 * var(--u)); vertical-align: -0.2em; }
+/* Counting Sheep's plates: Brian's sheep head beside the count, as a rank's badge is beside the points. */
+.lb-plate-sheep { display: inline-block; margin-right: calc(5 * var(--u)); vertical-align: -0.2em; line-height: 0; }
+.lb-plate-sheep > img { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
 .lb[data-phone] .lb-plate { justify-content: center; width: var(--max); min-width: 0; padding: 0 8px var(--depth); }
 .lb[data-phone] .lb-plate-name { font-size: clamp(12px, calc((var(--max) - 16px) / (var(--n) * 0.68)), 15px); }
 .lb[data-phone] .lb-plate-text { align-items: center; max-width: 100%; }
@@ -174,7 +177,7 @@
 .lb[data-phone] .lb-ribbon::after { display: none; }
 
 /* This week / All time: two slabs in a sunk well; and the same toggle for showing yourself, in the info card. */
-.lb-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s); height: calc(38 * var(--u)); padding: var(--s); box-sizing: border-box; }
+.lb-toggle { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: var(--s); height: calc(38 * var(--u)); padding: var(--s); box-sizing: border-box; }
 .lb-toggle > .hm-slab { --depth: var(--s); height: calc(29 * var(--u)); min-width: 0; padding: 0 calc(10 * var(--u)) var(--depth); font: 800 calc(13 * var(--u))/1 var(--skin-font-body); white-space: nowrap; }
 .lb-toggle--wide { width: 100%; margin-top: calc(10 * var(--u)); }
 .lb-toggle--small { height: calc(34 * var(--u)); margin-top: calc(8 * var(--u)); }

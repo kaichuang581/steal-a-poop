@@ -35,6 +35,8 @@ export interface Live extends StageLive {
   count: number;
   longest: number;
   used: Set<string>;
+  /** The word that cleared each fence, by the fence's place in the night: what the leaderboards check a score with. */
+  words: string[];
   /** Fences reached, cleared or knocked flat. */
   reached: number;
   /** The positions of the bumps so far. */
@@ -47,7 +49,7 @@ export function freshLive(seed: string): Live {
   const first = fenceAt(seed, 0);
   return {
     fences: [{ f: first, index: 0, x: SX + FIRST_FENCE_AHEAD, locked: false, passed: false, jumped: false, word: '', knockedAt: null }],
-    next: 1, typed: '', wrongUntil: 0, say: '', count: 0, longest: 0, used: new Set(), speed: speedAt(0), dist: 0, jumpAt: null, t: 0, crashAt: null,
+    next: 1, typed: '', wrongUntil: 0, say: '', count: 0, longest: 0, used: new Set(), words: [], speed: speedAt(0), dist: 0, jumpAt: null, t: 0, crashAt: null,
     reached: 0, bumps: [], stumbleUntil: 0, asleepAt: null, deepAt: null,
   };
 }

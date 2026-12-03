@@ -12,11 +12,14 @@ import { useAvatar } from '../avatars/store';
 import { CloseIcon } from '../components/Icons';
 import { useMotionLevel } from '../hooks/useAmbient';
 import { usePageHistory } from '../hooks/usePageHistory';
+import { localDateKey } from '../hooks/useToday';
+import { dreamRunsSent } from '../dream/dreamScores';
 import { SceneBoundary } from '../perf/SceneBoundary';
 import type { Board as LevelBoard } from '../profile/Profile';
 import { apiToken, useRanked } from '../ranked/rankedStore';
 import { levelOf } from '../shop/economy';
 import { useWallet } from '../shop/store';
+import { SheepHead } from '../rooms/penArt';
 import { Icon, InfoGlyph, Padlock, Rosette, Snowflake, TierIcon } from './art';
 import { BoardFrame, Lights, SnowCap } from '../kit/surfaces';
 import type { IconName } from './art';
@@ -26,8 +29,8 @@ import './boards.css';
 /** The stage is three.js: it comes after the page, which is up and readable before it. */
 const BoardStage = lazy(() => import('./BoardStage'));
 
-export type BoardTab = 'ranked' | 'wins' | 'level';
-export type Period = 'day' | 'week' | 'all';
+export type BoardTab = 'ranked' | 'wins' | 'level' | 'dream';
+export type Period = 'day' | 'week' | 'month' | 'all';
 
 /**
  * One line of a board, whichever board it is: a place, a name, the big figure (`score`: ranked points, wins or XP) and
@@ -39,6 +42,7 @@ export interface Sheet { lines: Line[]; place: number | null; mine?: { score: nu
 
 interface RankedBoard { top: Array<{ place: number; name: string; rating: number; games: number; wins: number; you: boolean }>; you: { place: number; of: number } | null }
 interface WinsBoard { rows: Array<{ rank: number; name: string; value: number; games: number }> }
+interface DreamBoard { top: Array<{ place: number; name: string; sheep: number; longest: number; you: boolean }>; you: { place: number; sheep: number; longest: number } | null }
 
 /** The ranked ladder (GET /api/ranked/top, or /api/ranked/board without a login): points, and the games behind them. */
 export function rankedSheet(b: RankedBoard): Sheet {
@@ -50,6 +54,14 @@ export function levelSheet(b: LevelBoard): Sheet {
     lines: b.top.map((r) => ({ place: r.place, name: r.name, score: r.xp, extra: r.level, you: r.you })),
     place: b.you?.place ?? null,
     ...(b.you ? { mine: { score: b.you.xp, extra: levelOf(b.you.xp).level } } : {}),
+  };
+}
+/** Counting Sheep (GET /api/dream/top, or /api/dream/board without a login): sheep in one dream, and its longest word. */
+export function dreamSheet(b: DreamBoard): Sheet {
+  return {
+    lines: b.top.map((r) => ({ place: r.place, name: r.name, score: r.sheep, extra: r.longest, you: r.you })),
+    place: b.you?.place ?? null,
+    ...(b.you ? { mine: { score: b.you.sheep, extra: b.you.longest } } : {}),
   };
 }
 /** Online wins (GET /api/leaderboard/:period, public). It carries no ids, so "you" is the row with your own name. */
@@ -74,6 +86,7 @@ export const BOARDS_DEMO = import.meta.env.DEV && typeof location !== 'undefined
 const DEMO_NAMES = ['kxln', 'owen2008', 'bigmayafan18', 'realfrog', 'libo', 'its_tansy', 'Pip', 'MapleLeafKid', 'barley_bun', 'thegoatjo', 'lilwool09', 'SnowyHollow'];
 function demoSheet(tab: BoardTab): Sheet {
   if (tab === 'wins') return winsSheet({ rows: DEMO_NAMES.map((name, i) => ({ rank: i + 1, name, value: 212 - i * 12, games: 323 - i * 15 })) } as unknown as WinsBoard, null);
+  if (tab === 'dream') return dreamSheet({ top: DEMO_NAMES.map((name, i) => ({ place: i + 1, name, sheep: 64 - i * 5, longest: 11 - (i % 5), you: false })), you: null });
   if (tab === 'ranked') return rankedSheet({ top: DEMO_NAMES.map((name, i) => ({ place: i + 1, name, rating: 2240 - i * 97, games: 300 - i * 11, wins: 120 - i * 5, you: false })), you: null } as unknown as RankedBoard);
   return levelSheet({ top: DEMO_NAMES.map((name, i) => ({ place: i + 1, name, xp: 96000 - i * 5300, level: 41 - i * 2, you: false })), players: 2431, you: null } as unknown as LevelBoard);
 }
@@ -90,12 +103,16 @@ const kept = new Map<string, { at: number; sheet: Sheet }>();
 async function read(tab: BoardTab, period: Period, me: string | null): Promise<Sheet> {
   if (BOARDS_DEMO) return demoSheet(tab);
   if (tab === 'wins') return winsSheet(await api<WinsBoard>('GET', `/api/leaderboard/${period}?metric=wins`, null), me);
-  const [mine, open] = tab === 'ranked' ? ['/api/ranked/top', '/api/ranked/board'] : ['/api/barn/top', '/api/barn/board'];
+  // Counting Sheep's "today" is the player's own night: everyone with that date dreamt the same fences.
+  const ask = tab === 'dream' ? `?period=${period}&date=${localDateKey(new Date())}` : '';
+  const [mine, open] = tab === 'ranked' ? ['/api/ranked/top', '/api/ranked/board'] : tab === 'dream' ? ['/api/dream/top', '/api/dream/board'] : ['/api/barn/top', '/api/barn/board'];
   const token = await apiToken();
-  const raw = await (token ? api<unknown>('GET', mine, token).catch(() => api<unknown>('GET', open, null)) : api<unknown>('GET', open, null));
-  return tab === 'ranked' ? rankedSheet(raw as RankedBoard) : levelSheet(raw as LevelBoard);
+  const raw = await (token ? api<unknown>('GET', mine + ask, token).catch(() => api<unknown>('GET', open + ask, null)) : api<unknown>('GET', open + ask, null));
+  return tab === 'ranked' ? rankedSheet(raw as RankedBoard) : tab === 'dream' ? dreamSheet(raw as DreamBoard) : levelSheet(raw as LevelBoard);
 }
 
+/** The Counting Sheep tab and its column: the French screen's swap would make "Sheep" the animal's name, one "Mouton". */
+const SHEEP = getLang() === 'fr' ? 'Moutons' : 'Sheep';
 /** Each board: its tab, its title on the ribbon, the line under it, the column heads, and how to get a place on it. */
 /** A board already in hand when the page opens (the tests draw every tab this way), and the info card open or not. */
 export interface Start { tab: BoardTab; sheet?: Sheet; info?: boolean }
@@ -104,9 +121,17 @@ const TABS: { id: BoardTab; icon: IconName; label: string; title: string; sub: s
   { id: 'ranked', icon: 'ranked', label: 'Ranked', title: 'Ranked ladder', sub: 'By ranked points', cols: ['Rank', 'Points'], hint: 'Play a ranked game to get a place.' },
   { id: 'wins', icon: 'wins', label: 'Wins', title: 'Most wins', sub: '', cols: ['Games', 'Wins'], hint: 'Win a game from the queue or in a lobby.' },
   { id: 'level', icon: 'level', label: 'Level', title: 'Highest level', sub: 'By XP from games', cols: ['Level', 'XP'], hint: 'Finish a game to get a place.' },
+  // Brian, 2026-12-03: "an extra section where people can see the highest counting sheep score for day, month, and all time".
+  { id: 'dream', icon: 'dream', label: SHEEP, title: 'Counting Sheep', sub: 'Most sheep in one dream', cols: ['Longest', SHEEP], hint: "Play tonight's Counting Sheep to get a place." },
 ];
-// No Today (Brian, 2026-11-14: "remove the today option from the leaderboards"): the server still answers /day.
-const PERIODS: [Period, string][] = [['week', 'This week'], ['all', 'All time']];
+/** The "when" choices of the boards that have them. Wins has no Today (Brian, 2026-11-14: "remove the today option from
+ *  the leaderboards"; the server still answers /day); Counting Sheep has Today, its own night (Brian, 2026-12-03). */
+const PERIODS: Partial<Record<BoardTab, [Period, string][]>> = {
+  wins: [['week', 'This week'], ['all', 'All time']],
+  dream: [['day', 'Today'], ['month', 'This month'], ['all', 'All time']],
+};
+/** Which board a tab and its "when" make: the key its lines are kept and drawn under. */
+const keyOf = (tab: BoardTab, wins: Period, dream: Period) => (tab === 'wins' ? `wins:${wins}` : tab === 'dream' ? `dream:${dream}` : tab);
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 /**
@@ -135,6 +160,7 @@ function useScreen() {
 function third(tab: BoardTab, l: { score: number; extra: number }, badge = 24): ReactNode {
   if (tab === 'ranked') return <><TierIcon tier={rankOf(l.score).tier} height={badge} /><span>{rankOf(l.score).label}</span></>;
   if (tab === 'wins') return <span><span className="lb-num">{fmt(l.extra)}</span> {l.extra === 1 ? 'game' : 'games'}</span>;
+  if (tab === 'dream') return <span><span className="lb-num">{fmt(l.extra)}</span> {l.extra === 1 ? 'letter' : 'letters'}</span>;
   return <span>Level <span className="lb-num">{fmt(l.extra)}</span></span>;
 }
 
@@ -154,9 +180,10 @@ export function Leaderboards({ onClose, start }: { onClose: () => void; start?: 
   const reduced = useMotionLevel() === 'reduced';
   const [tab, setTab] = useState<BoardTab>(start?.tab ?? 'ranked');
   const [period, setPeriod] = useState<Period>('week');
+  const [dreamPeriod, setDreamPeriod] = useState<Period>('day');
   const [sheet, setSheet] = useState<Sheet | 'loading' | 'off' | 'error'>(start?.sheet ?? 'loading');
   // The last board that came in, and which board it was: it stays up (dimmed) while the next one is asked for.
-  const [shown, setShown] = useState<{ tab: BoardTab; key: string; sheet: Sheet } | null>(start?.sheet ? { tab: start.tab, key: start.tab === 'wins' ? 'wins:week' : start.tab, sheet: start.sheet } : null);
+  const [shown, setShown] = useState<{ tab: BoardTab; key: string; sheet: Sheet } | null>(start?.sheet ? { tab: start.tab, key: keyOf(start.tab, 'week', 'day'), sheet: start.sheet } : null);
   const wallet = useWallet();
   const avatar = useAvatar();
   const localName = useStore((s) => s.settings.name);
@@ -165,7 +192,7 @@ export function Leaderboards({ onClose, start }: { onClose: () => void; start?: 
   const rated = useRanked((s) => s.me);
   const signedIn = authEnabled() && authStatus === 'ready' && !!profile;
   const me = signedIn ? profile.nickname : null;
-  const key = tab === 'wins' ? `wins:${period}` : tab;
+  const key = keyOf(tab, period, dreamPeriod);
   const close = useRef<HTMLButtonElement>(null);
   const win = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLSpanElement>(null);
@@ -182,11 +209,13 @@ export function Leaderboards({ onClose, start }: { onClose: () => void; start?: 
   useEffect(() => {
     let live = true;
     const done = (s: Sheet) => { setSheet(s); setShown({ tab, key, sheet: s }); };
-    const hit = kept.get(`${key}|${me ?? ''}`);
+    // A Counting Sheep board is kept per night, and asked again after a run of yours has gone in.
+    const store = `${key}|${me ?? ''}${tab === 'dream' ? `|${localDateKey(new Date())}|${dreamRunsSent()}` : ''}`;
+    const hit = kept.get(store);
     if (hit && Date.now() - hit.at < FRESH_MS) return done(hit.sheet);
     setSheet('loading');
-    read(tab, period, me).then(
-      (s) => { kept.set(`${key}|${me ?? ''}`, { at: Date.now(), sheet: s }); if (live) done(s); },
+    read(tab, tab === 'dream' ? dreamPeriod : period, me).then(
+      (s) => { kept.set(store, { at: Date.now(), sheet: s }); if (live) done(s); },
       // A game server from before this page has no such address (ranked play, or a board read without a login):
       // say the board is not on yet, do not call it an error.
       (e) => { if (live) { setSheet(e instanceof ApiError && e.status === 404 ? 'off' : 'error'); setShown(null); } },
@@ -238,6 +267,7 @@ export function Leaderboards({ onClose, start }: { onClose: () => void; start?: 
               <span className="lb-plate-score">
                 {showTab === 'ranked' ? <><TierIcon tier={rankOf(l.score).tier} height={16} /><span className="lb-num">{fmt(l.score)}</span></>
                   : showTab === 'wins' ? <><span className="lb-num">{fmt(l.score)}</span> {l.score === 1 ? 'win' : 'wins'}</>
+                  : showTab === 'dream' ? <><span className="lb-plate-sheep"><SheepHead px={2} /></span><span className="lb-num">{fmt(l.score)}</span></>
                   : <><span className="lb-num">{fmt(l.score)}</span> XP</>}
               </span>
             </>
@@ -291,7 +321,8 @@ export function Leaderboards({ onClose, start }: { onClose: () => void; start?: 
           <div className="lb-headline">
             <h2 className="lb-ribbon"><i className="lb-ribbon-face" aria-hidden="true" /><Icon name={at.icon} /><span ref={title}>{at.title}</span></h2>
             <div className="lb-tools">
-              {tab === 'wins' && desk && <When period={period} onPick={setPeriod} />}
+              {tab === 'wins' && desk && <When options={PERIODS.wins!} period={period} onPick={setPeriod} />}
+              {tab === 'dream' && desk && <When options={PERIODS.dream!} period={dreamPeriod} onPick={setDreamPeriod} />}
               <div className="lb-info" ref={infoBox} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && info === 'hover') setInfo('none'); }}>
                 <button type="button" className="lb-info-btn hm-slab hm-slab--night" aria-label="Privacy" aria-expanded={info !== 'none'} aria-controls="lb-info-card"
                   onPointerEnter={(e) => { if (e.pointerType === 'mouse' && info === 'none') setInfo('hover'); }}
@@ -322,7 +353,8 @@ export function Leaderboards({ onClose, start }: { onClose: () => void; start?: 
             </div>
           </div>
           {at.sub && <p className="lb-sub">{at.sub}</p>}
-          {tab === 'wins' && !desk && <When period={period} onPick={setPeriod} wide />}
+          {tab === 'wins' && !desk && <When options={PERIODS.wins!} period={period} onPick={setPeriod} wide />}
+          {tab === 'dream' && !desk && <When options={PERIODS.dream!} period={dreamPeriod} onPick={setDreamPeriod} wide />}
         </div>
         <div className="lb-divider" aria-hidden="true"><span className="lb-flake"><Snowflake /></span></div>
         <div className="lb-cols lb-well" aria-hidden="true">
@@ -408,11 +440,11 @@ function TabLabel({ text, u }: { text: string; u: number }) {
   return <span ref={ref} className="lb-tab-label">{text}</span>;
 }
 
-/** This week or all time, for the Wins board: two slabs in a sunk well. */
-function When({ period, onPick, wide = false }: { period: Period; onPick: (p: Period) => void; wide?: boolean }) {
+/** When the board covers (this week or all time for Wins; today, this month or all time for Counting Sheep): slabs in a sunk well. */
+function When({ options, period, onPick, wide = false }: { options: [Period, string][]; period: Period; onPick: (p: Period) => void; wide?: boolean }) {
   return (
-    <div role="group" aria-label="When" className={`lb-toggle lb-well ${wide ? 'lb-toggle--wide' : ''}`}>
-      {PERIODS.map(([p, label]) => (
+    <div role="group" aria-label="When" className={`lb-toggle lb-well ${wide ? 'lb-toggle--wide' : ''}`} style={{ '--n': options.length } as CSSProperties}>
+      {options.map(([p, label]) => (
         <button key={p} type="button" aria-pressed={period === p} className={`hm-slab ${period === p ? 'hm-slab--lantern hm-knit' : 'hm-slab--night'}`} onClick={() => onPick(p)}>{label}</button>
       ))}
     </div>

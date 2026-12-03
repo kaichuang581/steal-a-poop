@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { fmt, Leaderboards, levelSheet, rankedSheet, screenOf, winsSheet } from '../Leaderboards';
+import { dreamSheet, fmt, Leaderboards, levelSheet, rankedSheet, screenOf, winsSheet } from '../Leaderboards';
 
 const src = (path: string) => readFileSync(path, 'utf8');
 /** `text` split at `sep` where no bracket is open (a shadow's parts, a list of shadows). */
@@ -57,6 +57,17 @@ describe('a board, as the page lists it', () => {
     expect(guest.place).toBeNull();
   });
 
+  it('Counting Sheep: sheep in one dream as the big figure, its longest word beside it, and your best past the list', () => {
+    const top = [{ place: 1, name: 'Ann', sheep: 47, longest: 9, you: false }, { place: 2, name: 'Bo', sheep: 12, longest: 6, you: true }];
+    expect(dreamSheet({ top, you: { place: 2, sheep: 12, longest: 6 } }).lines).toEqual([
+      { place: 1, name: 'Ann', score: 47, extra: 9, you: false }, { place: 2, name: 'Bo', score: 12, extra: 6, you: true },
+    ]);
+    const far = dreamSheet({ top: [], you: { place: 340, sheep: 3, longest: 4 } });
+    expect(far.place).toBe(340);
+    expect(far.mine).toEqual({ score: 3, extra: 4 });
+    expect(dreamSheet({ top, you: null }).place).toBeNull();
+  });
+
   it('numbers are grouped in the game\'s language, figures of one width', () => {
     expect(fmt(96000)).toBe('96,000');
     expect(src('src/skin/boards/boards.css')).toMatch(/font-variant-numeric: lining-nums tabular-nums/);
@@ -83,12 +94,12 @@ describe('the leaderboards page', () => {
   const stage = code('src/skin/boards/BoardStage.tsx');
   const island = code('src/skin/boards/island.ts');
 
-  it('is a bar with the title tag, three tabs and the way out, over the sky, and one board with its ribbon', () => {
+  it('is a bar with the title tag, four tabs and the way out, over the sky, and one board with its ribbon', () => {
     expect(page).toMatch(/class="lb"/);
     expect(page).toContain('class="lb-bar"');
     expect(page).toContain('lb-titletag hm-slab hm-knit lb-static');
-    expect(page.match(/role="tab"/g)).toHaveLength(3);
-    for (const label of ['Ranked', 'Wins', 'Level']) expect(page).toContain(`>${label}</span>`);
+    expect(page.match(/role="tab"/g)).toHaveLength(4);
+    for (const label of ['Ranked', 'Wins', 'Level', 'Sheep']) expect(page).toContain(`>${label}</span>`);
     expect(page).toMatch(/data-tab="ranked" aria-selected="true"/);
     expect(page).toMatch(/lb-tab hm-slab hm-knit hm-slab--lantern/);
     expect(page).toContain('aria-label="Close"');
@@ -207,10 +218,19 @@ describe('friends live on the profile', () => {
     expect(home).not.toMatch(/FriendsIcon|aria-label="Friends|social\/Hub/);
   });
 
-  it('the Wins board offers This week and All time, no Today', () => {
+  // Brian, 2026-11-14: "remove the today option from the leaderboards" (of Wins); 2026-12-03: Counting Sheep's board has
+  // "day, month, and all time". Today is that board's alone.
+  it('the Wins board offers This week and All time, no Today; Counting Sheep offers Today, This month and All time', () => {
     const lb = src('src/skin/boards/Leaderboards.tsx');
-    expect(lb).toContain("const PERIODS: [Period, string][] = [['week', 'This week'], ['all', 'All time']];");
-    expect(lb).not.toContain("'Today'");
+    expect(lb).toContain("wins: [['week', 'This week'], ['all', 'All time']],");
+    expect(lb).toContain("dream: [['day', 'Today'], ['month', 'This month'], ['all', 'All time']],");
+    expect(lb.match(/'Today'/g)).toHaveLength(1);
+    const dream = renderToStaticMarkup(<Leaderboards onClose={() => undefined} start={{ tab: 'dream', sheet: dreamSheet({ top: [], you: null }) }} />);
+    for (const label of ['Today', 'This month', 'All time']) expect(dream).toContain(`>${label}</button>`);
+    expect(dream).toContain('Counting Sheep');
+    expect(dream).toContain("Play tonight&#x27;s Counting Sheep to get a place.");
+    const wins = renderToStaticMarkup(<Leaderboards onClose={() => undefined} start={{ tab: 'wins', sheet: winsSheet({ rows: [] }, null) }} />);
+    expect(wins).not.toContain('>Today</button>');
   });
 
   it('a lobby is reached by its code or link: there is no friends list to invite from, in either look', () => {

@@ -3191,3 +3191,16 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
   must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
+
+## Three tries a night (Brian, 2026-12-03: "can u make it so that u can do countign sheep 3 times a day instead of 1")
+- `DREAM_TRIES` (3) in src/dream/daily.ts. Starting a run uses a try (`markDreamStarted` counts them in the record's new
+  `tries` field; a record from before has one). Every try is the night's own seed, so the same fences as everyone.
+- The night's record keeps the best run (`withRun`: more sheep, then the farmer asleep, then the longer word); Home's
+  badge and share read it. The streak counts the night once, however many tries.
+- Each try is paid once under its own id: `dream:<seed>` for the first, `dream:<seed>:2` and `:3` after (the server's
+  `readGameId` already takes them). At most 3 x 50 coins, under the daily cap. Admin's extra runs reuse `:3`, so pay nothing.
+- Home: "N tries left" on the item while any are left, then "Share dream" as before. The results board has "Dream again"
+  (its own row, the main button) while tries are left; last night's repaired dream keeps one try.
+- A repair begun after tonight's dream no longer wipes tonight's record (`markDreamStarted` leaves a newer record alone).
+- Choices of mine, for Brian to overrule: same fences every try (not a new dream each time), best run kept, each try paid.
+  Tests: src/dream/__tests__/tries.test.ts. src/dream is fenced: fences.json was pinned again for daily.ts and the test.

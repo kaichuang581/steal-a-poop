@@ -14,7 +14,7 @@ import './hud-guide.css';
  * Table's place, and there is a save code and a Trading Post to speak of.
  */
 export const GUIDE_WORDS = GLOSSARY.map((g) => (g.term === 'Daily Table'
-  ? { term: 'Counting Sheep', def: 'One dream a night, new at midnight, with the same fences for everyone. Each fence shows the start of a word: type any real word that begins with those letters and the sheep jumps it. The first bump wakes the farmer.' }
+  ? { term: 'Counting Sheep', def: 'Three tries a night at one dream, new at midnight, with the same fences for everyone; your best run counts. Each fence shows the start of a word: type any real word that begins with those letters and the sheep jumps it. The first bump wakes the farmer.' }
   : g));
 export const GUIDE_QUESTIONS = FAQ.map((f) => (f.q === 'Is my progress saved?'
   ? { q: f.q, a: 'Your name, settings, bests and dream streak are kept in this browser, so clearing site data erases them. A save code (in Settings) carries them to another browser. If you sign in, your account keeps your name, Wool Coins, Trading Post items, rank and friends.' }

@@ -4,6 +4,7 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Counting Sheep gives three tries a night instead of one. Every try is tonight's dream with the same fences; your best run is what Home shows and shares, and each try pays its own Wool Coins. The results board has a "Dream again" button while tries are left.
 - Wolf Raids have their own wolf-head icon: on the Raids setting, the raid board and the raid banners.
 - Every sheep icon is Brian's own sheep head: the lobby's seat row and Players heading, the profile, and Counting Sheep's counter and start board no longer use drawn stand-ins.
 - Wolf Raids are on in online games too: the casual queue, lobbies and ranked.

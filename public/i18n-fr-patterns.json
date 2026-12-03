@@ -254,4 +254,10 @@
 ["^Moon shows: (\\d+)$","Spectacles de lune : $1"],
 ["^\\+(\\d+) more$","+$1 de plus"],
 ["^Each pays once, with \\+(\\d+) Bells$", "Chacun paie une fois, avec +$1 cloches"],
-["^XP to level (\\d+)$", "XP avant le niveau $1"]]
+["^XP to level (\\d+)$", "XP avant le niveau $1"],
+["^Dream again: 1 try left$", "Rêver encore : 1 essai restant"],
+["^Dream again: (\\d+) tries left$", "Rêver encore : $1 essais restants"],
+["^1 try left$", "1 essai restant"],
+["^(\\d+) tries left$", "$1 essais restants"],
+["^Tonight's best: (\\d+) sheep\\. (\\d+) of (\\d+) tries left; your best run counts\\.$", "Meilleur score de ce soir : $1 moutons. Il te reste $2 essais sur $3 ; ta meilleure partie compte."],
+["^(\\d+) of (\\d+) tries left at tonight's dream; your best run counts\\.$", "Il te reste $1 essais sur $2 pour le rêve de ce soir ; ta meilleure partie compte."]]

@@ -100,6 +100,94 @@ describe('auth store', () => {
     expect(useAuth.getState().notice).toMatch(/check your email/i);
   });
 
+  // Brian, 2026-12-03: "people are having trouble making accounts ... it doesnt let them create one". Every Supabase
+  // error used to be shown as "Something went wrong", so a player could not tell what to change.
+  it('names what went wrong with a sign-up or a log-in, in the game\'s own codes', async () => {
+    const { supabaseErrorCode, describeAuthError } = await load();
+    const cases: [object, string][] = [
+      [{ code: 'user_already_exists', message: 'User already registered', status: 422 }, 'user_exists'],
+      [{ message: 'User already registered', status: 400 }, 'user_exists'],
+      [{ code: 'invalid_credentials', message: 'Invalid login credentials', status: 400 }, 'wrong_login'],
+      [{ message: 'Email not confirmed', status: 400 }, 'email_not_confirmed'],
+      [{ code: 'weak_password', message: 'Password should be at least 8 characters.', status: 422 }, 'weak_password'],
+      [{ code: 'over_email_send_rate_limit', message: 'email rate limit exceeded', status: 429 }, 'email_limit'],
+      [{ message: 'For security purposes, you can only request this after 42 seconds.', status: 429 }, 'rate_limited'],
+      [{ code: 'captcha_failed', message: 'captcha protection: request disallowed (timeout-or-duplicate)', status: 400 }, 'captcha_failed'],
+      [{ code: 'signup_disabled', message: 'Signups not allowed for this instance', status: 422 }, 'signup_off'],
+      [{ code: 'email_address_invalid', message: 'Email address "a@b" is invalid', status: 400 }, 'bad_email'],
+      [{ code: 'otp_expired', message: 'Email link is invalid or has expired', status: 403 }, 'link_expired'],
+    ];
+    for (const [error, code] of cases) {
+      expect(supabaseErrorCode(error), JSON.stringify(error)).toBe(code);
+      expect(describeAuthError(code), code).not.toBe(describeAuthError('anything else'));
+    }
+    expect(supabaseErrorCode({ message: 'Database error saving new user', status: 500 })).toBe('Database error saving new user');
+  });
+
+  it('a sign-up Supabase refuses is thrown with that code; an address already in use is said even when Supabase hides it', async () => {
+    const { useAuth, sb, ApiError } = await load();
+    sb.client.auth.signUp = (async () => ({ data: { session: null, user: null }, error: { code: 'user_already_exists', message: 'User already registered', status: 422 } })) as never;
+    await expect(useAuth.getState().signUp('a@x.org', 'password1', 'cap')).rejects.toMatchObject({ code: 'user_exists' });
+    // With email confirmation on, Supabase answers as if it worked: a user with no identities, and no email is sent.
+    sb.client.auth.signUp = (async () => ({ data: { session: null, user: { identities: [] } }, error: null })) as never;
+    const err = await useAuth.getState().signUp('a@x.org', 'password1', 'cap').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.code).toBe('user_exists');
+    expect(useAuth.getState().notice).toBeNull();
+    // A real new sign-up that waits for its email still says so.
+    sb.client.auth.signUp = (async () => ({ data: { session: null, user: { identities: [{ id: 'i1' }] } }, error: null })) as never;
+    await useAuth.getState().signUp('new@x.org', 'password1', 'cap');
+    expect(useAuth.getState().notice).toMatch(/check your email/i);
+  });
+
+  it('signing in clears "check your email", so the next step does not say it again', async () => {
+    const { useAuth, sb } = await load();
+    useAuth.getState().init();
+    await flush();
+    sb.emit('INITIAL_SESSION', null);
+    await useAuth.getState().signUp('a@x.org', 'password1', 'cap');
+    expect(useAuth.getState().notice).toMatch(/check your email/i);
+    respond = () => ({ status: 200, json: { profile: null } });
+    sb.emit('SIGNED_IN', { access_token: 'tok1', user: { email: 'a@x.org' } });
+    await flush();
+    expect(useAuth.getState()).toMatchObject({ status: 'needsProfile', notice: null });
+  });
+
+  it('an email link opened in another browser says the email is confirmed and to log in; an expired link says so', async () => {
+    const replaced: string[] = [];
+    vi.stubGlobal('history', { state: null, replaceState: (_s: unknown, _t: string, url: string) => replaced.push(url) });
+    vi.stubGlobal('location', { origin: 'https://site.test', href: 'https://site.test/?join=ABCDE&code=abc123', search: '?join=ABCDE&code=abc123', hash: '' });
+    let { useAuth } = await load();
+    useAuth.getState().init();
+    await flush();
+    expect(useAuth.getState()).toMatchObject({ prompt: true, notice: expect.stringMatching(/email is confirmed.*log in/i) });
+    expect(replaced).toEqual(['/?join=ABCDE']); // the party link stays, the used code goes
+    useAuth.getState().clearNotice();
+    expect(useAuth.getState()).toMatchObject({ prompt: false, notice: null });
+
+    vi.resetModules();
+    vi.stubGlobal('location', { origin: 'https://site.test', href: 'https://site.test/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', search: '?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', hash: '' });
+    ({ useAuth } = await load());
+    useAuth.getState().init();
+    await flush();
+    expect(useAuth.getState()).toMatchObject({ prompt: true, notice: expect.stringMatching(/expired or was already used/i) });
+
+    // A link that did sign this browser in says nothing, and an ordinary visit says nothing.
+    vi.resetModules();
+    vi.stubGlobal('location', { origin: 'https://site.test', href: 'https://site.test/?code=abc123', search: '?code=abc123', hash: '' });
+    const signedIn = await load();
+    signedIn.sb.setSession({ access_token: 'tok1', user: { email: 'a@x.org' } });
+    signedIn.useAuth.getState().init();
+    await flush();
+    expect(signedIn.useAuth.getState()).toMatchObject({ prompt: false, notice: null });
+    vi.resetModules();
+    vi.stubGlobal('location', { origin: 'https://site.test', href: 'https://site.test/', search: '', hash: '' });
+    const plain = await load();
+    plain.useAuth.getState().init();
+    await flush();
+    expect(plain.useAuth.getState()).toMatchObject({ prompt: false, notice: null });
+  });
+
   it('password reset gives the same message for any address', async () => {
     const { useAuth } = await load();
     await useAuth.getState().requestReset('nobody@x.org', 'cap');

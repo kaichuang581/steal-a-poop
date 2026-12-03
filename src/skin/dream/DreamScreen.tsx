@@ -4,7 +4,8 @@ import { createRef, useCallback, useEffect, useMemo, useRef, useState } from 're
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { playSound, playTick } from '../../audio/sound';
 import { streakRow } from './streakRow';
-import { dreamStreakDays, getDreamBest, getDreamStreak, loadStreak, markDreamStarted, recordDream } from '../../dream/daily';
+import { DREAM_TRIES, dreamStreakDays, getDream, getDreamBest, getDreamStreak, loadStreak, markDreamStarted, recordDream, triesLeft, triesUsed } from '../../dream/daily';
+import { useAdmin } from '../../lib/admin';
 import { getPracticeBest, recordPracticeBest } from './practiceBest';
 import { check, DREAM_LENGTH, dreamGlyphs, dreamSeed, dreamShareText, dreamSummary, fenceAt, FIELD, formatHint, lettersAt, matched } from '../../dream/dream';
 import { useMediaQuery } from '../../ui/hooks';
@@ -23,6 +24,7 @@ import type { RoomAnchors } from './BedroomBubble';
 import { DreamStage } from './DreamStage';
 import type { FenceView, Phase } from './DreamStage';
 import { dreamLink, useDreamUi } from './dreamStore';
+import { sendDreamRun } from './dreamScores';
 import { flyTiles } from './fly';
 import { Fx } from './Fx';
 import type { FxHandle } from './Fx';
@@ -112,6 +114,7 @@ export function DreamScreen() {
   const repair = useDreamUi((s) => s.repair);
   const close = useDreamUi((s) => s.close);
   const openDream = useDreamUi((s) => s.openDream);
+  const admin = useAdmin((s) => s.admin);
   const reduced = useMotionLevel() === 'reduced';
   const mobile = useIsMobile();
   const vh = useViewportHeight();
@@ -162,6 +165,8 @@ export function DreamScreen() {
     return practice ? `practice:${fixed ?? Date.now()}` : dreamSeed(night);
   });
   const [phase, setPhase] = useState<Phase>('ready');
+  // Which of the night's tries this run is (1 to DREAM_TRIES): each try is paid once, under its own id.
+  const [tryNo, setTryNo] = useState(1);
   // Over the results the bedroom covers the dream whole: once it has faded in, the dream stops drawing.
   const stageFps = useCoveredFps(phase === 'results', 'bedroom');
   const [count, setCount] = useState(0);
@@ -233,7 +238,10 @@ export function DreamScreen() {
   /** Starts the night; true when it did. The ref moves at once, so a letter typed in the same key press can land. */
   const begin = useCallback((): boolean => {
     if (phaseRef.current !== 'ready' || !dict) return false;
-    if (!practice) markDreamStarted(night);
+    if (!practice) {
+      markDreamStarted(night);
+      setTryNo(Math.min(DREAM_TRIES, Math.max(1, triesUsed(getDream(night)))));
+    }
     live.current = freshLive(seed);
     setOpening('done'); // any key skips the opening
     setPhase('running');
@@ -247,12 +255,18 @@ export function DreamScreen() {
     const L = live.current;
     setPhase('results');
     if (practice) recordPracticeBest(L.count);
-    else setStreak(recordDream(recordOf(L, night, !!repair)));
+    else {
+      setStreak(recordDream(recordOf(L, night, !!repair)));
+      if (!repair) void sendDreamRun(night, L.words.slice(0, L.count));
+    }
   }, [practice, night, repair]);
 
-  // Leaving mid-dream still uses up the night's attempt, with what was counted so far.
+  // Leaving mid-dream still uses up the try, with what was counted so far.
   useEffect(() => () => {
-    if (['running', 'crashed', 'drifting'].includes(phaseRef.current) && !practice) recordDream(recordOf(live.current, night, !!repair));
+    if (['running', 'crashed', 'drifting'].includes(phaseRef.current) && !practice) {
+      recordDream(recordOf(live.current, night, !!repair));
+      if (!repair) void sendDreamRun(night, live.current.words.slice(0, live.current.count));
+    }
   }, [practice, night, repair]);
 
   // ---------- typing ----------
@@ -297,6 +311,7 @@ export function DreamScreen() {
       if (layer && !reduced) flyTiles(layer, [...layer.parentElement!.querySelectorAll('.dr-tray .dr-tile--typed')].map((el) => ({ ch: el.textContent ?? '', from: el.getBoundingClientRect() })), () => signRect(index), landed);
       a.locked = true;
       a.word = w;
+      L.words[a.index] = w;
       L.used.add(w);
       L.longest = Math.max(L.longest, w.length);
       L.typed = '';
@@ -484,16 +499,17 @@ export function DreamScreen() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-  const practiceAgain = () => {
-    const s = `practice:${Date.now()}`;
-    openDream(true);
+  // Another run from the results: a practice run, or another try at tonight's dream (its own fences again).
+  const runAgain = (asPractice: boolean) => {
+    const s = asPractice ? `practice:${Date.now()}` : dreamSeed(night);
+    openDream(asPractice);
     setSeed(s);
     live.current = freshLive(s);
     setPopStage('none');
     setBoardUp(false);
     setOpening(reduced ? 'done' : 'play');
     setCount(0); setTurnAt(null); setCounted(null); setStreak(0); setReached(0); setDeep(false); setCard(null); setMark(null); setStage(1); setGlow(0);
-    setBest(getPracticeBest()); setSky({ count: 0, rising: null, wave: 0 });
+    setBest(asPractice ? getPracticeBest() : getDreamBest()); setSky({ count: 0, rising: null, wave: 0 });
     fx.current?.reset();
     beat.current.beats = 0;
     setFences([]);
@@ -511,6 +527,13 @@ export function DreamScreen() {
       : <>Now {hud.letters.length === 2 ? 'two' : 'three'} letters: start your word with all of them, like <b>{hint.word.toUpperCase()}</b> for <b>{hint.start.toUpperCase()}</b>.</>;
   const longest = live.current.longest;
   const asleep = phase === 'results' && live.current.asleepAt !== null;
+  // Tries left at tonight's dream, for the results' "Dream again" (none on practice or on last night's dream; any for admin).
+  const again = useMemo(() => {
+    if (phase !== 'results' || practice || repair) return null;
+    if (admin) return 'any' as const;
+    const left = triesLeft(night);
+    return left > 0 ? left : null;
+  }, [phase, practice, repair, admin, night]);
   // The streak as knitted stitches, filled from the left; tonight's is ringed once it is played.
   const row = phase === 'results' && !practice ? streakRow(dreamStreakDays(today), streakNow) : [];
   const tonight = row.filter((st) => st !== 'empty').length - 1;
@@ -628,10 +651,11 @@ export function DreamScreen() {
                 ]}
                 words={[...live.current.used]} seed={seed} lines={frame.phone ? 2 : 3}
                 streak={practice ? null : { now: streakNow, best: loadStreak().best, days }}
-                pay={{ id: `dream:${seed}`, sheep: count, slept: asleep, bestStreak: practice ? 0 : loadStreak().best }}
+                pay={{ id: !practice && tryNo > 1 ? `dream:${seed}:${tryNo}` : `dream:${seed}`, sheep: count, slept: asleep, bestStreak: practice ? 0 : loadStreak().best }}
                 next={practice ? null : midnightLabel()}
                 note={practice ? 'Practice dreams don’t count toward your streak.' : undefined}
-                copied={copied} reduced={reduced} onShare={share} onPractice={practiceAgain} onClose={close}
+                again={again} onAgain={() => runAgain(false)}
+                copied={copied} reduced={reduced} onShare={share} onPractice={() => runAgain(true)} onClose={close}
               />
             </div>
           )}

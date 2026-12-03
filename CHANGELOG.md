@@ -4,6 +4,15 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Signing up works after a first refusal. If the username you chose was taken, Continue used to stay switched off for good; after a refused sign-up or log-in, every later try was refused too until the page was reloaded. The bot check is now asked again after every try.
+- The sign-up form says what went wrong (an address that already has an account, a wrong password, an email not confirmed yet, too many emails sent) instead of "Something went wrong".
+- An email link opened on another device now says the email is confirmed and to log in, instead of showing Home as if nothing had happened.
+- The leaderboards have a fourth board, Counting Sheep: the most sheep in one dream Today, This month and All time, with each run's longest word. A run counts only after the server has checked every word against that night's fences; signed-in players only, at most three runs a night.
+- Counting Sheep gives three tries a night instead of one. Every try is tonight's dream with the same fences; your best run is what Home shows and shares, and each try pays its own Wool Coins. The results board has a "Dream again" button while tries are left.
+- Wolf Raids are frightening now. The barn falls to a blue moonlit night, a dire wolf with burning eyes comes out of the dark to the open doors and howls, and the raid's name slams down torn by claw marks. It leaps into the ring and circles past every sheep's nose while you race, faster as the time runs out, with a heartbeat under it. To fleece a sheep it charges round, rears over it with red eyes, snaps down on its wool and carries a mouthful off as tufts fly.
+- The raid's clock is a chase: the wolf's head closes on a sheep's along a track, and the sheep in the lead is lit on the board.
+- On a phone the raid's board no longer hides the ring: through the race the camera looks lower, so the wolf is seen circling above the board.
+- A raid's warning is a second longer and its fleece 0.7 s longer, so the wolf can be seen. Online games take the new times once the game server is deployed.
 - Wolf Raids have their own wolf-head icon: on the Raids setting, the raid board and the raid banners.
 - Every sheep icon is Brian's own sheep head: the lobby's seat row and Players heading, the profile, and Counting Sheep's counter and start board no longer use drawn stand-ins.
 - Wolf Raids are on in online games too: the casual queue, lobbies and ranked.

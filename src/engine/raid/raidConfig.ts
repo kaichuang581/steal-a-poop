@@ -12,23 +12,30 @@ export const RAID_DEFAULT: RaidSetting = 'normal';
 /** Rare: the one round that has a raid. */
 export const RARE_ROUND = 2;
 
-/** The table's light while a raid is up (plan 7.1). */
-export const RAID_LIGHT = 0.75;
+/**
+ * The share of the table's light left while a raid is up (plan 7.1), in linear light: a fifth of the light still shows
+ * every sheep. It was 0.75, a dimming hardly seen; Brian, 2026-12-03: "make it more exciting/scary". The barn now goes
+ * to night round the wolf (raid/RaidWolf.tsx), easing down and back, never a flash.
+ */
+export const RAID_LIGHT = 0.22;
 /**
  * The race's length. The plan had 10; Kai made it 15 after the R2 balance run; R5 (Kai, 2026-12-03: "pick from the
  * sim") put it back to 10 with a chain of two, from a simulation, not a playtest: docs/raid/R5-tuning.md.
  */
 export const RAID_SECONDS = 10;
-/** The warning before the race: the card, the howl. The clock is held. */
-export const WARNING_MS = 1600;
-/** When the warning card turns to the raid letter. */
-export const LETTER_REVEAL_MS = 1000;
+/**
+ * The warning before the race: the wolf comes to the doors and howls, the letter is shown. The clock is held. It was
+ * 1600 with the letter at 1000: too short for the wolf to arrive and be seen (2026-12-03).
+ */
+export const WARNING_MS = 2600;
+/** When the warning turns to the raid letter. */
+export const LETTER_REVEAL_MS = 1500;
 /** The result is shown this long before the choice. */
 export const RESULT_MS = 1000;
 /** The winner's time to choose a sheep. */
 export const CHOICE_SECONDS = 4;
-/** The fleece itself, before the game goes on. */
-export const STEAL_MS = 1500;
+/** The fleece itself, before the game goes on: the wolf's charge, its bite, the wool carried off (it was 1500; 2026-12-03). */
+export const STEAL_MS = 2200;
 
 /** The shortest chain that wins a raid (R5: 2, was 3; docs/raid/R5-tuning.md). */
 export const MIN_CHAIN_TO_WIN = 2;

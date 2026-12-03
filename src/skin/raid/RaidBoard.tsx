@@ -1,21 +1,27 @@
 import { useEffect, useRef } from 'react';
-import { raidHowl, raidTick } from '../../audio/sound';
+import { raidGrowl, raidHeart, raidHowl, raidHush, raidTick } from '../../audio/sound';
 import { useStore } from '../../state/store';
-import { CHOICE_SECONDS, LETTER_REVEAL_MS, RAID_LIGHT, RAID_SECONDS, WOOL_PROTECT_AT } from '../../engine/raid/raidConfig';
+import { CHOICE_SECONDS, LETTER_REVEAL_MS, RAID_SECONDS, WOOL_PROTECT_AT } from '../../engine/raid/raidConfig';
 import type { RaidState } from '../../engine/raid/types';
 import type { GameState } from '../../engine/types';
 import { BoardFrame, SnowCap } from '../kit/surfaces';
-import { InkCard, Ribbon, Slab } from '../kit/modern';
+import { Ribbon, Slab } from '../kit/modern';
+import { SheepHead } from '../rooms/penArt';
 import { WolfHead } from './WolfHead';
 import './raid.css';
 
 /**
- * Wolf Raid, plain (docs/raid/PLAN_WOLF_RAID.md, step R2): the warning card, the race board (the raid letter, your own
- * chain, every living sheep's count, the clock), the result, the winner's choice and the fleece, in the kit's own pieces.
- * No wolf, no change of light, no tufts and no sound yet (R3). The words are typed in the table's own word bar.
- * Nothing here decides anything: it shows `game.raid` and sends the choice through the store's `act`.
+ * Wolf Raid's words on the screen (docs/raid/PLAN_WOLF_RAID.md; Brian, 2026-12-03: "make it more exciting/scary"): the
+ * warning (the raid's name torn by three claw marks, then the raid letter dropped in), the race board (the raid letter,
+ * your own chain, every living sheep's count with the leader lit, and the clock: the wolf closing on a sheep along a
+ * track, with the seconds beside it), the result and the winner's choice. The fleece is the table's own (RaidWolf).
+ * The words are typed in the table's own word bar. Nothing here decides anything: it shows `game.raid`, makes the
+ * raid's sounds on its clock, and sends the choice through the store's `act`.
+ *
+ * `cinema`: the table is on the raid's own shot of the doors (a computer, motion on), where the wolf stands right of
+ * the middle: the warning is written large on the left. Otherwise it is a short strip at the top, as the card was.
  */
-export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: number; name: (seat: number) => string }) {
+export function RaidBoard({ game, mySeat, name, cinema = false }: { game: GameState; mySeat: number; name: (seat: number) => string; cinema?: boolean }) {
   const raid = game.raid!;
   const now = useStore((s) => s.now);
   const act = useStore((s) => s.act);
@@ -34,13 +40,24 @@ export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: num
     return () => window.removeEventListener('keydown', onKey, true);
   }, [choosing, raid.eligible, mySeat, act]);
 
-  // The howl as the warning comes up, and a knock on wood for each of the race's last three seconds.
+  // The sounds. As the raid begins the light goes with a thump and the wolf howls once it has reached the doors; the
+  // music steps back for as long as it is in the barn. Under the race a heart beats, quicker as the clock runs down;
+  // the last three seconds are knocked on wood and the wolf growls.
   const up = now >= raid.startedAt;
-  useEffect(() => { if (up) raidHowl(); }, [up, raid.startedAt]);
-  const lastSecond = raid.phase === 'race' ? Math.ceil((raid.raceEndsAt - now) / 1000) : 0;
+  useEffect(() => { if (up) raidHowl(((raid.raceStartsAt - raid.startedAt) / 1000) * 0.36); }, [up, raid.startedAt, raid.raceStartsAt]);
+  const second = Math.floor(now / 1000);
+  useEffect(() => { if (up) raidHush(); }, [up, second]);
+  const left = raid.phase === 'race' ? raid.raceEndsAt - now : -1;
+  const racing = left >= 0 && now >= raid.raceStartsAt;
+  // A beat every 860 ms at first and every 430 at the end: the beat's number is counted from the race's start.
+  const gone = racing ? 1 - left / Math.max(1, raid.raceEndsAt - raid.raceStartsAt) : 0;
+  const beat = racing ? Math.floor((gone + gone * gone * 0.5) * ((raid.raceEndsAt - raid.raceStartsAt) / 860)) : -1;
+  const beaten = useRef(-1);
+  useEffect(() => { if (beat >= 0 && beat !== beaten.current) { beaten.current = beat; raidHeart(gone); } }, [beat, gone]);
+  const lastSecond = raid.phase === 'race' ? Math.ceil(left / 1000) : 0;
   const ticked = useRef(0);
   useEffect(() => {
-    if (lastSecond >= 1 && lastSecond <= 3 && ticked.current !== lastSecond) { ticked.current = lastSecond; raidTick(lastSecond); }
+    if (lastSecond >= 1 && lastSecond <= 3 && ticked.current !== lastSecond) { ticked.current = lastSecond; raidTick(lastSecond); if (lastSecond === 3) raidGrowl(1.1); }
   }, [lastSecond]);
 
   if (!up) return null;
@@ -50,10 +67,16 @@ export function RaidBoard({ game, mySeat, name }: { game: GameState; mySeat: num
   if (raid.phase === 'warning') {
     const letter = now - raid.startedAt >= LETTER_REVEAL_MS;
     return (
-      <div className="rd-warn" role="status">
-        {letter
-          ? <InkCard tone="barn" size="lg" icon={<span className="rd-tile rd-tile--big">{raid.letter.toUpperCase()}</span>} title="Raid letter" sub="Chain words. The longest chain fleeces a rival" />
-          : <InkCard tone="barn" size="lg" icon={<WolfHead box={48} />} title="A wolf is near!" sub="Chain words. The longest chain fleeces a rival" />}
+      <div className="rd-alarm hm" role="status" data-cinema={cinema || undefined}>
+        <span className="rd-claws" aria-hidden="true"><i /><i /><i /></span>
+        <span className="rd-alarm-head"><WolfHead box={cinema ? 72 : 48} /></span>
+        <strong className="rd-alarm-title">Wolf raid!</strong>
+        <span className="rd-alarm-sub">Chain words. The longest chain fleeces a rival</span>
+        {/* The letter's place is kept from the start, so nothing moves when it drops in. */}
+        <span className="rd-alarm-letter" data-on={letter || undefined}>
+          <span className="rd-alarm-slot">{letter && <span className="rd-tile rd-tile--big">{raid.letter.toUpperCase()}</span>}</span>
+          <small>Raid letter</small>
+        </span>
       </div>
     );
   }
@@ -89,23 +112,40 @@ function Chain({ words }: { words: readonly string[] }) {
   );
 }
 
+/** The clock: the wolf closes on a sheep along a track as the time runs out, the seconds left beside it. */
 function Clock({ left, total }: { left: number; total: number }) {
-  const share = Math.max(0, Math.min(1, left / total));
+  const share = Math.max(0, Math.min(1, left / total)), secs = Math.max(0, Math.ceil(left / 1000));
   return (
-    <div className="rd-clock" data-late={left <= 3000 || undefined} role="timer" aria-label={`${Math.ceil(left / 1000)} seconds`}>
-      <i style={{ transform: `scaleX(${share})` }} />
+    <div className="rd-clock" data-late={left <= 3000 || undefined} role="timer" aria-label={`${secs} seconds`}>
+      <div className="rd-track">
+        <i style={{ transform: `scaleX(${share})` }} />
+        <span className="rd-track-wolf" style={{ left: `${(1 - share) * 100}%` }}><WolfHead /></span>
+        <span className="rd-track-sheep"><SheepHead px={3} /></span>
+      </div>
+      <b className="rd-secs" aria-hidden="true">{secs}</b>
     </div>
   );
 }
 
+/** Who is ahead: the longest chain, and of equal chains the one that got there first (the raid's own rule). */
+function leaderOf(raid: RaidState): number | null {
+  let best: RaidState['entries'][number] | null = null;
+  for (const e of raid.entries) {
+    if (!e.words.length) continue;
+    if (!best || e.words.length > best.words.length || (e.words.length === best.words.length && (e.reachedAt ?? Infinity) < (best.reachedAt ?? Infinity))) best = e;
+  }
+  return best ? best.seat : null;
+}
+
 function Race({ raid, now, mySeat, name }: { raid: RaidState; now: number; mySeat: number; name: (seat: number) => string }) {
   const mine = raid.entries.find((e) => e.seat === mySeat)?.words ?? [];
+  const lead = leaderOf(raid);
   return (
     <>
       <Chain words={mine} />
       <ul className="rd-chips" aria-label="Chains so far">
         {raid.entries.map((e) => (
-          <li key={e.seat} className="rd-chip" data-you={e.seat === mySeat || undefined}>
+          <li key={e.seat} className="rd-chip" data-you={e.seat === mySeat || undefined} data-lead={e.seat === lead || undefined}>
             <span className="rd-chip-name">{e.seat === mySeat ? 'You' : name(e.seat)}</span>
             <b className="rd-chip-n" key={e.words.length}>{e.words.length}</b>
           </li>
@@ -147,12 +187,3 @@ function Choose({ raid, now, game, mySeat, name, onPick }: {
 /** For tests and the protected line: a sheep at or under this cannot be chosen. */
 export const PROTECTED_AT = WOOL_PROTECT_AT;
 
-/**
- * The table's light eases to RAID_LIGHT while a raid is up (600 ms down, 400 ms back; plan 4.5), as a layer of ink
- * over the picture and under the name tags, so no frame changes the window's brightness by more than 8%. None under
- * reduced motion (plan 4.6).
- */
-export function RaidDim({ reduced }: { reduced: boolean }) {
-  const on = useStore((s) => s.game?.phase === 'raid' && !!s.game.raid && s.now >= s.game.raid.startedAt);
-  return <div aria-hidden="true" className="rd-dim" data-on={(on && !reduced) || undefined} style={{ ['--rd-dim' as string]: 1 - RAID_LIGHT }} />;
-}

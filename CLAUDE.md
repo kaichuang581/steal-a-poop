@@ -3190,4 +3190,104 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   that takes wool can change a ranked result; he chose that. The socket takes `raidWord` and `raidChoose` (`act`,
   server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
   must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
+- R6, the raid made frightening (Brian, 2026-12-03: "fully refine the wolf raid thing, make it more exciting/scary, the
+  models for it and just overall are really underwhelming"; docs/raid/R6-scarier.md). It replaces R3's look: the ink
+  wolf in the doors (`WOLF_AT`), `RaidDim`, the tufts that flew to the wolf, the warning card. The raid's rules are unchanged.
+  - The wolf is a dire wolf (voxel/direWolf.ts: body, head, jaw, tail, legs, eyes of their own) on a rig
+    (raid/WolfRig.tsx) that is handed a `WolfPose` every frame. Everything it does is raid/wolfAct.ts, a PURE function
+    of the raid and the clock (`wolfFrame`, `nightAt`, `raidShot`, `wolfHead`): eyes out of the dark, a howl in the
+    doors, a leap over the back seat, circling inside the ring through the race, then charge, rear, bite, shake and
+    out with a mouthful of wool (or a snap at the air and a whine). Never give it state, a spring or a random number:
+    raid/__tests__/wolfAct.test.ts walks whole raids frame by frame for 2 to 10 seats and every victim (no jumps, never
+    in a sheep, the weathervane or a wall, the night easing, the cameras clear).
+  - The night is one full-screen layer in the table's scene that multiplies the picture (RaidWolf.tsx, order 50),
+    blue, RAID_LIGHT (0.22) of the light left; the wolf, its eyes and the tufts draw after it (`WOLF_ORDER` 60) and
+    keep their light. It eases in 0.6 s and out 0.45 s on the game's clock. Nothing flashes or blinks (for children).
+  - Shots of the raid's own (BarnTable's optional `shot`): the doors for the howl, and the fleece side on (from
+    further back and higher on a tall window). A phone has a third, `raid-race`, through the race, the result and the
+    choice: the wide camera looking lower, so the ring is drawn over the board, which covers it in the table's own shot. The table's canvas is the top-left part of a view 1.275 times as big
+    (`FRAMING.crop`), so a camera's target is drawn at 64% of the screen, not the middle: place a subject with `aim`
+    in wolfAct.ts. Seats are not evenly spaced (`seatAngles`), so where the wolf stands to fleece is chosen per table
+    (`fleeceStand`).
+  - The warning is `.rd-alarm` (the name torn by three claw marks, large on the left on a computer; a strip on a
+    phone and under reduced motion); the race's clock is a chase track (`.rd-track`); the leader's chip is lit.
+  - Sounds (src/audio/sound.ts, tones only): `raidHowl`, `raidGrowl`, `raidHeart`, `raidTick`, `raidSnap`,
+    `raidWhine`; `raidHush` steps the music back to 0.3 while a raid is up. Test: src/audio/__tests__/raidSound.test.ts.
+  - Engine numbers (raidConfig.ts, fences pinned again): WARNING_MS 2600 (was 1600), LETTER_REVEAL_MS 1500 (1000),
+    STEAL_MS 2200 (1500), RAID_LIGHT 0.22 (0.75). Deploy the website before the server.
+  - Reduced motion: no night, shots or tufts; the wolf stands in the doors while the raid is up. The wolf takes wool,
+    never harms the sheep: no blood, and the sheep's model never changes.
+  - `?preview=raidwolf` (development only) shows the wolf alone. The old `wolfModel` (voxel/characters.ts) is no longer drawn.
+  - Not checked: a real graphics chip or phone, how it sounds, an online room.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
+
+## Sign-up that could not be finished (Brian, 2026-12-03: "people are having trouble making accounts ... it doesnt let them create one")
+Found by walking the painted form in a browser against stand-ins for Supabase, Cloudflare and the server's API (the live
+site, server and Supabase project cannot be reached from the work machine, so the live settings were NOT looked at).
+- A bot check's token works once, and the form kept a used one. After "That nickname is taken", Continue stayed switched
+  off for good; after a refused sign-up or log-in, every later try was refused. Now `round` (Onboarding.tsx) is the key of
+  every `<Captcha>` on the form; `run`'s `finally` drops the token and moves the round on after every request, so the
+  check is asked again. The parent's step shows the check too and waits for its token. Never clear the token anywhere
+  else (onboarding/__tests__/botCheck.test.ts). src/ui/auth/Captcha.tsx is unchanged (fenced; the classic AuthDialog
+  has the same fault and was left).
+- Supabase's errors are named (`supabaseErrorCode` in src/auth/authStore.ts: user_exists, wrong_login,
+  email_not_confirmed, weak_password, bad_email, email_limit, signup_off, link_expired); before, all of them read
+  "Something went wrong". A sign-up for an address that already has an account, which Supabase answers as a success
+  with no identities when it confirms emails, is said as user_exists.
+- `init()` reads what a link brought back before Supabase does: a `?code=` that signs nobody in (the email was opened
+  in another browser or device than the one that signed up: the PKCE verifier is not there) sets "Your email is
+  confirmed. Log in ..." and `prompt`, an `error_code` sets "That link has expired ...", and the gate opens the form.
+- Server: `createProfile` and `createUsernameProfile` answer nickname_taken only for Postgres 23505; any other
+  database fault is logged and thrown (a 500), as `renameProfile` already did.
+- Not checkable from here, told to Brian: Supabase's Site URL and redirect list must name https://fleeced.io/ (Google
+  and email links come back there); with "Confirm email" on, Supabase's own mailer sends only a few emails an hour (the
+  form now says so: email_limit); the Turnstile widget's hostnames must include fleeced.io.
+- To walk the form again: build with VITE_SUPABASE_URL=http://127.0.0.1:8790, VITE_SERVER_URL=ws://127.0.0.1:8788,
+  VITE_SUPABASE_ANON_KEY and VITE_TURNSTILE_SITE_KEY set to anything, preview it, and answer those addresses in the
+  browser as e2e/fakes.ts does, with a Turnstile stand-in that refuses a token used twice.
+
+## The admin password, changed again (Brian, 2026-12-03: "change the admin password to ...")
+- Only the hash changed (src/lib/adminHash.ts). The password itself is never written in the repo, a test, a commit or
+  this file. It is now a short phrase Brian chose, not the long random one of 2026-11-28: the hash ships in the page, so
+  it can be guessed against. He was told; what it guards is cosmetic (the admin panel on a device, the admin avatars in
+  rooms).
+- The website must be deployed for the lock to take the new password, and the server for rooms to accept admin
+  avatars with it. A device unlocked before the change must Lock and unlock once.
+
+## Three tries a night (Brian, 2026-12-03: "can u make it so that u can do countign sheep 3 times a day instead of 1")
+- `DREAM_TRIES` (3) in src/dream/daily.ts. Starting a run uses a try (`markDreamStarted` counts them in the record's new
+  `tries` field; a record from before has one). Every try is the night's own seed, so the same fences as everyone.
+- The night's record keeps the best run (`withRun`: more sheep, then the farmer asleep, then the longer word); Home's
+  badge and share read it. The streak counts the night once, however many tries.
+- Each try is paid once under its own id: `dream:<seed>` for the first, `dream:<seed>:2` and `:3` after (the server's
+  `readGameId` already takes them). At most 3 x 50 coins, under the daily cap. Admin's extra runs reuse `:3`, so pay nothing.
+- Home: "N tries left" on the item while any are left, then "Share dream" as before. The results board has "Dream again"
+  (its own row, the main button) while tries are left; last night's repaired dream keeps one try.
+- A repair begun after tonight's dream no longer wipes tonight's record (`markDreamStarted` leaves a newer record alone).
+- Choices of mine, for Brian to overrule: same fences every try (not a new dream each time), best run kept, each try paid.
+  Tests: src/dream/__tests__/tries.test.ts. src/dream is fenced: fences.json was pinned again for daily.ts and the test.
+
+## The Counting Sheep leaderboard (Brian, 2026-12-03: "make another change on the leaderboard, an extra section where people can see the highest 'countign sheep' score for day, month, and all time")
+- A fourth tab on the leaderboards page, "Sheep" ("Moutons" in French): the ribbon "Counting Sheep", the "when" tabs
+  Today, This month and All time (`PERIODS.dream` in src/skin/boards/Leaderboards.tsx; Wins keeps This week and All
+  time, no Today), the big figure sheep in one dream, the third column the run's longest word, Brian's sheep head beside
+  the count on the podium's plates. Its tab icon is a moon and a "z" (`ICONS.dream` in boards/art.tsx), not a sheep grid.
+- Today is the player's own night (their local date, sent as `date`): everyone with that date dreams the same fences. A
+  month is that night's calendar month; all time is every night. Each player is listed once, by their best run in the
+  range: most sheep, then the longer word, then who got there first.
+- Server: server/dream (service.ts, store.ts), server/routes/dream.ts, migration 109_dream_scores.sql (one row per player
+  per night: the best run and the tries). POST /api/dream/score takes `{ night, lang, words }` from a signed-in player
+  (guests are refused, as on every board); GET /api/dream/board (anyone) and /api/dream/top (signed in, with your place)
+  take `period` (day, month, all) and `date`. The server takes a night only within a day of its own UTC date.
+- What keeps a board honest: the browser sends the word typed for each sheep, in order (`Live.words` in dream/run.ts,
+  sent by dream/dreamScores.ts when a run ends or is left), and `verifyRun` checks every word against that night's own
+  fences and the server's dictionary of that language (src/dream/dream.ts's `check`), so the count is the number of
+  words. At most DREAM_TRIES runs a night count, in one SQL statement. NOT checked: how fast the words were typed, so a
+  script that knows the dictionary could still post a long run. Practice and last night's repaired dream are never sent;
+  the admin's extra runs stop counting at three like anyone's.
+- Named as on the other boards (`nameOf` in server/main.ts: a live, visible account that is not banned). Deleting an
+  account erases its scores.
+- To go live: run migration 109 (the "Deploy server" workflow with migrations on), then deploy the server. Until then the
+  tab says "This board is not switched on for this server yet" and runs are not sent anywhere (a 404 is ignored).
+- Choices of mine, for Brian to overrule: signed-in players only (Kai's rule that guests are not on the boards), one board
+  for both languages (a French night has other fences), the longest word as the third column, the tab named "Sheep".

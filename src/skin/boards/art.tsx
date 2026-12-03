@@ -13,7 +13,7 @@ import { pixelRects } from '../components/pixels';
 
 const INK = { X: 'var(--hm-ink)' };
 
-/** The three tabs' icons and the title tag's podium, 12 x 12 at 2 px (24 at --u = 1). */
+/** The four tabs' icons and the title tag's podium, 12 x 12 at 2 px (24 at --u = 1). */
 export const ICONS = {
   ranked: [
     '.XXXXXXXXXX.',
@@ -70,6 +70,22 @@ export const ICONS = {
     'XXX.XXXX.XXX',
     'XXX.XXXX.XXX',
     'XXX.XXXX.XXX',
+  ],
+  // Counting Sheep's board (Brian, 2026-12-03): the dream's moon and a "z". Not a sheep: a sheep icon is always Brian's
+  // own head (SheepHead), never a grid.
+  dream: [
+    '..XXXX......',
+    '.XXX....XXXX',
+    'XXX.......X.',
+    'XXX......X..',
+    'XXX.....XXXX',
+    'XXXX........',
+    'XXXX........',
+    '.XXXX.....X.',
+    '.XXXXX...XX.',
+    '..XXXXXXXXX.',
+    '...XXXXXXX..',
+    '.....XXX....',
   ],
 } as const;
 export type IconName = keyof typeof ICONS;

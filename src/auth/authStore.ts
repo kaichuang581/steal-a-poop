@@ -37,6 +37,8 @@ interface AuthState {
   recovery: boolean;
   /** A short message for the screen: "check your email", and so on. */
   notice: string | null;
+  /** The notice came from a link the player opened (an email confirmed, a link that had expired): the sign-in form should open and show it. */
+  prompt: boolean;
   email: string | null;
   init(): void;
   signUp(email: string, password: string, captchaToken?: string): Promise<void>;
@@ -92,6 +94,14 @@ export function describeAuthError(code: string): string {
   switch (code) {
     case 'captcha_failed': return 'The bot check did not pass. Please try again.';
     case 'rate_limited': return 'Too many tries. Please wait a while and try again.';
+    case 'user_exists': return 'That email already has an account. Choose Log in instead.';
+    case 'wrong_login': return 'Wrong email or password.';
+    case 'email_not_confirmed': return 'Open the link in the email we sent you, then log in.';
+    case 'weak_password': return 'Choose a longer password: at least 8 characters.';
+    case 'bad_email': return 'That email address does not look right.';
+    case 'email_limit': return 'We cannot send any more sign-up emails right now. Use Continue with Google, or try again in an hour.';
+    case 'signup_off': return 'New accounts are switched off right now.';
+    case 'link_expired': return 'That link has expired or was already used. Log in, or sign up again for a new one.';
     case 'profile_exists': return 'This account is already set up.';
     case 'email_required': return 'Your sign-in did not share an email address. Use email sign-up instead.';
     case 'bad_nickname': return 'Choose a different nickname: 2 to 12 letters, numbers, spaces, dots, dashes or underscores, and nothing rude.';
@@ -113,6 +123,52 @@ export function describeAuthError(code: string): string {
   }
 }
 
+/** A Supabase sign-in error: its message, and (from newer servers) a code such as `user_already_exists`. */
+interface SupabaseError { message?: string; status?: number; code?: string }
+
+/**
+ * Which of this game's error codes a Supabase error is, so the form can say what to change. Before, every one of them
+ * was shown as "Something went wrong", and a player could not tell a mistyped password from an address already in use.
+ */
+export function supabaseErrorCode(error: SupabaseError): string {
+  const code = error.code ?? '', text = (error.message ?? '').toLowerCase();
+  const has = (...parts: string[]) => parts.some((p) => text.includes(p));
+  if (code === 'captcha_failed' || has('captcha')) return 'captcha_failed';
+  if (code === 'over_email_send_rate_limit' || has('email rate limit')) return 'email_limit';
+  if (error.status === 429 || code.startsWith('over_') || has('rate limit', 'only request this after')) return 'rate_limited';
+  if (code === 'user_already_exists' || code === 'email_exists' || has('already registered', 'already been registered')) return 'user_exists';
+  if (code === 'invalid_credentials' || has('invalid login credentials')) return 'wrong_login';
+  if (code === 'email_not_confirmed' || has('email not confirmed')) return 'email_not_confirmed';
+  if (code === 'weak_password' || has('password should', 'weak password')) return 'weak_password';
+  if (code === 'email_address_invalid' || has('invalid email', 'email address', 'valid email')) return 'bad_email';
+  if (code === 'signup_disabled' || code === 'email_provider_disabled' || has('signups not allowed', 'signup is disabled', 'signups are disabled')) return 'signup_off';
+  if (code === 'otp_expired' || has('link is invalid', 'has expired')) return 'link_expired';
+  return error.message ?? 'auth_error';
+}
+
+/** What a link brought back to this page: a sign-in code, an error, or nothing. Read before Supabase tidies the address. */
+function linkReturn(): 'code' | 'error' | 'none' {
+  try {
+    const q = new URLSearchParams(location.search ?? ''), h = new URLSearchParams(String(location.hash ?? '').replace(/^#/, ''));
+    if (['error', 'error_code', 'error_description'].some((k) => q.has(k) || h.has(k))) return 'error';
+    return q.has('code') ? 'code' : 'none';
+  } catch {
+    return 'none';
+  }
+}
+
+/** Takes a link's leftovers out of the address, and leaves everything else (a party link's `?join=`, say). */
+function tidyAddress(): void {
+  try {
+    const url = new URL(location.href);
+    for (const k of ['code', 'error', 'error_code', 'error_description']) url.searchParams.delete(k);
+    if (/(^|[#&])error(_code|_description)?=/.test(url.hash)) url.hash = '';
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  } catch {
+    // An address that cannot be rewritten is left as it is.
+  }
+}
+
 export const useAuth = create<AuthState>((set, get) => {
   const token = () => get().session?.access_token ?? null;
 
@@ -131,8 +187,8 @@ export const useAuth = create<AuthState>((set, get) => {
     }
   }
 
-  const failOnError = (error: { message?: string; status?: number } | null) => {
-    if (error) throw new ApiError(error.status === 429 ? 'rate_limited' : (error.message ?? 'auth_error'), error.status ?? 400);
+  const failOnError = (error: SupabaseError | null) => {
+    if (error) throw new ApiError(supabaseErrorCode(error), error.status ?? 400);
   };
 
   return {
@@ -141,10 +197,13 @@ export const useAuth = create<AuthState>((set, get) => {
     profile: null,
     recovery: false,
     notice: null,
+    prompt: false,
     email: null,
 
     init() {
       void (async () => {
+      // What the address says before Supabase reads it: a link from an email comes back with a code, or with an error.
+      const came = linkReturn();
       const sb = await getSupabase();
       if (!sb) return set({ status: 'off' });
       sb.auth.onAuthStateChange((event, session) => {
@@ -152,8 +211,19 @@ export const useAuth = create<AuthState>((set, get) => {
         if (event === 'PASSWORD_RECOVERY') set({ recovery: true });
         if (event === 'SIGNED_OUT' || !session) set({ profile: null, status: 'signedOut' });
         // Called inside Supabase's lock: do the network work after it returns.
-        else if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(() => void loadProfile(), 0);
+        else if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+          // Signed in from signed out: "check your email" has been done, so it is not said again on the next step.
+          if (get().status === 'signedOut' || get().status === 'loading') set({ notice: null, prompt: false });
+          setTimeout(() => void loadProfile(), 0);
+        }
       });
+      if (came === 'none') return;
+      // A link that did not sign this browser in. The usual reason: the email was opened on another device or browser
+      // than the one that signed up, so the sign-up is confirmed but there is no login here. Say what to do next.
+      const { data } = await sb.auth.getSession();
+      if (data.session) return;
+      set({ notice: came === 'error' ? describeAuthError('link_expired') : 'Your email is confirmed. Log in with your email and password to finish.', prompt: true });
+      tidyAddress();
       })();
     },
 
@@ -161,6 +231,10 @@ export const useAuth = create<AuthState>((set, get) => {
       const sb = (await getSupabase())!;
       const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), captchaToken } });
       failOnError(error);
+      // With email confirmation on, Supabase answers a sign-up for an address that already has an account as if it
+      // worked, with a user that has no identities and no email sent. Say so, or the player waits for an email for ever.
+      const identities = (data.user as { identities?: unknown[] } | null)?.identities;
+      if (!data.session && Array.isArray(identities) && identities.length === 0) throw new ApiError('user_exists', 422);
       // With email confirmation on, there is no session until the link in the email is opened.
       if (!data.session) set({ notice: 'Check your email and open the link we sent to finish signing up.' });
     },
@@ -246,7 +320,7 @@ export const useAuth = create<AuthState>((set, get) => {
     },
 
     clearNotice() {
-      set({ notice: null });
+      set({ notice: null, prompt: false });
     },
   };
 });

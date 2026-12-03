@@ -3219,6 +3219,36 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
     never harms the sheep: no blood, and the sheep's model never changes.
   - `?preview=raidwolf` (development only) shows the wolf alone. The old `wolfModel` (voxel/characters.ts) is no longer drawn.
   - Not checked: a real graphics chip or phone, how it sounds, an online room.
+- R7, the raid refined (Brian, 2026-12-03: "heavily refine the wolf raid, its really sloppily done, from animations to
+  ui, even the wolf model ... make sure ur being cohesive"; docs/raid/R7-refine.md, pictures in docs/raid/r7). It
+  replaces R6's wolf model, its animation and every word the raid shows; the raid's rules, timings and sounds are
+  unchanged and no fenced file changed. Where this and the R6 bullet differ, this one is how it is built.
+  - The wolf has a skeleton (raid/wolfBones.ts: hips, nape, jaw, tail, four two-bone legs; `solveLeg`, `pawOf`). The
+    model (voxel/direWolf.ts) is built round it with upper and lower legs and a two-part tail; the rig (WolfRig.tsx)
+    hinges on it. A pose is written as a `Build` in wolfAct.ts (where the four paws are, the trunk, head, jaw, tail)
+    and `posed` solves the legs: the hips sink until every paw on the floor is in reach. Walk, trot and bound are paw
+    paths measured by distance travelled, so paws do not slide. Never write leg angles by hand; the act stays pure.
+  - The raid has NO board of its own. Its words are the table's pieces: the alarm band in a third tone
+    (`<Alarm tone="raid" badge aside>`: barn red, claw marks, no flash, the raid letter turned over at its right end);
+    the word bar's raid mode (InputStrip `raid`: the key is your next letter, "?" before the letter is shown; your
+    chain as dark labels over it; "Chain N"; the fuse is the race's clock with the wolf's head running at a sheep's,
+    the seconds at its end) and `hidden` through the result, choice and fleece; each sheep's chain on its name tag
+    (NamePlate `trail`, `.np-count`), the leader's tag the lantern one; a rival's newest word over its head for
+    1.2 s; the round tab reading "Wolf raid"; the winner on a Notice ribbon; the winner's choice as cards where the
+    word bar was (`.rd-choose`: head, name, wool, a number key; "Last wool" ones put aside; "Fleeced you"). Raid
+    banners go in the high slot (`flash(node, ms, true)`, `.rd-top`), where alarms stand, clear of the fleece.
+  - The letter sign over the table shows your own next raid letter during a raid (PaintedGame's `letter` to the Stage).
+  - The night has a pool of moonlight (`raidFocus` in wolfAct.ts; `uPool`, `uSpot`, `uReach` in RaidWolf.tsx): on the
+    wolf in the doors, on the ring through the race, on the wolf and its sheep for the fleece, where it keeps more red
+    (`POOL_FLEECE`). The wolf's coat takes a cool gain over 1 under the night (`MOON` in WolfRig.tsx).
+  - For children, added to R6's rules: seen from the side the victim's red Santa hat sits under the wolf's jaws. In
+    blue light it went dark maroon beside the bite. So the pool keeps the hat red there, and the wolf lifts its
+    mouthful (white wool) high and early in the tug. Do not darken that pool or lower that head.
+  - Development only: `window.__notice('fleece' | 'hungry')` holds a raid banner; `?preview=raidwolf&pose=<moment>
+    &cam=side|q|front|back|top|low|rear|hi&set=key|warn|leap|walk|fleece` shows the wolf's poses.
+  - Tests: raid/__tests__/wolfBones.test.ts (the solver, the model's pivots, paws on the floor through whole raids).
+  - The size budget was raised by 4,000 bytes for it.
+  - Not checked: a real graphics chip or phone, how it sounds, an online room.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
 
 ## Sign-up that could not be finished (Brian, 2026-12-03: "people are having trouble making accounts ... it doesnt let them create one")

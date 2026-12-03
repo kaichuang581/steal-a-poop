@@ -4,7 +4,7 @@ import { AlarmArt } from './eventArt';
 import './hud-overlays.css';
 import './alarm.css';
 
-export type AlarmTone = 'speed' | 'twist';
+export type AlarmTone = 'speed' | 'twist' | 'raid';
 
 export interface AlarmSpec {
   id: number;
@@ -22,9 +22,13 @@ export interface AlarmSpec {
  * and a new rule (alarm.css; Brian, 2026-11-29: "the event popups also look really low effort"). It opens from a line
  * in a flash, a strip of chevrons runs along each edge in its colour, its picture stands in a badge beside the words,
  * the news is set big, a light sweeps across once, and it shuts back to a line as its time runs out (`ms`).
+ *
+ * `raid` is the wolf's (raid/RaidBoard.tsx): barn red, the strips are claw marks raked along its edges, and it opens
+ * with no flash (the barn has just gone dark). `badge` puts another picture in the badge (the wolf's head); `aside`
+ * stands at the row's right end (the raid letter's tile).
  */
 const CHEVRONS = Array.from({ length: 80 }, (_, i) => <b key={i} />);
-export function Alarm({ tone, label, title, sub, compact = false, ms = 2600 }: Omit<AlarmSpec, 'id'> & { compact?: boolean }) {
+export function Alarm({ tone, label, title, sub, compact = false, ms = 2600, badge, aside }: Omit<AlarmSpec, 'id'> & { compact?: boolean; badge?: ReactNode; aside?: ReactNode }) {
   return (
     <div className={`kit-alarm hm rc kit-alarm-${tone} ${compact ? 'kit-alarm-compact' : ''}`} role="alert" style={{ '--ms': `${ms}ms` } as CSSProperties}>
       <div className="kit-alarm-band">
@@ -32,12 +36,13 @@ export function Alarm({ tone, label, title, sub, compact = false, ms = 2600 }: O
         <i className="kit-alarm-chevrons" data-edge="bottom" aria-hidden="true">{CHEVRONS}</i>
         <i className="kit-alarm-shine" aria-hidden="true" />
         <div className="kit-alarm-row">
-          <span className="kit-alarm-badge" aria-hidden="true"><AlarmArt tone={tone} px={compact ? 2 : 4} /></span>
+          <span className="kit-alarm-badge" aria-hidden="true">{badge ?? (tone !== 'raid' && <AlarmArt tone={tone} px={compact ? 2 : 4} />)}</span>
           <div className="kit-alarm-text">
             <span className="kit-alarm-label">{label}</span>
             <span className="kit-alarm-title">{title}</span>
             {sub && <span className="kit-alarm-sub">{sub}</span>}
           </div>
+          {aside && <div className="kit-alarm-aside">{aside}</div>}
         </div>
       </div>
     </div>

@@ -8,11 +8,11 @@ import './nameplate.css';
  * as clean and quiet, "the 3 dots are really large ... same with all the text"). A small flat dark tag with a stepped
  * point at its animal: the name in cream Fraunces 700, 13; yours in lantern; the animal whose turn it is gets a lantern
  * tag a step bigger. Wool balls are small dots after the name (lost ones dimmed). `lead` sits before the name (the
- * host's crown, a bot's badge); `over` is laid on top (a frozen animal's ice). It needs Home's tokens: pass `tokens`
- * where the page has none (the table, the podium).
+ * host's crown, a bot's badge); `trail` sits after the wool balls (a Wolf Raid's chain count); `over` is laid on top (a
+ * frozen animal's ice). It needs Home's tokens: pass `tokens` where the page has none (the table, the podium).
  */
-export function NamePlate({ name, you = false, turn = false, lead, lives, over, frozen = false, tokens = false, className = '' }: {
-  name: string; you?: boolean; turn?: boolean; lead?: ReactNode; lives?: { left: number; max: number }; over?: ReactNode; frozen?: boolean;
+export function NamePlate({ name, you = false, turn = false, lead, trail, lives, over, frozen = false, tokens = false, className = '' }: {
+  name: string; you?: boolean; turn?: boolean; lead?: ReactNode; trail?: ReactNode; lives?: { left: number; max: number }; over?: ReactNode; frozen?: boolean;
   /** Bring Home's tokens along (a page that is not drawn in Home's slabs: the table, the podium). */ tokens?: boolean;
   className?: string;
 }) {
@@ -24,6 +24,7 @@ export function NamePlate({ name, you = false, turn = false, lead, lives, over, 
           {Array.from({ length: Math.max(lives.max, lives.left) }, (_, i) => <i key={i} data-off={i >= lives.left || undefined} />)}
         </span>
       )}
+      {trail}
       {over}
     </span>
   );

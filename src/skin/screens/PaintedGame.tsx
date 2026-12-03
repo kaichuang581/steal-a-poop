@@ -35,12 +35,12 @@ import '../ranked/ranked.css';
 import { TourMarks } from '../tour/TourMarks';
 import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
-import { RaidBoard } from '../raid/RaidBoard';
+import { RaidBoard, raidLeader } from '../raid/RaidBoard';
 import { RaidWolf } from '../raid/RaidWolf';
 import { WolfHead } from '../raid/WolfHead';
 import { fleeceSound, raidGrowl, raidSnap, raidWhine } from '../../audio/sound';
 import { BITE, raidShot, stealStart } from '../raid/wolfAct';
-import { STEAL_MS } from '../../engine/raid/raidConfig';
+import { LETTER_REVEAL_MS, STEAL_MS } from '../../engine/raid/raidConfig';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
 import { FrostRim } from '../components/FrostRim';
@@ -74,7 +74,7 @@ import { coatLevel } from '../table/Sheep';
 import type { SheepState } from '../table/Sheep';
 import { PAINTED_GAME_TITLE } from '../../config';
 
-interface Fx { id: number; node: ReactNode }
+interface Fx { id: number; node: ReactNode; high?: boolean }
 /**
  * The end of a game, in ms (Brian, 2026-11-13: "some sort of a animation that transitions between the end of the game
  * and the win screen. rn its too abrupt"). The win screen used to take the table the instant the last bomb went off,
@@ -221,9 +221,10 @@ export function PaintedGame() {
     if (punch > 1) rootRef.current?.animate?.([{ scale: String(punch) }, { scale: '1' }], { duration: 900, easing: 'cubic-bezier(0.1, 0.8, 0.2, 1)' });
   };
 
-  const flash = (node: ReactNode, ms = 900) => {
+  // `high`: where the alarm band stands, clear of the middle of the table (a raid's fleece is watched there).
+  const flash = (node: ReactNode, ms = 900, high = false) => {
     const id = Math.random();
-    setFx((list) => [...list.slice(-5), { id, node }]);
+    setFx((list) => [...list.slice(-5), { id, node, high }]);
     setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), ms);
   };
   // Wolf Raid's banners: the fleece names both sheep as the wolf's jaws shut (the bite, `BITE` of the way through the
@@ -235,10 +236,10 @@ export function PaintedGame() {
     raidSeen.current = fresh[fresh.length - 1].id;
     for (const e of fresh) {
       if (e.seat !== null && e.amount > 0) {
-        window.setTimeout(() => flash(<Notice tone="cold" size="lg" icon={<WolfHead />} title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), BITE * STEAL_MS + 120);
+        window.setTimeout(() => flash(<Notice tone="cold" size={mobile ? 'md' : 'lg'} icon={<WolfHead />} title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600, true), BITE * STEAL_MS + 120);
       } else if (e.seat === null && e.text !== 'A wolf is near!') {
         raidWhine();
-        flash(<Notice tone="wood" size="md" icon={<WolfHead />} title={e.text} ms={1600} />, 1600);
+        flash(<Notice tone="wood" size="md" icon={<WolfHead />} title={e.text} ms={1600} />, 1600, true);
       }
     }
   }, [game.eventSeq]);
@@ -250,6 +251,27 @@ export function PaintedGame() {
     if (r.phase !== 'steal') return r.phase;
     return s.now >= stealStart(r, null) + BITE * STEAL_MS ? 'bitten' : 'steal';
   });
+  const raidLetterShown = useStore((s) => { const r = s.game?.phase === 'raid' ? s.game.raid : null; return !!r && s.now - r.startedAt >= LETTER_REVEAL_MS; });
+  // The race on the name tags: every sheep's chain so far, the leader's tag lit; and each rival's newest word said over
+  // its head for a moment as it lands (their words are never shown as they type).
+  const raidOn = raidStage === 'race' || raidStage === 'result' || raidStage === 'choose' ? game.raid ?? null : null;
+  const raidLead = raidOn ? raidLeader(raidOn) : null;
+  const chainsKey = game.raid ? game.raid.entries.map((e) => e.words.length).join(',') : '';
+  const [raidSaid, setRaidSaid] = useState<Record<number, string>>({});
+  const chainsSeen = useRef<Record<number, number>>({});
+  useEffect(() => {
+    const r = game.raid;
+    if (!r) { chainsSeen.current = {}; setRaidSaid((m) => (Object.keys(m).length ? {} : m)); return; }
+    for (const e of r.entries) {
+      const had = chainsSeen.current[e.seat] ?? 0;
+      chainsSeen.current[e.seat] = e.words.length;
+      if (e.words.length <= had || e.seat === mySeat) continue;
+      const seat = e.seat, word = e.words[e.words.length - 1];
+      setRaidSaid((m) => ({ ...m, [seat]: word }));
+      window.setTimeout(() => setRaidSaid((m) => { if (m[seat] !== word) return m; const next = { ...m }; delete next[seat]; return next; }), 1200);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainsKey]);
   useEffect(() => {
     const r = game.raid;
     const flock = (state: SheepState) => setMoods((m) => {
@@ -301,8 +323,10 @@ export function PaintedGame() {
         letter: <Notice tone="wood" icon={<MiniBomb size={22} />} title="New letter" letter="D" sub="two sheep in a row ran out on Q" ms={ms} />,
         pass: <Notice tone="wood" size="sm" icon={<MiniBomb size={22} />} title="Bomb passed!" sub="Maple handed it to Hazel" ms={ms} />,
         win: <Notice tone="gold" size="lg" title="You win!" sub="last sheep standing" ms={ms} />,
+        fleece: <Notice tone="cold" size={mobile ? 'md' : 'lg'} icon={<WolfHead />} title="Maple fleeced Juniper!" sub="1 wool to the wolf" ms={ms} />,
+        hungry: <Notice tone="wood" size="md" icon={<WolfHead />} title="The wolf leaves hungry" ms={ms} />,
       };
-      flash(all[kind] ?? all.their, ms);
+      flash(all[kind] ?? all.their, ms, kind === 'fleece' || kind === 'hungry');
     };
   });
   const mood = (seat: string | number, state: SheepState) =>
@@ -530,7 +554,8 @@ export function PaintedGame() {
           upNext={finale === 'winner' && game.winners?.length ? rel(game.winners[0]) : upNextSeat === null ? null : rel(upNextSeat)}
           // The clock as of this render, to the whole second: the bomb reads the running clock itself as it draws.
           fraction={view.turnSeconds ? view.secondsLeft / view.turnSeconds : 0}
-          secondsLeft={game.turn ? view.secondsLeft : null} letter={view.letter ?? ''} isTrap={view.isTrapLetter}
+          // In a raid the letter over the table is the one your own next word starts with, as the word bar's key is.
+          secondsLeft={game.turn ? view.secondsLeft : null} letter={raidStage !== null && raidLetterShown ? input.raidLetter : view.letter ?? ''} isTrap={view.isTrapLetter}
           hour={hour} reduced={reduced} phone={mobile} blizzard={view.twist === 'doublePointsShort'} moments={moments}
           shot={raidCam} gaze={raidStage !== null ? wolfGaze : null}
           seats={view.players.map((p) => {
@@ -541,19 +566,21 @@ export function PaintedGame() {
               // Over each head: the name tag every place shares (kit/NamePlate: yours lantern, the speaker's barn red)
               // and, while a sheep speaks or you type ahead, a speech bubble with the word as it is typed.
               label: (() => {
-                const speaking = p.id === view.currentPlayerId;
-                const typed = p.isYou ? input.typed : speaking ? botTyped : '';
+                const seat = Number(p.id), chain = raidOn?.entries.find((e) => e.seat === seat)?.words.length ?? 0;
+                const speaking = raidStage === null && p.id === view.currentPlayerId;
+                const said = !p.isYou && raidStage === 'race' ? raidSaid[seat] ?? '' : '';
+                const typed = p.isYou ? input.typed : speaking ? botTyped : said;
                 // Yours only once you type: before that the word bar under the table says it, and an empty bubble over
                 // your head was the same line twice (Brian, 2026-11-29, of the screen's clutter).
-                const say = p.isYou ? !p.frozen && !!input.typed : speaking && !!typed;
+                const say = p.isYou ? !p.frozen && !!input.typed && raidStage !== 'warning' : (speaking || !!said) && !!typed;
                 const L = (view.letter ?? '').toLowerCase();
                 return (
                   <div className="sk-head" data-speaker={speaking || undefined} data-frozen={p.frozen || undefined}>
                     {say && (
-                      <div className={`sk-say ${!p.isYou && botReject ? 'sk-tag-reject' : ''}`} data-wait={!speaking || undefined}
+                      <div className={`sk-say ${!p.isYou && botReject && !said ? 'sk-tag-reject' : ''}`} data-wait={(!speaking && !said) || undefined} data-said={said || undefined}
                         aria-label={p.isYou ? undefined : `${p.name} is typing`}>
                         {typed ? [...typed].map((ch, i) => (
-                          <span key={i} data-first={i === 0 && p.isYou ? (ch.toLowerCase() === L ? 'ok' : 'bad') : undefined}>{ch.toUpperCase()}</span>
+                          <span key={i} data-first={i === 0 && p.isYou && raidStage === null ? (ch.toLowerCase() === L ? 'ok' : 'bad') : undefined}>{ch.toUpperCase()}</span>
                         )) : <span className="sk-say-ph">{`a word with ${L.toUpperCase()}…`}</span>}
                         {speaking && <i className="sk-say-caret" aria-hidden="true" />}
                       </div>
@@ -561,10 +588,12 @@ export function PaintedGame() {
                     {/* Wolf Raid (plan 1.10): the last raid's victim "wants revenge" until the next raid ends. Only a tag. */}
                     {game.raidLog?.revenge === Number(p.id) && !p.frozen && <span className="rd-revenge hm rc">wants revenge</span>}
                     <NamePlate
-                      tokens name={p.name} you={p.isYou} turn={speaking} frozen={p.frozen} className="sk-seat-plate"
+                      tokens name={p.name} you={p.isYou} turn={speaking || raidLead === seat} frozen={p.frozen} className="sk-seat-plate"
                       // Online, a filled seat is not marked (Brian, 2026-11-14: "dont say they are bots"); offline you chose the bots.
                       lead={p.difficulty && !room ? <span className="np-badge" role="img" aria-label={`${p.difficulty} bot`}>{BADGE[p.difficulty]}</span> : undefined}
                       lives={{ left: p.lives, max: maxLives }}
+                      // A raid's race: the sheep's chain so far, counted after its wool.
+                      trail={chain > 0 ? <span key={chain} className="np-count" role="img" aria-label={`chain of ${chain}`}>{chain}</span> : undefined}
                       over={p.frozen ? <Ice /> : undefined}
                     />
                   </div>
@@ -593,7 +622,10 @@ export function PaintedGame() {
             <div className="sk-hud-tab sk-hud-card hm rc">
               <span className="sk-hud-round">{game.phase === 'gameOver'
                 ? <span className="sk-hud-big">Game over after {view.round} round{view.round === 1 ? '' : 's'}</span>
-                : <>
+                : raidStage !== null ? <>
+                  <span className="sk-hud-big">Wolf raid</span>
+                  <span className="sk-hud-small">the longest chain wins</span>
+                </> : <>
                   <span className="sk-hud-big">Round <b>{view.round}</b></span>
                   <span className="sk-hud-small">{`${game.players.filter((p) => !p.frozen).length} sheep left${mobile ? '' : game.turn ? `, ${Math.round((game.turn.endsAt - game.turn.startedAt) / 1000)} s turns` : view.turnSeconds ? `, ${Math.round(view.turnSeconds)} s turns` : ''}`}</span>
                 </>}</span>
@@ -618,7 +650,10 @@ export function PaintedGame() {
 
       {/* Feedback words float over the middle of the table. */}
       <div className={`pointer-events-none absolute inset-x-0 z-[25] flex flex-col items-center gap-5 top-[30%]`} aria-hidden="true">
-        {fx.map((f) => <div key={f.id}>{f.node}</div>)}
+        {fx.filter((f) => !f.high).map((f) => <div key={f.id}>{f.node}</div>)}
+      </div>
+      <div className="rd-top rd-top--ribbon" data-phone={mobile || undefined} aria-hidden="true">
+        {fx.filter((f) => f.high).map((f) => <div key={f.id}>{f.node}</div>)}
       </div>
 
       {/* The alarm: faster turns, a twist. One at a time, right across the screen, over everything but
@@ -633,7 +668,7 @@ export function PaintedGame() {
       )}
 
       {/* A Wolf Raid between two turns (src/engine/raid): its warning, race, choice and fleece, over the table. */}
-      {game.phase === 'raid' && game.raid && <RaidBoard game={game} mySeat={mySeat} name={(seat) => name(String(seat))} cinema={!reduced && !mobile} />}
+      {game.phase === 'raid' && game.raid && <RaidBoard game={game} mySeat={mySeat} name={(seat) => name(String(seat))} avatar={(seat) => avatarOf({ id: String(seat), isYou: seat === mySeat })} phone={mobile} />}
 
       {/* Every solo table opens by saying who is at it, so nobody takes the farm's sheep for people. Over the letter card,
           which can sit anywhere the barn's camera puts it. */}
@@ -653,11 +688,17 @@ export function PaintedGame() {
       {game.phase !== 'gameOver' && !practice && (
         <div className="relative z-20 mt-auto">
           <InputStrip
-            letter={input.raiding ? input.raidLetter : view.letter ?? ''} typed={input.typed} myTurn={input.myTurn}
+            letter={raidStage !== null ? input.raidLetter : view.letter ?? ''} typed={input.typed} myTurn={input.myTurn}
             turnName={game.phase === 'raid' ? 'The wolf' : (view.currentPlayerId || view.nextPlayerId) === '' ? 'Next sheep' : name(view.currentPlayerId || view.nextPlayerId)}
             onChange={input.onChange} onSubmit={input.submit} acceptKey={input.acceptKey} out={!!game.players[mySeat]?.frozen}
             message={input.message} turnKey={game.turn?.seat}
-            rule={input.raiding ? undefined : roundRule}
+            rule={raidStage !== null ? undefined : roundRule}
+            // A Wolf Raid: the bar is the race's through the warning and the race, and steps aside for the rest.
+            raid={game.raid && (raidStage === 'warning' || raidStage === 'race') ? {
+              stage: raidStage === 'race' ? 'race' : 'ready', letterShown: raidLetterShown, startsAt: game.raid.raceStartsAt, endsAt: game.raid.raceEndsAt,
+              chain: game.raid.entries.find((e) => e.seat === mySeat)?.words ?? [],
+            } : undefined}
+            hidden={raidStage !== null && raidStage !== 'warning' && raidStage !== 'race'}
             onPass={storeMode !== 'tour' && !practice && game.phase === 'playing' && game.players[mySeat]?.passedRound !== game.round ? () => void useStore.getState().act({ type: 'pass', seat: mySeat }) : undefined}
             hints={input.learning ? { ideas: input.ideas, onHint: input.hintIdeas, onPick: input.useIdea } : undefined}
           />

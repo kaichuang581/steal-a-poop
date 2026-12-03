@@ -177,6 +177,47 @@
 .sk-input .kit-float-rule.sk-fuse[data-low] > i::after { box-shadow: 0 0 12px 5px var(--hm-barn); }
 .sk-input .kit-float-rule.sk-fuse:is([data-mode="wait"], [data-mode="out"]) > i { background: color-mix(in srgb, var(--hm-frost) 35%, transparent); box-shadow: none; }
 .sk-input .kit-float-rule.sk-fuse:is([data-mode="wait"], [data-mode="out"]) > i::after { display: none; }
+/* ---------- A Wolf Raid in the word bar (InputStrip `raid`; Brian, 2026-12-03: "heavily refine the wolf raid ... make
+   sure ur being cohesive"). The bar is the race's own: your chain over it as small dark labels (the round's rule's
+   label), the newest last with its last letter lit, a "Chain N" count beside the key; and the fuse is the race's clock,
+   the wolf running along it at a sheep as the time burns away, the seconds at its end. Through the result, the choice
+   and the fleece the bar keeps its place, unseen. ---------- */
+.sk-input[data-hidden] { visibility: hidden; pointer-events: none; }
+.sk-input .sk-raid-trail { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 26px; margin: 0; padding: 0; list-style: none; }
+.sk-raid-word, .sk-raid-more {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; height: 24px; padding: 1px 8px 0; white-space: nowrap;
+  font: 700 14px/1 var(--skin-font-display); letter-spacing: 0.06em; color: var(--hm-frost);
+}
+.sk-raid-word::before, .sk-raid-more::before {
+  content: ''; position: absolute; z-index: -1; inset: 0; background: var(--hm-ink);
+  clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+}
+/* The link from each word to the next: a small arrow in the gap. */
+.sk-raid-trail > li + li::after { content: ''; position: absolute; right: calc(100% + 4px); top: 50%; width: 6px; height: 8px; translate: 0 -50%; background: var(--hm-frost); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.sk-raid-word[data-new] { color: var(--hm-wool-hi); animation: sk-raid-in 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.sk-raid-word[data-new] b { color: var(--hm-lantern-hi); }
+.sk-raid-word b { font-weight: 800; }
+@keyframes sk-raid-in { from { transform: translateY(14px) scale(0.8); opacity: 0; } }
+.sk-rule.sk-raid-count { animation: sk-raid-count 300ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes sk-raid-count { from { transform: scale(1.35); } }
+/* The key as the raid letter is turned over, and each time your chain moves it on. */
+.sk-input .kit-float-chain.sk-chain-tile[data-flip] { animation: sk-raid-key 340ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes sk-raid-key { from { transform: perspective(200px) rotateX(-80deg) scale(1.2); } }
+/* The race's clock: the fuse between a sheep and the seconds, the wolf at its burning end. */
+.sk-input .sk-fuse-raid { --left: 1; position: relative; display: block; width: min(100% - 128px, 520px); height: 4px; margin: 10px 0 8px; }
+.sk-input .sk-fuse-raid .kit-float-rule.sk-fuse { position: absolute; inset: 0; width: auto; }
+.sk-input .sk-fuse-raid .kit-float-rule.sk-fuse > i::after { display: none; }
+.sk-input .sk-fuse-raid[data-stage="ready"] .kit-float-rule.sk-fuse > i { background: color-mix(in srgb, var(--hm-frost) 45%, transparent); box-shadow: none; }
+.sk-fuse-sheep, .sk-fuse-wolf { position: absolute; top: 50%; display: grid; width: max-content; }
+.sk-fuse-sheep img, .sk-fuse-wolf img { max-width: none; }
+.sk-fuse-sheep { right: calc(100% + 8px); translate: 0 -56%; }
+.sk-fuse-wolf { left: calc(var(--left) * 100%); translate: -50% -58%; }
+.sk-fuse-raid[data-stage="race"] .sk-fuse-wolf img { animation: sk-raid-lope 420ms steps(2) infinite; }
+.sk-fuse-raid[data-low] .sk-fuse-sheep img { animation: sk-raid-shiver 500ms steps(2) infinite; }
+@keyframes sk-raid-lope { 50% { transform: translateY(-3px); } }
+@keyframes sk-raid-shiver { 50% { transform: translateX(2px); } }
+.sk-fuse-secs { position: absolute; left: calc(100% + 24px); top: 50%; translate: 0 -54%; min-width: 1.2em; font: 800 26px/1 var(--skin-font-display); font-variant-numeric: lining-nums tabular-nums; color: var(--hm-wool-hi); text-shadow: 0 3px 0 var(--hm-ink); }
+.sk-fuse-raid[data-low] .sk-fuse-secs { color: color-mix(in srgb, var(--hm-barn) 50%, var(--hm-wool-hi)); }
 :root.reduce-motion .sk-input .kit-float * , :root.reduce-motion .sk-input .kit-float *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .sk-input .kit-float *, .sk-input .kit-float *::after { animation: none !important; } }
 @media (max-width: 640px) {

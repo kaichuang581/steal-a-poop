@@ -3216,3 +3216,11 @@ site, server and Supabase project cannot be reached from the work machine, so th
 - To walk the form again: build with VITE_SUPABASE_URL=http://127.0.0.1:8790, VITE_SERVER_URL=ws://127.0.0.1:8788,
   VITE_SUPABASE_ANON_KEY and VITE_TURNSTILE_SITE_KEY set to anything, preview it, and answer those addresses in the
   browser as e2e/fakes.ts does, with a Turnstile stand-in that refuses a token used twice.
+
+## The admin password, changed again (Brian, 2026-12-03: "change the admin password to ...")
+- Only the hash changed (src/lib/adminHash.ts). The password itself is never written in the repo, a test, a commit or
+  this file. It is now a short phrase Brian chose, not the long random one of 2026-11-28: the hash ships in the page, so
+  it can be guessed against. He was told; what it guards is cosmetic (the admin panel on a device, the admin avatars in
+  rooms).
+- The website must be deployed for the lock to take the new password, and the server for rooms to accept admin
+  avatars with it. A device unlocked before the change must Lock and unlock once.

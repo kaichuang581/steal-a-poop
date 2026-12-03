@@ -3191,3 +3191,11 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
   must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
+
+## The admin password, changed again (Brian, 2026-12-03: "change the admin password to ...")
+- Only the hash changed (src/lib/adminHash.ts). The password itself is never written in the repo, a test, a commit or
+  this file. It is now a short phrase Brian chose, not the long random one of 2026-11-28: the hash ships in the page, so
+  it can be guessed against. He was told; what it guards is cosmetic (the admin panel on a device, the admin avatars in
+  rooms).
+- The website must be deployed for the lock to take the new password, and the server for rooms to accept admin
+  avatars with it. A device unlocked before the change must Lock and unlock once.

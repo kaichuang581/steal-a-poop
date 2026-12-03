@@ -33,12 +33,13 @@ export const RANKED_FULL_WAIT_MS = 4_000;
 
 /**
  * Empty seats in the casual queue and in a lobby (Brian, 2026-11-14: "only make it do bots if after 10 seconds nobody
- * joins. and make it gradual", then "remove the option to add bots. just add in the bots after the 15 sec thing").
+ * joins. and make it gradual", then "remove the option to add bots. just add in the bots after the 15 sec thing", then on
+ * 2026-12-03 "make it so that bots start coming in after 5 sec").
  * After QUEUE_QUIET_MS with no new person, bots sit down one at a time, QUEUE_BOT_GAP_MS apart (a gap picked from the
  * range for each), until the table holds MIN_TABLE. A person who comes in takes a bot's seat and the quiet starts over.
  * A queue table of MIN_TABLE or more starts itself QUEUE_FULL_WAIT_MS later; a lobby waits for its host.
  */
-export const QUEUE_QUIET_MS = 15_000;
+export const QUEUE_QUIET_MS = 5_000;
 export const QUEUE_BOT_GAP_MS: readonly [number, number] = [1_500, 4_000];
 export const QUEUE_FULL_WAIT_MS = 5_000;
 

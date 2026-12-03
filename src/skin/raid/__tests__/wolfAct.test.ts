@@ -43,6 +43,9 @@ function walk(n: number, victim: number | null, each: (f: WolfFrame, t: number, 
 }
 const numbers = (f: WolfFrame) => [f.x, f.y, f.z, f.yaw, f.bite, f.pose.pitch, f.pose.drop, f.pose.headPitch, f.pose.headYaw, f.pose.headRoll, f.pose.jaw, f.pose.tailLift, f.pose.tailSwing, f.pose.eyes, f.pose.rage, f.pose.shade, ...f.pose.legs];
 const TABLES = [2, 3, 4, 5, 6, 8, 10];
+// The tests that walk every table size and every victim frame by frame take seconds, and a build machine under load
+// takes several times longer (one took 5.5 s against the default 5 s on 2026-12-03): they say how long they may take.
+const SLOW = 30_000;
 const victims = (n: number) => [null, ...Array.from({ length: n }, (_, i) => i)].filter((v) => v !== 0 || n > 1) as (number | null)[];
 
 describe("the raid's wolf", () => {
@@ -58,7 +61,7 @@ describe("the raid's wolf", () => {
       expect(shown[shown.length - 1]).toBeLessThan((v === null ? RACE_END + RESULT_MS : GONE) + 3000);
       expect(shown.length).toBeGreaterThan(500);
     }
-  });
+  }, SLOW);
 
   it('is posed in finite numbers and never jumps from one frame to the next', () => {
     for (const n of TABLES) for (const v of victims(n)) {
@@ -69,7 +72,7 @@ describe("the raid's wolf", () => {
         last = f;
       });
     }
-  });
+  }, SLOW);
 
   it('keeps out of the sheep: it only passes over the back seat in the air, and stands off the one it bites', () => {
     for (const n of TABLES) for (const v of victims(n)) {
@@ -85,7 +88,7 @@ describe("the raid's wolf", () => {
         if (f.y < 0.2 && f.z < BARN.maxZ - 0.5) expect(Math.hypot(f.x - SEAT_RING.cx, f.z - SEAT_RING.cz)).toBeLessThan(3.6);
       });
     }
-  });
+  }, SLOW);
 
   it('bites when the strike lands, and carries the wool away', () => {
     const biteAt = STEAL_AT + BITE * STEAL_MS;
@@ -154,7 +157,7 @@ describe("the raid's own shots", () => {
       const race = aspect < 1 ? ['raid-race'] : [];
       expect(seen).toEqual(v === null ? [null, 'raid-door', ...race] : [null, 'raid-door', ...race, `raid-fleece/${v}`]);
     }
-  });
+  }, SLOW);
 
   it('do not change while they hold: one shot for the warning, one for the fleece (and on a phone one for the race)', () => {
     for (const aspect of [1.6, 0.46]) {

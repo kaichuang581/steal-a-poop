@@ -4,6 +4,9 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- The end screen of an online game has Play again. After a game from the queue, casual or ranked, it puts you straight into the next table of the same queue. In a lobby it takes you back to the same lobby with the same code, so friends type no code twice; each player goes back when they press it, and the host opens the gate again.
+- Play again is the lit button on every end screen and has the keyboard's focus, so Enter presses it. After a bot game it is the button that used to read "Same table again".
+- On a phone the end board's buttons stay in view while the rest of the board scrolls under them.
 - Signing up works after a first refusal. If the username you chose was taken, Continue used to stay switched off for good; after a refused sign-up or log-in, every later try was refused too until the page was reloaded. The bot check is now asked again after every try.
 - The sign-up form says what went wrong (an address that already has an account, a wrong password, an email not confirmed yet, too many emails sent) instead of "Something went wrong".
 - An email link opened on another device now says the email is confirmed and to log in, instead of showing Home as if nothing had happened.

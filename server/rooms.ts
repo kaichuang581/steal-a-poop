@@ -399,6 +399,23 @@ export class RoomManager {
     return { ok: true, code: room.code };
   }
 
+  /**
+   * Play again in a lobby someone made (Brian, 2026-12-03: "make a play again feature on the end screen so people dont
+   * have to click again and again"): once its game is over, the room goes back to its waiting room, with the same code,
+   * the same rules and everyone who is still in it, so friends need no new code. Any member may ask, and asking twice
+   * is harmless. Bots sit down again after the usual quiet spell. A queue's table is never brought back: its players
+   * queue again (server/index.ts does that for them).
+   */
+  again(userId: string): Result<{ code: string }> {
+    const room = this.roomFor(userId);
+    if (!room || room.kind === 'daily' || room.queue) return { ok: false, error: 'not_in_room' };
+    if (room.phase === 'playing') return { ok: false, error: 'room_started' };
+    if (room.phase === 'finished') {
+      Object.assign(room, { phase: 'lobby', game: null, seatOf: {}, gameId: null, reported: false, finishedAt: null, ...FRESH, ratedSeats: [], leftAt: {}, botNames: [], quietSince: this.deps.now() });
+    }
+    return { ok: true, code: room.code };
+  }
+
   /** Seats everyone in the order they came and deals the game. A ranked table seats only its people: no farm sheep. */
   private begin(room: Room): void {
     const seated = [...room.members].sort((a, b) => a.joinedAt - b.joinedAt);

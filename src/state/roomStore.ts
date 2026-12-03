@@ -76,6 +76,16 @@ interface RoomStore {
   /** Host only: game length, and whether the room is open to quick-start players. */
   setOptions(patch: Partial<RoomSettingsDTO> & { visibility?: 'public' | 'private' }): void;
   leave(): void;
+  /**
+   * Play again, from the end screen of a room's game (Brian, 2026-12-03). A queue's table: the server takes the player
+   * out of it and into the same queue in one step. A lobby someone made: it goes back to its waiting room, same code.
+   */
+  again(): void;
+  /**
+   * The lobby is waiting again (someone else asked to play again first), but this player's end screen is still up:
+   * the finished game is kept in the game store until they ask too, or the next game starts.
+   */
+  held: boolean;
   start(): void;
   sendChat(text: string): void;
   report(messageId: number): void;
@@ -126,6 +136,8 @@ function devToken(name: string): string {
 }
 let dailyWhenOnline = false;
 let pendingIntent: Intent | null = null;
+/** This player asked to play again and the answer is on its way: the lobby that comes back is theirs to see at once. */
+let askedAgain = false;
 let welcomedAt = 0;
 let lastRoomMsgAt = 0;
 let pending: ((r: ActionResult | null) => void)[] = [];
@@ -155,7 +167,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
           const code = get().room!.code;
           setTimeout(() => {
             if (lastRoomMsgAt < welcomedAt && get().room?.code === code) {
-              set({ room: null, mySeat: null, chat: [], unread: 0, notice: 'The server restarted, so that game ended.' });
+              set({ room: null, mySeat: null, chat: [], unread: 0, held: false, notice: 'The server restarted, so that game ended.' });
               useStore.setState({ game: null, mode: 'quick', mySeat: 0 });
             }
           }, 2000);
@@ -199,23 +211,31 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       case 'room': {
         lastRoomMsgAt = Date.now();
         const previous = get().room;
+        const same = previous?.code === msg.view.code;
+        // A lobby brought back for another game by someone else: this player's end screen stays up until they ask too.
+        const held = !msg.view.game && same && !askedAgain && (get().held || previous!.phase === 'finished');
+        if (!msg.view.game || !same) askedAgain = false;
         set({
-          room: msg.view,
+          // While the end screen is held, the seats of the game on it are kept: the podium reads who wore what from them.
+          room: held ? { ...msg.view, seatOf: previous!.seatOf } : msg.view,
           mySeat: msg.you.seat,
           skew: msg.serverNow - Date.now(),
-          chat: previous && previous.code === msg.view.code ? get().chat : [],
+          chat: same ? get().chat : [],
           entering: false,
+          held,
+          ...(same ? {} : { unread: 0, lastReward: null }), // a new table (queued again): the old one's pay and chat are not its own
         });
         // Feed the table: the game screen reads the same store it uses for solo games.
         useStore.setState(
           msg.view.game
             ? { game: msg.view.game, mode: 'room', mySeat: msg.you.seat ?? 0, now: Date.now() + (msg.serverNow - Date.now()) }
-            : { game: null },
+            : held ? {} : { game: null },
         );
         break;
       }
       case 'left':
-        set({ room: null, mySeat: null, chat: [], unread: 0, lastReward: null });
+        askedAgain = false;
+        set({ room: null, mySeat: null, chat: [], unread: 0, lastReward: null, held: false });
         useStore.setState({ game: null, mode: 'quick', mySeat: 0 });
         break;
       case 'result': {
@@ -237,6 +257,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         set({ notice: msg.ok ? 'Your appeal was sent. A person will review it.' : msg.reason === 'appeal_already_open' ? 'You already have an appeal open.' : 'There is nothing to appeal.' });
         break;
       case 'error':
+        askedAgain = false;
         set({ notice: describeError(msg.error), entering: false });
         break;
     }
@@ -279,6 +300,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     moderation: null,
     blocked: [],
     lastReward: null,
+    held: false,
     rulesAccepted: load<boolean>(RULES_KEY, false),
     notice: null,
 
@@ -299,7 +321,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       pending = [];
       dailyWhenOnline = false;
       pendingIntent = null;
-      set({ open: false, entering: false, status: 'off', user: null, publicRooms: [], room: null, notice: null, lastReward: null });
+      askedAgain = false;
+      set({ open: false, entering: false, status: 'off', user: null, publicRooms: [], room: null, notice: null, lastReward: null, held: false });
     },
     openLobby(name) {
       const url = getServerUrl();
@@ -357,6 +380,20 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     quick: () => send({ t: 'quick' }),
     setOptions: (patch) => send({ t: 'options', ...patch }),
     leave: () => send({ t: 'leave' }),
+    again() {
+      const room = get().room;
+      if (!room || get().entering) return;
+      // Already waiting again (someone else asked first): only this player's end screen is in the way.
+      if (room.phase === 'lobby') {
+        set({ held: false });
+        useStore.setState({ game: null });
+        return;
+      }
+      askedAgain = true;
+      set({ notice: null, entering: true });
+      send({ t: 'again' });
+      if (get().notice) { askedAgain = false; set({ entering: false }); } // not connected: `send` has said so
+    },
     start: () => send({ t: 'start' }),
     sendChat: (text) => send({ t: 'chat', text }),
     report: (messageId) => send({ t: 'report', messageId }),

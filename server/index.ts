@@ -124,6 +124,8 @@ type ClientMsg =
   | { t: 'ranked'; lang?: unknown }
   | { t: 'options'; turnsPerRound?: unknown; lives?: unknown; twists?: unknown; visibility?: unknown; bots?: unknown; botLevel?: unknown }
   | { t: 'leave' }
+  /** After a room's game: queue again (a queue's table), or back to the same lobby (a lobby someone made). */
+  | { t: 'again' }
   | { t: 'start' }
   | { t: 'daily' }
   | { t: 'act'; action: ClientAction }
@@ -323,6 +325,40 @@ export async function startServer(opts: ServerOptions) {
         const r = rooms.leave(userId);
         if (!r.ok) return fail(ws, r.error);
         send(ws, { t: 'left' });
+        return broadcastRoom(r.code);
+      }
+      case 'again': {
+        const room = rooms.roomFor(userId);
+        if (!room || room.kind === 'daily') return fail(ws, 'not_in_room');
+        // A lobby someone made goes back to its waiting room: the same code, the same people.
+        if (!room.queue) {
+          const r = rooms.again(userId);
+          if (!r.ok) return fail(ws, r.error);
+          return broadcastRoom(r.code);
+        }
+        // A queue's table is over for good, so the player leaves it and queues again in one step: the same queue, the
+        // same language, the same checks as joining it from the menu.
+        if (room.phase !== 'finished') return fail(ws, 'room_started');
+        const ranked = room.ranked, lang = room.lang ?? 'en';
+        if (ranked && (!opts.ranked || isGuestId(userId) || user.resultsAllowed === false)) return fail(ws, 'account_required');
+        if (!joinLimit.allow(userId, now())) return fail(ws, 'rate_limited');
+        if (ranked) {
+          await opts.ranked!.load(userId).catch(() => undefined);
+          if (ws.readyState !== ws.OPEN) return;
+        }
+        // The wait above may have outlived the old table. A second ask that came in meanwhile has already moved them
+        // on; a table swept or left by hand is simply no longer there to leave.
+        const here = rooms.roomFor(userId);
+        if (here && here !== room) return;
+        if (here) {
+          const left = rooms.leave(userId);
+          if (left.ok) broadcastRoom(left.code);
+        }
+        const r = ranked ? rooms.rankedJoin(userId, name, lang) : rooms.quickJoin(userId, name, lang);
+        if (!r.ok) {
+          send(ws, { t: 'left' }); // out of the old table and in no new one: the player is told so, then why
+          return fail(ws, r.error);
+        }
         return broadcastRoom(r.code);
       }
       case 'daily': {

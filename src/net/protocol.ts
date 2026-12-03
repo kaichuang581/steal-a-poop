@@ -116,6 +116,8 @@ export type ClientMsg =
   /** Host only, before the game: game length and whether quick-start players may come in. */
   | ({ t: 'options'; visibility?: 'public' | 'private' } & Partial<RoomSettingsDTO>)
   | { t: 'leave' }
+  /** After a room's game is over: queue again (a queue's table), or back to the same lobby (a lobby someone made). */
+  | { t: 'again' }
   | { t: 'start' }
   | { t: 'daily' }
   | { t: 'act'; action: { type: 'play'; word: string } | { type: 'bank' } | { type: 'pass' } | { type: 'raidWord'; word: string } | { type: 'raidChoose'; target: number } }

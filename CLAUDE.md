@@ -3291,3 +3291,30 @@ site, server and Supabase project cannot be reached from the work machine, so th
   tab says "This board is not switched on for this server yet" and runs are not sent anywhere (a 404 is ignored).
 - Choices of mine, for Brian to overrule: signed-in players only (Kai's rule that guests are not on the boards), one board
   for both languages (a French night has other fences), the longest word as the third column, the tab named "Sheep".
+
+## Play again on the end screen (Brian, 2026-12-03: "make a play again feature on the end screen so people dont have to click again and again")
+- The end board of every game (`Results` in screens/PaintedGame.tsx) has one lit button, "Play again", focused when the
+  board comes up, so Enter presses it. A bot game: the old "Same table again" (`rematch`), renamed. An online game:
+  `useRoomStore().again()`, which sends the one new message, `{ t: 'again' }`.
+- A queue's table (casual or ranked) is over for good: the server takes the player out of it and into the same queue in
+  one step (`case 'again'` in server/index.ts: the room's own language, the join limit, and for ranked the account
+  check and the rating read, as when queueing from the menu). No `left` is sent, so the screen goes from the end board
+  straight to the new table's pen. If the new queue refuses, the player is told `left`, then why.
+- A lobby someone made goes back to its waiting room (`RoomManager.again` in server/rooms.ts): the same code, rules,
+  host and members, nothing of the old game, bots after the usual quiet spell. Any member may ask; asking twice is
+  harmless; refused while a game runs. A finished lobby that nobody brings back is still swept after ten minutes.
+- Nobody is pulled off their end screen: the player who asked sees the lobby at once; for everyone else the room store
+  keeps the finished game on screen (`held`, with the old game's `seatOf` so the podium keeps its avatars) and the
+  board says "The lobby is open again." Their Play again then sends nothing: it only lets the lobby show. If the host
+  opens the gate first, a held end screen gives way to the new game.
+- The end board's buttons are sticky at the foot of the board (`.sk-final-actions` in screens/game-hud.css): a phone's
+  board is 56vh, and a third button had pushed Share and Leave room under its fold.
+- The website must be deployed before the server, as ever; in between, the button answers "Something went wrong".
+- Choices of mine, for Brian to overrule: a lobby goes back to its waiting room and the host opens the gate (it does
+  not start the next game by itself); any member may bring it back, not only the host; the others keep their end
+  screen; Enter presses Play again, in ranked too.
+- Development only: `window.__rooms` is the room store, beside `window.__store` (PaintedApp.tsx), so a script can open a
+  lobby or a queue. Checked in a browser against a local server: a two-person lobby through two games, and a two-person
+  casual queue game, both players landing at the same new table. Ranked is covered by the server test only.
+- Tests: server/playAgain.test.ts, src/state/__tests__/playAgain.test.ts. Fences pinned again for server/index.ts,
+  server/rooms.ts, src/net/protocol.ts and src/state/roomStore.ts.

@@ -39,6 +39,7 @@ const DEV = import.meta.env.DEV;
 // Development only: the store and the admin's end preview, for scripts that photograph a game and its results.
 if (DEV && typeof window !== 'undefined') {
   (window as unknown as { __store: typeof useStore }).__store = useStore;
+  (window as unknown as { __rooms: typeof useRoomStore }).__rooms = useRoomStore; // rooms too: a lobby, a queue, Play again
   void import('./admin/endPreview').then((m) => { (window as unknown as { __previewEnd: typeof m.previewEnd }).__previewEnd = m.previewEnd; });
 }
 const YarnBallRender = DEV ? lazy(() => import('./loading/YarnBallRender')) : null;

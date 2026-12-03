@@ -78,9 +78,9 @@ describe('a raid, phase by phase', () => {
     expect(advanceRaid(r, ctx, END).winner).toBe(1);
   });
 
-  it('under three words, the wolf leaves hungry and nothing is taken', () => {
+  it('under MIN_CHAIN_TO_WIN words, the wolf leaves hungry and nothing is taken', () => {
     let r = raceOf([3, 3]);
-    r = type(r, 0, ['sheep', 'pen'], RACE + 1000);
+    r = type(r, 0, ['sheep'], RACE + 1000);
     r = advanceRaid(r, ctx, END + RESULT_MS);
     expect(r.outcome).toMatchObject({ winner: null, victim: null, wool: 0, why: 'hungry' });
     expect(r.phase).toBe('done');

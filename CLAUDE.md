@@ -3171,5 +3171,10 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   carried in save codes. `raidLog.revenge` is the last raid's victim until the next raid ends; the table shows
   "wants revenge" over its tag (`.rd-revenge`). The scoreboard has "Raids won" and "Times fleeced" when the game had
   raids. French: every raid line is in the swap files (raidText.test.ts checks them and that nothing says "shear").
+- R5 (Kai, 2026-12-03: "pick from the sim"; no playtest yet): RAID_SECONDS is back to 10 and MIN_CHAIN_TO_WIN is 2
+  (was 15 and 3), so a chain of 2 to 5 takes one wool. This is a SIMULATION pick, not a playtest result: the criteria,
+  the sweep and its limits are in docs/raid/R5-tuning.md. No setting of these two numbers makes raids even against
+  Medium bots (an average typist wins about 73%): the bots' answer time is what limits them. Replace these numbers once
+  people have played it.
 - Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
   and the balance (the race's length and the bots' race speed are the levers).

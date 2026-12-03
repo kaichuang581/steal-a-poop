@@ -98,10 +98,10 @@ describe('the chain', () => {
 describe('the winner', () => {
   const r = () => ({ rng: 42 });
   it('needs a chain of MIN_CHAIN_TO_WIN', () => {
-    expect(MIN_CHAIN_TO_WIN).toBe(3);
-    expect(decideWinner([entry(0, 2, 100), entry(1, 2, 50)], sheep([3, 3]), r())).toBeNull();
+    expect(MIN_CHAIN_TO_WIN).toBe(2);
+    expect(decideWinner([entry(0, 1, 100), entry(1, 1, 50)], sheep([3, 3]), r())).toBeNull();
     expect(decideWinner([entry(0, 0, null), entry(1, 0, null)], sheep([3, 3]), r())).toBeNull();
-    expect(decideWinner([entry(0, 3, 900), entry(1, 2, 50)], sheep([3, 3]), r())).toBe(0);
+    expect(decideWinner([entry(0, 2, 900), entry(1, 1, 50)], sheep([3, 3]), r())).toBe(0);
   });
   it('breaks a tie on who got there first, then the least wool, then a seeded draw', () => {
     expect(decideWinner([entry(0, 4, 900), entry(1, 4, 800)], sheep([3, 3]), r())).toBe(1);
@@ -120,7 +120,8 @@ describe('the fleece', () => {
     expect(woolToTake(6, 5)).toBe(2);
     expect(woolToTake(9, 2)).toBe(1);
     expect(woolToTake(9, 1)).toBe(0);
-    expect(woolToTake(2, 5)).toBe(0);
+    expect(woolToTake(2, 5)).toBe(1);
+    expect(woolToTake(1, 5)).toBe(0);
   });
   it('protects a sheep on one wool, and never offers the winner or a sheep that left', () => {
     const s = sheep([3, 1, 2, 4]);

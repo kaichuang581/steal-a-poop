@@ -14,8 +14,11 @@ export const RARE_ROUND = 2;
 
 /** The table's light while a raid is up (plan 7.1). */
 export const RAID_LIGHT = 0.75;
-/** The race's length (Kai, 2026-12-02: "make it a 15 second race", after the R2 balance run; the plan had 10). */
-export const RAID_SECONDS = 15;
+/**
+ * The race's length. The plan had 10; Kai made it 15 after the R2 balance run; R5 (Kai, 2026-12-03: "pick from the
+ * sim") put it back to 10 with a chain of two, from a simulation, not a playtest: docs/raid/R5-tuning.md.
+ */
+export const RAID_SECONDS = 10;
 /** The warning before the race: the card, the howl. The clock is held. */
 export const WARNING_MS = 1600;
 /** When the warning card turns to the raid letter. */
@@ -27,8 +30,8 @@ export const CHOICE_SECONDS = 4;
 /** The fleece itself, before the game goes on. */
 export const STEAL_MS = 1500;
 
-/** The shortest chain that wins a raid. */
-export const MIN_CHAIN_TO_WIN = 3;
+/** The shortest chain that wins a raid (R5: 2, was 3; docs/raid/R5-tuning.md). */
+export const MIN_CHAIN_TO_WIN = 2;
 /** A chain this long or longer takes two wool. */
 export const BIG_CHAIN = 6;
 /** Wool taken by a winning chain under BIG_CHAIN, and at BIG_CHAIN or more. */
@@ -54,7 +57,7 @@ export const RAID_LETTER_MIN_WORDS = 300;
  * race). Kai, 2026-12-02, after the R1 balance run: "slow the bots to the game's own speed". The plan's own times
  * (1.4 to 3.6 s a word) were two to three times quicker than the same bot anywhere else in the game.
  * The aims were raised the same day (Kai: "raise the caps"), so a bot keeps chaining until the clock stops it; at the
- * game's speed the 15 s clock, not the aim, is what ends most bots' races.
+ * game's speed the race's clock, not the aim, is what ends most bots' races.
  */
 export const BOT_RACE: Record<Difficulty, { aim: [number, number]; first: [number, number]; between: [number, number] }> = {
   easy: { aim: [2, 5], first: BOT_PROFILES.easy.responseMs, between: BOT_PROFILES.easy.responseMs },

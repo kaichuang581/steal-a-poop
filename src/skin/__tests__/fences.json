@@ -140,7 +140,7 @@
     "server/social/friends.ts": "45d6a6791c253e1f90b0a71e1f5f44b13a0439a8788e0e14614dd093436bb2ea",
     "server/social/guestFriends.test.ts": "c882512da44bbca4da16df565f6609259f022458a7478b0cc18f178bcb0bb9e4",
     "server/social/guestFriends.ts": "f1a434b3a84840fe5c78d8c96397fca63c504ffb4c15218a93c709e22d728284",
-    "server/types.ts": "3752ad48c1d1f2edd1a881c94a942e083afbf300c63aa29de1557f743d30932d",
+    "server/types.ts": "3f0d76ec0b2ac73b005092954baec7eef0a6f5215c4d1d921b31560bebd1ef82",
     "src/audio/__tests__/fakeAudio.ts": "1db6ed403af8f253fb35686769a43da1a978e323a86844abe4bf3fd5b22eedc8",
     "src/audio/__tests__/fuseVoices.test.ts": "8b270065157ea9bb229b7b4752c416263716f8e99ff0f2eb2e1dfa5ac64ca455",
     "src/audio/__tests__/music.test.ts": "6babc85256baaa89b364a7e5420e7e135e95cb0c2e0357d2f7133440525cb48e",

@@ -4,6 +4,7 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Bots start filling empty seats in the queue and in lobbies after 5 seconds with nobody new, not 15.
 - The admin panel's numbers are readable again: the labels and counts were dark brown on the dark blue board.
 - The link preview's snow-capped title has rounder letters on an arch, and the picture's colours are one moonlit palette: an indigo night and lavender snow, warm only in the wool, the wood and the lantern light.
 - Settings has a Graphics section: Auto, Low, Medium or High. Auto lets the game choose as before; a chosen level stays on this device, so High keeps the full lighting and shadows.

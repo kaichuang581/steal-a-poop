@@ -3191,3 +3191,28 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
   must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
+
+## Sign-up that could not be finished (Brian, 2026-12-03: "people are having trouble making accounts ... it doesnt let them create one")
+Found by walking the painted form in a browser against stand-ins for Supabase, Cloudflare and the server's API (the live
+site, server and Supabase project cannot be reached from the work machine, so the live settings were NOT looked at).
+- A bot check's token works once, and the form kept a used one. After "That nickname is taken", Continue stayed switched
+  off for good; after a refused sign-up or log-in, every later try was refused. Now `round` (Onboarding.tsx) is the key of
+  every `<Captcha>` on the form; `run`'s `finally` drops the token and moves the round on after every request, so the
+  check is asked again. The parent's step shows the check too and waits for its token. Never clear the token anywhere
+  else (onboarding/__tests__/botCheck.test.ts). src/ui/auth/Captcha.tsx is unchanged (fenced; the classic AuthDialog
+  has the same fault and was left).
+- Supabase's errors are named (`supabaseErrorCode` in src/auth/authStore.ts: user_exists, wrong_login,
+  email_not_confirmed, weak_password, bad_email, email_limit, signup_off, link_expired); before, all of them read
+  "Something went wrong". A sign-up for an address that already has an account, which Supabase answers as a success
+  with no identities when it confirms emails, is said as user_exists.
+- `init()` reads what a link brought back before Supabase does: a `?code=` that signs nobody in (the email was opened
+  in another browser or device than the one that signed up: the PKCE verifier is not there) sets "Your email is
+  confirmed. Log in ..." and `prompt`, an `error_code` sets "That link has expired ...", and the gate opens the form.
+- Server: `createProfile` and `createUsernameProfile` answer nickname_taken only for Postgres 23505; any other
+  database fault is logged and thrown (a 500), as `renameProfile` already did.
+- Not checkable from here, told to Brian: Supabase's Site URL and redirect list must name https://fleeced.io/ (Google
+  and email links come back there); with "Confirm email" on, Supabase's own mailer sends only a few emails an hour (the
+  form now says so: email_limit); the Turnstile widget's hostnames must include fleeced.io.
+- To walk the form again: build with VITE_SUPABASE_URL=http://127.0.0.1:8790, VITE_SERVER_URL=ws://127.0.0.1:8788,
+  VITE_SUPABASE_ANON_KEY and VITE_TURNSTILE_SITE_KEY set to anything, preview it, and answer those addresses in the
+  browser as e2e/fakes.ts does, with a Turnstile stand-in that refuses a token used twice.

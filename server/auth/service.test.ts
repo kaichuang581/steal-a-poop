@@ -54,6 +54,21 @@ describe('finishing sign-up', () => {
     expect((await r({ country: 'Canada' })).reason).toBe('bad_country');
   });
 
+  // Brian, 2026-12-03: "people are having trouble making accounts". Any database fault while saving a new profile was
+  // answered as "that nickname is taken", whatever name was tried.
+  it('says a name is taken only when the database says so; any other fault is an error, not "taken"', async () => {
+    const { svc, store } = setup();
+    const real = store.createProfile.bind(store);
+    store.createProfile = async () => { throw Object.assign(new Error('duplicate key value violates unique constraint "profiles_nickname_live_idx"'), { code: '23505' }); };
+    expect(await svc.createProfile(claims({ email: 'ana@example.org' }), ADULT)).toEqual({ ok: false, reason: 'nickname_taken' });
+    expect(await svc.createUsernameProfile(claims({ email: 'ana@example.org' }), 'Ana')).toEqual({ ok: false, reason: 'nickname_taken' });
+    store.createProfile = async () => { throw Object.assign(new Error('connection terminated unexpectedly'), { code: '08006' }); };
+    await expect(svc.createProfile(claims({ email: 'ana@example.org' }), ADULT)).rejects.toThrow('connection terminated');
+    await expect(svc.createUsernameProfile(claims({ email: 'ana@example.org' }), 'Ana')).rejects.toThrow('connection terminated');
+    store.createProfile = real;
+    expect(await svc.createProfile(claims({ email: 'ana@example.org' }), ADULT)).toMatchObject({ ok: true });
+  });
+
   it('a child under 13 gets a pending profile, a stored request, and the parent is emailed a link', async () => {
     const { svc, store, mailer } = setup();
     const out = await svc.createProfile(claims(), CHILD);

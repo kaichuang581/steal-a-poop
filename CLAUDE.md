@@ -3203,8 +3203,9 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   - The night is one full-screen layer in the table's scene that multiplies the picture (RaidWolf.tsx, order 50),
     blue, RAID_LIGHT (0.22) of the light left; the wolf, its eyes and the tufts draw after it (`WOLF_ORDER` 60) and
     keep their light. It eases in 0.6 s and out 0.45 s on the game's clock. Nothing flashes or blinks (for children).
-  - Two shots of the raid's own (BarnTable's optional `shot`): the doors for the howl, and the fleece side on (from
-    further back and higher on a tall window). The table's canvas is the top-left part of a view 1.275 times as big
+  - Shots of the raid's own (BarnTable's optional `shot`): the doors for the howl, and the fleece side on (from
+    further back and higher on a tall window). A phone has a third, `raid-race`, through the race, the result and the
+    choice: the wide camera looking lower, so the ring is drawn over the board, which covers it in the table's own shot. The table's canvas is the top-left part of a view 1.275 times as big
     (`FRAMING.crop`), so a camera's target is drawn at 64% of the screen, not the middle: place a subject with `aim`
     in wolfAct.ts. Seats are not evenly spaced (`seatAngles`), so where the wolf stands to fleece is chosen per table
     (`fleeceStand`).

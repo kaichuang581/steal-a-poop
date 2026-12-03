@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RAID_SECONDS, RESULT_MS, STEAL_MS, WARNING_MS } from '../../../engine/raid/raidConfig';
 import type { RaidState } from '../../../engine/raid/types';
-import { BARN, SEAT_RING, seatPosition } from '../../scene/layout';
+import { BARN, SEAT_RING, homeShot, seatPosition } from '../../scene/layout';
 import { BITE, NIGHT_IN_MS, NIGHT_OUT_MS, SHAKE, nightAt, raidShot, wolfFrame } from '../wolfAct';
 import type { WolfEnv, WolfFrame } from '../wolfAct';
 
@@ -122,10 +122,19 @@ describe("the raid's own shots", () => {
   const shots = (n: number, v: number | null, aspect: number) => {
     const keys: (string | null)[] = [];
     walk(n, v, (_f, t, _night, kept, env) => {
-      const live = raidAt(t, n, v), shot = raidShot(live, t, { ...env, aspect });
+      const live = raidAt(t, n, v), shot = raidShot(live, t, { ...env, aspect, phone: aspect < 1 });
       keys.push(shot ? shot.key : null);
       if (!shot) return;
       expect([...shot.position, ...shot.target, shot.fov].every(Number.isFinite)).toBe(true);
+      // A phone's shot of the race is the table's own wide camera, looking lower: the ring is drawn higher, over the board.
+      if (shot.key === 'raid-race') {
+        const home = homeShot(true);
+        expect(shot.position).toEqual(home.position);
+        expect(shot.fov).toBe(home.fov);
+        expect(shot.target[1]).toBeLessThan(home.target[1]);
+        expect(Math.hypot(shot.target[0] - SEAT_RING.cx, shot.target[2] - SEAT_RING.cz)).toBeLessThan(SEAT_RING.rx);
+        return;
+      }
       // Inside the barn's side and back walls (its front is open), above the floor, under the letter board.
       expect(Math.abs(shot.position[0])).toBeLessThan(BARN.maxX);
       expect(shot.position[2]).toBeLessThan(BARN.maxZ);
@@ -141,21 +150,23 @@ describe("the raid's own shots", () => {
   it('are the doors for the warning and the fleece for the bite, and the table\'s own shot between', () => {
     for (const aspect of [1.6, 0.46]) for (const n of TABLES) for (const v of victims(n)) {
       const keys = shots(n, v, aspect), seen = [...new Set(keys)];
-      expect(seen).toEqual(v === null ? [null, 'raid-door'] : [null, 'raid-door', `raid-fleece/${v}`]);
+      // A phone has a shot for the race too: its board lies over the ring in the table's own wide shot.
+      const race = aspect < 1 ? ['raid-race'] : [];
+      expect(seen).toEqual(v === null ? [null, 'raid-door', ...race] : [null, 'raid-door', ...race, `raid-fleece/${v}`]);
     }
   });
 
-  it('do not change while they hold: one shot for the warning, one for the fleece', () => {
+  it('do not change while they hold: one shot for the warning, one for the fleece (and on a phone one for the race)', () => {
     for (const aspect of [1.6, 0.46]) {
       const held = new Map<string, string>();
       walk(8, 5, (_f, t, _night, _kept, env) => {
-        const shot = raidShot(raidAt(t, 8, 5), t, { ...env, aspect });
+        const shot = raidShot(raidAt(t, 8, 5), t, { ...env, aspect, phone: aspect < 1 });
         if (!shot) return;
         const as = JSON.stringify([shot.position, shot.target, shot.fov]);
         expect(held.get(shot.key) ?? as).toBe(as);
         held.set(shot.key, as);
       });
-      expect(held.size).toBe(2);
+      expect(held.size).toBe(aspect < 1 ? 3 : 2);
     }
   });
 });

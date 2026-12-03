@@ -6,6 +6,7 @@ All user-visible changes, newest first.
 
 - Wolf Raids are frightening now. The barn falls to a blue moonlit night, a dire wolf with burning eyes comes out of the dark to the open doors and howls, and the raid's name slams down torn by claw marks. It leaps into the ring and circles past every sheep's nose while you race, faster as the time runs out, with a heartbeat under it. To fleece a sheep it charges round, rears over it with red eyes, snaps down on its wool and carries a mouthful off as tufts fly.
 - The raid's clock is a chase: the wolf's head closes on a sheep's along a track, and the sheep in the lead is lit on the board.
+- On a phone the raid's board no longer hides the ring: through the race the camera looks lower, so the wolf is seen circling above the board.
 - A raid's warning is a second longer and its fleece 0.7 s longer, so the wolf can be seen. Online games take the new times once the game server is deployed.
 - Wolf Raids have their own wolf-head icon: on the Raids setting, the raid board and the raid banners.
 - Every sheep icon is Brian's own sheep head: the lobby's seat row and Players heading, the profile, and Counting Sheep's counter and start board no longer use drawn stand-ins.

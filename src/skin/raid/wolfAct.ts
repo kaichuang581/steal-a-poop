@@ -1,6 +1,6 @@
 import { STEAL_MS } from '../../engine/raid/raidConfig';
 import type { RaidState } from '../../engine/raid/types';
-import { BARN, FRAMING, SEAT_RING, seatPosition } from '../scene/layout';
+import { BARN, FRAMING, SEAT_RING, homeShot, seatPosition } from '../scene/layout';
 import type { Shot } from '../scene/layout';
 
 /**
@@ -125,6 +125,8 @@ export interface WolfEnv {
   goneAt?: number | null;
   /** The window's width over its height, for the raid's own shots (1.6 if not given). */
   aspect?: number;
+  /** The phone's layout: the raid's board lies across the lower half of the picture, so the race has a shot of its own. */
+  phone?: boolean;
 }
 
 const walk = (phase: number, amp: number): [number, number, number, number] => [Math.sin(phase) * amp, -Math.sin(phase) * amp, -Math.sin(phase) * amp, Math.sin(phase) * amp];
@@ -370,6 +372,9 @@ function aim(eye: readonly [number, number, number], subject: readonly [number, 
   return [subject[0] - (fz / flat) * dx, subject[1] - dy, subject[2] + (fx / flat) * dx];
 }
 
+/** How far down a phone's screen the ring's middle is drawn through the race (0 the top, 1 the bottom): over the board. */
+const PHONE_RING_V = 0.29;
+
 /**
  * The raid's own shots, with motion on: the warning is seen low from inside the ring, past the back seat to the wolf
  * in the doors (in a wide window it stands right of the picture's middle; the warning is written on the left); the
@@ -392,7 +397,13 @@ export function raidShot(raid: RaidState | null, now: number, env: WolfEnv): (Sh
     return { key: 'raid-door', position: [...eye], target: aim(eye, [to.x, 1.4, to.z], fov, aspect, tall ? 0.5 : 0.61, 0.5), fov };
   }
   const o = raid.outcome;
-  if (raid.phase !== 'steal' || !o || o.victim === null) return null;
+  if (raid.phase !== 'steal' || !o || o.victim === null) {
+    // On a phone the board covers where the table's wide shot draws the ring: through the race, the result and the
+    // choice the same camera looks lower, so the ring and the wolf circling in it are drawn in the open band over the board.
+    if (!env.phone || raid.phase === 'steal' || raid.phase === 'done') return null;
+    const home = homeShot(true);
+    return { key: 'raid-race', position: home.position, target: aim(home.position, [SEAT_RING.cx, 0.9, SEAT_RING.cz], home.fov, aspect, 0.5, PHONE_RING_V), fov: home.fov };
+  }
   const start = stealStart(raid, env.stealAt);
   if (now > start + SHAKE * STEAL_MS + 250) return null;
   const index = env.ringOf(o.victim), a = bearingOf(index, env.n);

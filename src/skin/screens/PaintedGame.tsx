@@ -276,7 +276,7 @@ export function PaintedGame() {
   }, [raidStage]);
   // The raid's own shots (wolfAct.ts): the doors as it howls, the fleece side on (from above in a tall window). Reduced
   // motion keeps the table's wide shot throughout.
-  const raidEnv = { n, ringOf: rel };
+  const raidEnv = { n, ringOf: rel, phone: mobile };
   const raidShotKey = useStore((s) => (reduced ? null : raidShot(s.game?.phase === 'raid' ? s.game.raid ?? null : null, s.now, raidEnv)?.key ?? null));
   const raidCam = useMemo(() => {
     const s = useStore.getState();

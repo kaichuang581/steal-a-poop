@@ -26,6 +26,10 @@ wolf standing in the doors, the 25% dim, the tufts that flew to the wolf, the wa
    fleeced it snaps at the air, whines and leaves with nothing.
 6. **The light comes back** over 0.45 s as it goes.
 
+On a phone the raid's board lies across the lower half of the screen, where the table's wide shot draws the ring. So
+through the race, the result and the choice the phone has a shot of its own (`raid-race`): the same camera looking
+lower, so the ring and the wolf circling in it are drawn in the open band between the names and the board.
+
 ## Where it lives
 
 | File | What |
@@ -81,7 +85,11 @@ times, so nothing breaks).
 
 Photographed with the game's clock held, at 1280 x 800 and 390 x 844: before, the eyes arriving, the howl, the letter,
 the leap, four moments of the race, the result, the hungry ending, the choice, and the charge, rear, strike, shake and
-exit of a fleece; at tables of 2, 4, 8 and 10; under reduced motion. Pictures: docs/raid/r6/.
+exit of a fleece; at tables of 2, 4, 8 and 10; under reduced motion. Pictures: docs/raid/r6/ (desktop.webp: twelve
+moments in order; phone.webp; ten-seats.webp: the fleece at a full table).
+
+Known: on a phone shorter than about 700 px the band over the board is too low to hold the whole ring, so the
+front of the wolf's circle passes behind the board there.
 
 Not checked: a real graphics chip (this machine draws in software), a real phone, how any of it sounds (the sounds
 are checked by what they schedule: src/audio/__tests__/raidSound.test.ts), and an online room (the server was not

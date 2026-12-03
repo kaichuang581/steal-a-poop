@@ -37,6 +37,7 @@ import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
 import { RaidBoard, RaidDim } from '../raid/RaidBoard';
 import { RaidWolf } from '../raid/RaidWolf';
+import { WolfHead } from '../raid/WolfHead';
 import { useTier } from '../perf/tier';
 import { fleeceSound } from '../../audio/sound';
 import { Ledger } from '../components/Ledger';
@@ -235,9 +236,9 @@ export function PaintedGame() {
     for (const e of fresh) {
       if (e.seat !== null && e.amount > 0) {
         fleeceSound();
-        window.setTimeout(() => flash(<Notice tone="gold" size="lg" title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), 800);
+        window.setTimeout(() => flash(<Notice tone="gold" size="lg" icon={<WolfHead />} title={e.text} sub={e.amount === 1 ? '1 wool to the wolf' : `${e.amount} wool to the wolf`} ms={1600} />, 1600), 800);
       } else if (e.seat === null && e.text !== 'A wolf is near!') {
-        flash(<Notice tone="wood" size="md" title={e.text} ms={1600} />, 1600);
+        flash(<Notice tone="wood" size="md" icon={<WolfHead />} title={e.text} ms={1600} />, 1600);
       }
     }
   }, [game.eventSeq]);

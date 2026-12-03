@@ -7,7 +7,7 @@ import { RANKED_MAX_PLAYERS, RANKED_MIN_PLAYERS } from '../../../lib/ranked';
 import { useRoomStore } from '../../../state/roomStore';
 import { matSpot, MATS, PEN, PEN_PITCH, penShot } from '../../scene/pen';
 import { paints, rules, selectors, subject, surfaceProblems } from '../../kit/surfaceCheck';
-import { PEN_ART, SHEEP_HEAD } from '../penArt';
+import { PEN_ART } from '../penArt';
 
 // The pen's scene needs a GPU; the screen around it is what is judged here.
 vi.mock('../PenStage', () => ({ PenStage: () => null }));
@@ -165,8 +165,9 @@ describe('the pen screen', () => {
         expect(grid, `${name}: an svg not drawn from a grid`).not.toBeNull();
         expect(a, name).toMatch(new RegExp(`width:calc\\(${grid![1]} \\* max\\(1px, round\\(nearest, `));
       }
-      // No smooth pictures: images are the pixel heads (or Home's queue icon, drawn pixelated).
-      for (const m of html.matchAll(/<img([^>]*)>/g)) expect(m[1], name).toMatch(/sk-pixel-head|src="[^"]*queue/);
+      // No smooth pictures: images are the pixel heads (or Home's queue icon, drawn pixelated). The one exception is the
+      // seat row's sheep, Brian's own head under the 24 px its pixel cut needs (2026-12-03), drawn as the flock row draws it.
+      for (const m of html.matchAll(/<img([^>]*)>/g)) expect(m[1], name).toMatch(/sk-pixel-head|pn-sheep--small|src="[^"]*queue/);
     }
   });
 
@@ -233,6 +234,15 @@ describe('the pixel art (V3 section 11)', () => {
     expect(PEN_ART.pause.every((r) => r === '.XX..XX.')).toBe(true);
     // Brian's example, 11.6: the check is two art pixels thick, at the shield's own pixel size, and the tip narrows a pixel a row.
     expect(PEN_ART.shield).toEqual(['HHHHHHHHHHHH', 'XXXXXXXXXXXL', 'XXXXXXXXXKKL', 'XXXXXXXXKKXL', 'XKKXXXXKKXXL', 'XXKKXXKKXXXL', 'XXXKKKKXXXXL', 'XXXXKKXXXXXL', '.XXXXXXXXXL.', '..XXXXXXXL..', '...XXXXXL...', '....XXXL....']);
-    expect(SHEEP_HEAD).toEqual(['..WWWW..', '.WWWWWW.', 'EWFFFFWE', 'EFKFFKFE', '.FFFFFF.', '.FFNNFF.', '..FFFF..', '........']);
   });
 });
+
+describe('the sheep head is Brian\'s, never a drawn grid (2026-12-03)', () => {
+  it('every sheep in the pen is his head asset', () => {
+    for (const [name, page] of STATES) {
+      const html = page();
+      for (const m of html.matchAll(/<img([^>]*pn-sheep[^>]*)>/g)) expect(m[1], name).toMatch(/src="[^"]*sheep[^"]*\.png/);
+    }
+  });
+});
+

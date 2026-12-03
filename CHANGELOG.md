@@ -4,6 +4,8 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Wolf Raids have their own wolf-head icon: on the Raids setting, the raid board and the raid banners.
+- Every sheep icon is Brian's own sheep head: the lobby's seat row and Players heading, the profile, and Counting Sheep's counter and start board no longer use drawn stand-ins.
 - The admin panel's numbers are readable again: the labels and counts were dark brown on the dark blue board.
 - The link preview's snow-capped title has rounder letters on an arch, and the picture's colours are one moonlit palette: an indigo night and lavender snow, warm only in the wool, the wood and the lantern light.
 - Settings has a Graphics section: Auto, Low, Medium or High. Auto lets the game choose as before; a chosen level stays on this device, so High keeps the full lighting and shadows.

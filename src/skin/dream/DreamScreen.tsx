@@ -566,7 +566,7 @@ export function DreamScreen() {
             {/* The top bar (v3/08, section 3): the chip, and the counter with its best tab and the close button. Nothing in the middle. */}
             <header className="dr-top">
               <ModeChip>{chip}</ModeChip>
-              <Counter count={count} best={best} phone={frame.phone} onClose={close} />
+              <Counter count={count} best={best} onClose={close} />
             </header>
             <div className="dr-cards" aria-live="polite">{card && <DreamCard key={card.key} kind={card.kind} />}</div>
             {phase === 'ready' && <ReadyBoard practice={!length} touch={touch} />}

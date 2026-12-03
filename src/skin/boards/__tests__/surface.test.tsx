@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Leaderboards, levelSheet, rankedSheet, winsSheet } from '../Leaderboards';
+import { dreamSheet, Leaderboards, levelSheet, rankedSheet, winsSheet } from '../Leaderboards';
 import type { BoardTab, Sheet } from '../Leaderboards';
 
 /**
@@ -21,6 +21,7 @@ const sheets: Record<BoardTab, Sheet> = {
   ranked: rankedSheet({ top: names.map((name, i) => ({ place: i + 1, name, rating: 2240 - i * 100, games: 300 - i, wins: 100 - i, you: i === 6 })), you: { place: 7, of: 2431 } }),
   wins: winsSheet({ rows: names.map((name, i) => ({ rank: i + 1, name, value: 212 - i * 12, games: 323 - i * 15 })) }, 'Pip'),
   level: levelSheet({ top: names.map((name, i) => ({ place: i + 1, name, xp: 96000 - i * 5300, level: 41 - i * 2, you: false })), players: 2431, you: { place: 140, xp: 1200 } }),
+  dream: dreamSheet({ top: names.map((name, i) => ({ place: i + 1, name, sheep: 64 - i * 5, longest: 11 - (i % 5), you: i === 3 })), you: { place: 4, sheep: 49, longest: 8 } }),
 };
 
 /** A stylesheet's rules, comments out, as [selectors, declarations]; @media and @container blocks opened up. */

@@ -38,6 +38,9 @@ import { createBarnRoutes } from './routes/barn';
 import { RankedService } from './ranked/service';
 import { MemoryRankedStore, PostgresRankedStore } from './ranked/store';
 import { createRankedRoutes } from './routes/ranked';
+import { DreamScoreService } from './dream/service';
+import { MemoryDreamScoreStore, PostgresDreamScoreStore } from './dream/store';
+import { createDreamRoutes } from './routes/dream';
 import { MemoryResultsStore, PostgresResultsStore } from './game/results';
 import { GameDataService } from './game/service';
 import { FriendsService, MemoryFriendStore, PostgresFriendStore } from './social/friends';
@@ -214,6 +217,11 @@ const ranked = new RankedService(pool ? new PostgresRankedStore(pool) : new Memo
   const p = await accountStore.getProfile(id);
   return p && p.deletedAt === null && p.leaderboardVisible && !chat.state(id).banned ? p.nickname : null;
 });
+// Counting Sheep's boards: each run checked word by word against its night's fences. Named as on the other boards.
+const dreamScores = new DreamScoreService(pool ? new PostgresDreamScoreStore(pool) : new MemoryDreamScoreStore(), { en: dict, fr: dictFr }, Date.now, async (id) => {
+  const p = await accountStore.getProfile(id);
+  return p && p.deletedAt === null && p.leaderboardVisible && !chat.state(id).banned ? p.nickname : null;
+});
 // Who is connected, for the friends list's online dots (filled in once the game server is up).
 const presence = { online: (_id: string) => false, guests: (): Array<{ userId: string; name: string }> => [] };
 // Guests' friend codes come from their id and this secret. Set GUEST_CODE_SECRET in production; the fallback only keeps development working.
@@ -239,7 +247,7 @@ const gameData = new GameDataService({
 
 const accounts = new AccountService({
   standing: (id) => ({ suspendedUntil: chat.state(id).suspendedUntil, openItems: chat.status(id).openItems }),
-  erasers: [(id) => gameData.erase(id), (id) => friends.erase(id), (id) => barn.erase(id), (id) => ranked.erase(id)],
+  erasers: [(id) => gameData.erase(id), (id) => friends.erase(id), (id) => barn.erase(id), (id) => ranked.erase(id), (id) => dreamScores.erase(id)],
   store: accountStore,
   now: Date.now,
   mailer,
@@ -298,6 +306,7 @@ const httpServer = createHttpServer({
     ...createShopRoutes({ economy, store: economyStore }),
     ...createBarnRoutes({ barn }),
     ...createRankedRoutes({ ranked }),
+    ...createDreamRoutes({ dream: dreamScores }),
     ...createOpsRoutes({ snapshot: takeSnapshot }),
     ...createSiteRoutes({
       stats: siteStats,

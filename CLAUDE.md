@@ -3204,3 +3204,28 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
 - A repair begun after tonight's dream no longer wipes tonight's record (`markDreamStarted` leaves a newer record alone).
 - Choices of mine, for Brian to overrule: same fences every try (not a new dream each time), best run kept, each try paid.
   Tests: src/dream/__tests__/tries.test.ts. src/dream is fenced: fences.json was pinned again for daily.ts and the test.
+
+## The Counting Sheep leaderboard (Brian, 2026-12-03: "make another change on the leaderboard, an extra section where people can see the highest 'countign sheep' score for day, month, and all time")
+- A fourth tab on the leaderboards page, "Sheep" ("Moutons" in French): the ribbon "Counting Sheep", the "when" tabs
+  Today, This month and All time (`PERIODS.dream` in src/skin/boards/Leaderboards.tsx; Wins keeps This week and All
+  time, no Today), the big figure sheep in one dream, the third column the run's longest word, Brian's sheep head beside
+  the count on the podium's plates. Its tab icon is a moon and a "z" (`ICONS.dream` in boards/art.tsx), not a sheep grid.
+- Today is the player's own night (their local date, sent as `date`): everyone with that date dreams the same fences. A
+  month is that night's calendar month; all time is every night. Each player is listed once, by their best run in the
+  range: most sheep, then the longer word, then who got there first.
+- Server: server/dream (service.ts, store.ts), server/routes/dream.ts, migration 109_dream_scores.sql (one row per player
+  per night: the best run and the tries). POST /api/dream/score takes `{ night, lang, words }` from a signed-in player
+  (guests are refused, as on every board); GET /api/dream/board (anyone) and /api/dream/top (signed in, with your place)
+  take `period` (day, month, all) and `date`. The server takes a night only within a day of its own UTC date.
+- What keeps a board honest: the browser sends the word typed for each sheep, in order (`Live.words` in dream/run.ts,
+  sent by dream/dreamScores.ts when a run ends or is left), and `verifyRun` checks every word against that night's own
+  fences and the server's dictionary of that language (src/dream/dream.ts's `check`), so the count is the number of
+  words. At most DREAM_TRIES runs a night count, in one SQL statement. NOT checked: how fast the words were typed, so a
+  script that knows the dictionary could still post a long run. Practice and last night's repaired dream are never sent;
+  the admin's extra runs stop counting at three like anyone's.
+- Named as on the other boards (`nameOf` in server/main.ts: a live, visible account that is not banned). Deleting an
+  account erases its scores.
+- To go live: run migration 109 (the "Deploy server" workflow with migrations on), then deploy the server. Until then the
+  tab says "This board is not switched on for this server yet" and runs are not sent anywhere (a 404 is ignored).
+- Choices of mine, for Brian to overrule: signed-in players only (Kai's rule that guests are not on the boards), one board
+  for both languages (a French night has other fences), the longest word as the third column, the tab named "Sheep".

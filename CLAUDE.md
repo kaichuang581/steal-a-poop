@@ -1840,7 +1840,7 @@ The redesign plan is docs/REDESIGN_PLAN.md. The discovery map is docs/skin/DISCO
   the option to add bots. just add in the bots after the 15 sec thing i stated"). This supersedes, for online play, the
   BOT tag and "bot" label kept in the bullet above, "keep them unmistakably not people" (2026-11-07) and the host's
   farm sheep in a lobby ("A shorter menu", 2026-11-14).
-  - QUEUE_QUIET_MS is 15 s. Lobbies fill too (`fillsSeats` in server/rooms.ts: every non-ranked room): the same gradual
+  - QUEUE_QUIET_MS is 5 s (Brian, 2026-12-03: "make it so that bots start coming in after 5 sec"; it was 15 s). Lobbies fill too (`fillsSeats` in server/rooms.ts: every non-ranked room): the same gradual
     seats to four, a person who joins takes one; a lobby never starts itself (only the queue's `armQueue` sets
     `startAt`). `botsFor` counts only those seats; `settings.bots` from an older client is stored and does nothing.
   - Create lobby sends no bots; the lobby has no Add a bot, take-out cross or Bot level; rooms/lobbyBots.ts (and

@@ -4,6 +4,9 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- Signing up works after a first refusal. If the username you chose was taken, Continue used to stay switched off for good; after a refused sign-up or log-in, every later try was refused too until the page was reloaded. The bot check is now asked again after every try.
+- The sign-up form says what went wrong (an address that already has an account, a wrong password, an email not confirmed yet, too many emails sent) instead of "Something went wrong".
+- An email link opened on another device now says the email is confirmed and to log in, instead of showing Home as if nothing had happened.
 - Wolf Raids have their own wolf-head icon: on the Raids setting, the raid board and the raid banners.
 - Every sheep icon is Brian's own sheep head: the lobby's seat row and Players heading, the profile, and Counting Sheep's counter and start board no longer use drawn stand-ins.
 - Wolf Raids are on in online games too: the casual queue, lobbies and ranked.

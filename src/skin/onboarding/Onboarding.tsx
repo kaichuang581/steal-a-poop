@@ -24,7 +24,11 @@ export function OnboardingGate() {
   const status = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const open = useSignInForm((s) => s.open);
+  const prompt = useAuth((s) => s.prompt);
   const step = gateStep(status, profile);
+  // A link from an email that did not sign this browser in (opened on another device, or expired): the form opens with
+  // what to do next, instead of Home coming up as if nothing had happened.
+  useEffect(() => { if (prompt && status === 'signedOut' && !open) openSignInForm(); }, [prompt, status, open]);
   // Signed in and set up: a Log in form that is still open has done its job.
   useEffect(() => { if (open && step === null && status === 'ready') closeSignInForm(); }, [open, step, status]);
   // On a first visit the card waits for the loading screen to lift, then eases in after Home's own entrance, instead of
@@ -53,6 +57,11 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
+  // A bot check's token works once. `round` is the key of whichever bot check is showing: after every request that
+  // sent a token it moves on, so the check is asked again and gives a fresh one. Before, a first failure (a taken
+  // username, a mistyped password) left the used token in place: Continue stayed switched off, or every later try
+  // was refused, until the page was loaded again.
+  const [round, setRound] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
 
   // The account steps come from the sign-in itself: a new account fills in its details, an older one its age.
@@ -80,10 +89,13 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
         setError(describeAuthError(code));
         // A problem with what was typed (a taken name, a country the game is not in) goes back to the questions, which is
         // where it is fixed. The parent's screen has nothing to fix. The bot check is used up once sent: it asks again.
-        if (BACK_TO_DETAILS.has(code)) { if (account) setWay('details'); setCaptcha(null); }
+        if (BACK_TO_DETAILS.has(code) && account) setWay('details');
       }
     } finally {
       setBusy(false);
+      // The token is used up, whether the request worked or not: ask the bot check again.
+      setCaptcha(null);
+      setRound((r) => r + 1);
     }
   };
 
@@ -100,9 +112,12 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
   /** Country and age are in: on to the parent if this country's rules say so, otherwise straight in. */
   const answered = () => {
     if (answers.age === null || !answers.country) return;
+    setError('');
     if (needsParent(answers.age, answers.country)) setWay('parent');
     else void finish(false);
   };
+  // A new account's last request carries a bot check token; the step that sends it shows the check and waits for it.
+  const needsCheck = gate === 'profile' && captchaAvailable();
 
   const title = step === 'parent' ? 'For a parent' : step === 'declined' ? 'Not yet' : step === 'refused' ? 'This account is closed' : step === 'details' ? 'About you' : step === 'email' ? 'Your account' : 'Log in';
 
@@ -133,12 +148,12 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
       </div>
     );
   } else if (step === 'email') {
-    body = <EmailForm busy={busy} run={run} captcha={captcha} setCaptcha={setCaptcha} onBack={() => setWay('choose')} />;
+    body = <EmailForm busy={busy} run={run} captcha={captcha} setCaptcha={setCaptcha} round={round} onBack={() => { setError(''); setWay('choose'); }} />;
   } else if (step === 'details') {
     const newAccount = step === 'details' && gate === 'profile';
     const nameProblem = newAccount ? usernameProblem(answers.nickname) : null;
     const nameTaken = newAccount && error === describeAuthError('nickname_taken');
-    const ready = !!answers.country && answers.age !== null && !nameProblem && (!newAccount || !captchaAvailable() || !!captcha);
+    const ready = !!answers.country && answers.age !== null && !nameProblem && (!needsCheck || !!captcha);
     body = (
       <form className="hg-stack" onSubmit={(e) => { e.preventDefault(); if (ready) answered(); }}>
         <p className="hg-text">{gate === 'age' ? 'Two questions to finish setting up your account.' : 'Last step: your username, country and age.'}</p>
@@ -151,7 +166,7 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
           </label>
         )}
         <CountryAndAge answers={answers} onChange={setAnswers} />
-        {newAccount && <Captcha onToken={setCaptcha} />}
+        {newAccount && <Captcha key={round} onToken={setCaptcha} />}
         <Slab type="submit" tone="lantern" disabled={busy || !ready}>Continue</Slab>
         <button type="button" className="hg-link" onClick={() => void a.signOut()}>Sign out</button>
       </form>
@@ -166,7 +181,8 @@ function Onboarding({ gate, blocking, late = false, onDone }: { gate: GateStep |
         <p className="hg-small">
           Read the <a href={legalHref('privacy')} target="_blank" rel="noopener">privacy policy</a> and the <a href={legalHref('terms')} target="_blank" rel="noopener">terms</a>.
         </p>
-        <Slab tone="lantern" className="hg-tall" disabled={busy} onClick={() => void finish(true)}>{PARENT_AGREE}</Slab>
+        {needsCheck && <Captcha key={round} onToken={setCaptcha} />}
+        <Slab tone="lantern" className="hg-tall" disabled={busy || (needsCheck && !captcha)} onClick={() => void finish(true)}>{PARENT_AGREE}</Slab>
         <Slab disabled={busy} onClick={() => setWay('declined')}>{PARENT_DECLINE}</Slab>
         <button type="button" className="hg-link" disabled={busy} onClick={() => { setError(''); setWay('details'); }}>
           ← Change my {account && gate === 'profile' ? 'username, country or age' : 'country or age'}
@@ -217,8 +233,8 @@ function CountryAndAge({ answers, onChange }: { answers: Answers; onChange: (a: 
   );
 }
 
-function EmailForm({ busy, run, captcha, setCaptcha, onBack }: {
-  busy: boolean; run: (fn: () => Promise<unknown>) => Promise<void>; captcha: string | null; setCaptcha: (t: string | null) => void; onBack: () => void;
+function EmailForm({ busy, run, captcha, setCaptcha, round, onBack }: {
+  busy: boolean; run: (fn: () => Promise<unknown>) => Promise<void>; captcha: string | null; setCaptcha: (t: string | null) => void; round: number; onBack: () => void;
 }) {
   const a = useAuth.getState();
   const [mode, setMode] = useState<'up' | 'in' | 'reset'>('up');
@@ -230,7 +246,6 @@ function EmailForm({ busy, run, captcha, setCaptcha, onBack }: {
     if (mode === 'up') await a.signUp(email, password, captcha ?? undefined);
     else if (mode === 'in') await a.signIn(email, password, captcha ?? undefined);
     else await a.requestReset(email, captcha ?? undefined);
-    setCaptcha(null);
   });
   return (
     <form className="hg-stack" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
@@ -255,7 +270,7 @@ function EmailForm({ busy, run, captcha, setCaptcha, onBack }: {
           {mode === 'up' && <small className="hg-help">At least 8 characters. You pick a username, country and age next.</small>}
         </label>
       )}
-      <Captcha key={mode} onToken={onToken} />
+      <Captcha key={`${mode}:${round}`} onToken={onToken} />
       <Slab type="submit" tone="lantern" disabled={busy || needsCaptcha}>{mode === 'up' ? 'Create account' : mode === 'in' ? 'Log in' : 'Send the link'}</Slab>
       {mode === 'in' && <button type="button" className="hg-link" onClick={() => setMode('reset')}>Forgot your password?</button>}
       {mode === 'reset' && <button type="button" className="hg-link" onClick={() => setMode('in')}>Back to log in</button>}

@@ -84,6 +84,8 @@ export interface PublicProfile {
 const publicOf = (p: Profile): PublicProfile => ({ nickname: p.nickname, leaderboardVisible: p.leaderboardVisible, country: p.country, consentStatus: p.consentStatus, createdAt: p.createdAt });
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+/** Postgres's "unique rule broken" (23505): on a new profile or a rename, the nickname was taken a moment earlier. */
+const isUniqueViolation = (e: unknown): boolean => (e as { code?: unknown } | null)?.code === '23505';
 
 /** The words a parent reads. The exact text (with the link removed) is hashed and kept as the record of what was shown. */
 export function consentEmailBody(childNickname: string, link: string): string {
@@ -169,8 +171,13 @@ export class AccountService {
     };
     try {
       if (!(await this.d.store.createProfile(profile))) return fail('profile_exists'); // lost a race with ourselves
-    } catch {
-      return fail('nickname_taken'); // the database's unique nickname rule caught someone who picked the same name a moment earlier
+    } catch (e) {
+      // Only the unique nickname rule (Postgres 23505) means someone picked the same name a moment earlier. Anything
+      // else is the database being unwell: saying "that name is taken" of every name a player tried kept them from
+      // ever making the account, and hid the real fault. It is thrown, logged, and answered as a server error.
+      if (isUniqueViolation(e)) return fail('nickname_taken');
+      this.log(`profile not created: ${e instanceof Error ? e.message : String(e)}`);
+      throw e;
     }
 
     let mailed = true;
@@ -201,8 +208,10 @@ export class AccountService {
     };
     try {
       if (!(await this.d.store.createProfile(profile))) return fail('profile_exists');
-    } catch {
-      return fail('nickname_taken');
+    } catch (e) {
+      if (isUniqueViolation(e)) return fail('nickname_taken');
+      this.log(`profile not created: ${e instanceof Error ? e.message : String(e)}`);
+      throw e;
     }
     this.log('profile created (username only)');
     return { ok: true, profile: publicOf(profile) };
@@ -225,7 +234,7 @@ export class AccountService {
     } catch (e) {
       // Only the unique nickname rule (Postgres 23505) means someone took the name a moment earlier. Anything else is
       // the database being unwell, and saying "that name is taken" of a free name sent players round in circles.
-      if ((e as { code?: unknown } | null)?.code === '23505') return { ok: false, reason: 'nickname_taken' };
+      if (isUniqueViolation(e)) return { ok: false, reason: 'nickname_taken' };
       throw e;
     }
     this.log('profile renamed');

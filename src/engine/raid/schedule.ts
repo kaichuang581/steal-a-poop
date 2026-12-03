@@ -6,8 +6,9 @@ import { GAP_FROM, GAP_TO, RARE_ROUND } from './raidConfig';
 import type { RaidSetting } from './types';
 
 /**
- * The setting a game plays. A game whose settings carry no `raids` has none: the classic look, rooms and the queues
- * (until the server runs raids), saved games from before them. The painted Quick Game sets it, RAID_DEFAULT unless chosen. Raids are only ever in normal games (never Practice or the Tutorial) and never at the Daily
+ * The setting a game plays. A game whose settings carry no `raids` has none: the classic look, saved games from before
+ * them. The painted Quick Game sets it, RAID_DEFAULT unless chosen; the server sets it for the casual queue, lobbies and
+ * ranked (ROOM_RAIDS in server/rooms.ts, Brian, 2026-12-03). Raids are only ever in normal games (never Practice or the Tutorial) and never at the Daily
  * Table, whose fairness needs a fixed game (plan 1.1, 1.9).
  */
 export function raidSettingFor(settings: GameSettings, mode: GameMode, seed: string): RaidSetting {

@@ -248,6 +248,8 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         action.type === 'bank' ? ({ type: 'bank' } as const)
         : action.type === 'pass' ? ({ type: 'pass' } as const)
         : action.type === 'play' ? ({ type: 'play', word: action.word } as const)
+        : action.type === 'raidWord' ? ({ type: 'raidWord', word: action.word } as const)
+        : action.type === 'raidChoose' ? ({ type: 'raidChoose', target: action.target } as const)
         : null;
       if (!body || !net?.send({ t: 'act', action: body })) return resolve(null);
       const timer = setTimeout(() => resolve(null), ACT_TIMEOUT_MS);

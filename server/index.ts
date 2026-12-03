@@ -347,7 +347,9 @@ export async function startServer(opts: ServerOptions) {
       }
       case 'act': {
         const a = msg.action;
-        const valid = a && ((a.type === 'bank') || (a.type === 'pass') || (a.type === 'play' && typeof a.word === 'string' && a.word.length <= 40));
+        const valid = a && ((a.type === 'bank') || (a.type === 'pass')
+          || ((a.type === 'play' || a.type === 'raidWord') && typeof a.word === 'string' && a.word.length <= 40)
+          || (a.type === 'raidChoose' && Number.isInteger(a.target) && a.target >= 0 && a.target < 16));
         if (!valid) return fail(ws, 'bad_message');
         const r = rooms.act(userId, a);
         if (!r.ok) return fail(ws, r.error);

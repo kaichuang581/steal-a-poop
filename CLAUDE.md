@@ -3167,7 +3167,7 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   caps": `BOT_RACE.aim` is easy 2-5, medium 3-8, hard 4-10. It moved the balance by 2 to 4 points: at the game's own
   answer times the 15 s clock, not the aim, stops a bot. Custom game's sheet has a "Raids" row (Off, Rare, Normal;
   spoken label "Wolf raids", too long for the 116 px name column) among the rules Custom shows, not on the default
-  sheet (it made the rows scroll and cut the hint); the lantern stands in for the wolf head. `settings.game.raids` is
+  sheet (it made the rows scroll and cut the hint); its icon is the wolf head. `settings.game.raids` is
   carried in save codes. `raidLog.revenge` is the last raid's victim until the next raid ends; the table shows
   "wants revenge" over its tag (`.rd-revenge`). The scoreboard has "Raids won" and "Times fleeced" when the game had
   raids. French: every raid line is in the swap files (raidText.test.ts checks them and that nothing says "shear").
@@ -3185,5 +3185,9 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   the sweep and its limits are in docs/raid/R5-tuning.md. No setting of these two numbers makes raids even against
   Medium bots (an average typist wins about 73%): the bots' answer time is what limits them. Replace these numbers once
   people have played it.
-- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
-  and the balance (the race's length and the bots' race speed are the levers).
+- Raids online (Brian, 2026-12-03: "turn on raids for both competitive and casual play"): the server deals every table
+  but the Daily Table with `ROOM_RAIDS` (server/rooms.ts, RAID_DEFAULT): the casual queue, lobbies and ranked. A raid
+  that takes wool can change a ranked result; he chose that. The socket takes `raidWord` and `raidChoose` (`act`,
+  server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
+  must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
+- Not decided yet: the balance (the race's length and the bots' race speed are the levers).

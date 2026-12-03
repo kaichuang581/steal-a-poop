@@ -7,3 +7,6 @@
 .sk-nums-row dd { margin: 0; font-family: var(--skin-font-display); font-weight: 800; font-size: 16px; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
 .sk-nums-note { margin: 0; font-family: var(--skin-font-hand); font-size: 13px; line-height: 1.3; color: var(--ink-soft); }
 .sk-nums-link { margin-top: 6px; padding: 4px 0; background: none; border: 0; font-family: var(--skin-font-hand); font-size: 13px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
+/* On the admin board (.md-legacy, night-blue felt) --ink stays the paper's dark brown, so the rows were near-invisible
+   (Brian, 2026-12-02: "i genuinely cannot see what this says at all"). There they take the board's wool. */
+.md-legacy .sk-nums-row :is(dt, dd) { color: var(--hm-wool); }

@@ -1,4 +1,5 @@
 import { advance, apply, createGame, dailySetup, replaceWithBot } from '../src/engine';
+import { RAID_DEFAULT } from '../src/engine/raid/raidConfig';
 import type { ActionResult, EngineContext } from '../src/engine';
 import type { GameResult } from './contracts';
 import { CODE_PATTERN, generateCode, normalizeCode } from './codes';
@@ -7,7 +8,16 @@ import { playerName } from '../src/lib/playerNames';
 import type { Member, PublicRoomInfo, Result, Room, RoomSettings, Visibility } from './types';
 
 /** What a client may send during a game. The server fills in the seat from who is asking. */
-export type ClientAction = { type: 'play'; word: string } | { type: 'bank' } | { type: 'pass' };
+/**
+ * Wolf Raids at every table the server deals but the Daily Table: the casual queue, lobbies and ranked (Brian, 2026-12-03:
+ * "turn on raids for both competitive and casual play"). The engine keeps the Daily Table raid-free by its seed.
+ */
+export const ROOM_RAIDS = RAID_DEFAULT;
+
+/** A move a player sends. The seat is the server's to fill in. Wolf Raid's two (Brian, 2026-12-03: raids in casual and ranked). */
+export type ClientAction =
+  | { type: 'play'; word: string } | { type: 'bank' } | { type: 'pass' }
+  | { type: 'raidWord'; word: string } | { type: 'raidChoose'; target: number };
 
 export interface RoomManagerDeps {
   ctx: EngineContext;
@@ -398,12 +408,12 @@ export class RoomManager {
       room.ranked
         ? {
             seed: `ranked:${room.code}:${now}`, now, humans: seated.map((m) => m.name), playerCount: seated.length, minPlayers: RANKED_MIN_PLAYERS, difficulty: 'medium',
-            settings: { turnsPerRound: DEFAULT_ROOM_SETTINGS.turnsPerRound, lives: DEFAULT_ROOM_SETTINGS.lives, twists: DEFAULT_ROOM_SETTINGS.twists, timeCarry: 'more' },
+            settings: { turnsPerRound: DEFAULT_ROOM_SETTINGS.turnsPerRound, lives: DEFAULT_ROOM_SETTINGS.lives, twists: DEFAULT_ROOM_SETTINGS.twists, timeCarry: 'more', raids: ROOM_RAIDS },
           }
         : {
             seed: `room:${room.code}:${now}`, now, humans: seated.map((m) => m.name), playerCount: seated.length + botsFor(room), minPlayers: 2, difficulty: room.settings.botLevel,
             botNames: room.botNames,
-            settings: { turnsPerRound: room.settings.turnsPerRound, lives: room.settings.lives, twists: room.settings.twists, timeCarry: 'more' },
+            settings: { turnsPerRound: room.settings.turnsPerRound, lives: room.settings.lives, twists: room.settings.twists, timeCarry: 'more', raids: ROOM_RAIDS },
           },
       this.ctxFor(room).dict,
     );

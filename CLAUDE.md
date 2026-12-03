@@ -3176,5 +3176,9 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   the sweep and its limits are in docs/raid/R5-tuning.md. No setting of these two numbers makes raids even against
   Medium bots (an average typist wins about 73%): the bots' answer time is what limits them. Replace these numbers once
   people have played it.
-- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
-  and the balance (the race's length and the bots' race speed are the levers).
+- Raids online (Brian, 2026-12-03: "turn on raids for both competitive and casual play"): the server deals every table
+  but the Daily Table with `ROOM_RAIDS` (server/rooms.ts, RAID_DEFAULT): the casual queue, lobbies and ranked. A raid
+  that takes wool can change a ranked result; he chose that. The socket takes `raidWord` and `raidChoose` (`act`,
+  server/index.ts; the seat is the server's), and roomStore sends them. No lobby setting turns raids off. The website
+  must be deployed before the server: an older page cannot send raid moves. Tests: server/roomRaids.test.ts.
+- Not decided yet: the balance (the race's length and the bots' race speed are the levers).

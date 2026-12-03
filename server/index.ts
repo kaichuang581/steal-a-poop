@@ -113,6 +113,9 @@ export const DEFAULT_MESSAGE_LIMITS: Record<string, readonly [number, number]> =
   kick: [20, 60_000],
   auth: [10, 60_000],
   avatar: [10, 60_000],
+  again: [20, 60_000],
+  // A sign of life (anti-AFK): the page sends one at most every two seconds while its player is doing something.
+  here: [20, 10_000],
 };
 
 type ClientMsg =
@@ -126,6 +129,8 @@ type ClientMsg =
   | { t: 'leave' }
   /** After a room's game: queue again (a queue's table), or back to the same lobby (a lobby someone made). */
   | { t: 'again' }
+  /** A sign of life from the page: its player pressed a key, tapped or moved the pointer (anti-AFK). */
+  | { t: 'here' }
   | { t: 'start' }
   | { t: 'daily' }
   | { t: 'act'; action: ClientAction }
@@ -210,6 +215,14 @@ export async function startServer(opts: ServerOptions) {
     const dressed = { ...view, members: view.members.map((m) => ({ ...m, cosmetics: opts.cosmetics?.cachedCosmetics(m.userId), avatar: avatars.get(m.userId), rating: view.ranked ? opts.ranked?.cached(m.userId) : undefined })) };
     for (const m of view.members) sendTo(m.userId, { t: 'room', view: dressed, serverNow, you: { userId: m.userId, seat: view.seatOf[m.userId] ?? null } });
   };
+  /** Anti-AFK: whoever the rooms took out for being away is told why, then that they have left; their table sees the bot. */
+  const tellAway = () => {
+    for (const a of rooms.takeAway()) {
+      sendTo(a.userId, { t: 'away' });
+      sendTo(a.userId, { t: 'left' });
+      broadcastRoom(a.code);
+    }
+  };
   /** The avatar each connected player picked: a validated id from a fixed list, never text. */
   const avatars = new Map<string, string>();
   const blocks = opts.blocks ?? new BlockList();
@@ -238,7 +251,9 @@ export async function startServer(opts: ServerOptions) {
       const old = sockets.get(user.userId);
       sockets.set(user.userId, ws);
       if (old && old !== ws) old.close(4002, 'signed in elsewhere');
-      send(ws, { t: 'welcome', userId: user.userId, name: user.name, serverNow: now(), chat: opts.chat.state(user.userId), moderation: opts.chat.status(user.userId) });
+      // A new connection: nothing is known of this page yet. `presence` tells it this server listens for signs of life.
+      if (old !== ws) rooms.unwatch(user.userId);
+      send(ws, { t: 'welcome', userId: user.userId, name: user.name, serverNow: now(), presence: true, chat: opts.chat.state(user.userId), moderation: opts.chat.status(user.userId) });
       await opts.cosmetics?.cosmetics(user.userId).catch(() => undefined); // so the first room view already shows what they wear
       sendBlocks(user.userId);
       const room = rooms.roomFor(user.userId);
@@ -248,6 +263,10 @@ export async function startServer(opts: ServerOptions) {
     const user = userRef.user;
     if (!user) return fail(ws, 'not_signed_in');
     const { userId, name } = user;
+    // Anti-AFK: the page says its player is there, and from then on anything a person does counts as a sign of life
+    // (not what the page sends by itself: its avatar, the room list, a fresh login).
+    if (msg.t === 'here') return rooms.seen(userId);
+    if (msg.t !== 'avatar' && msg.t !== 'rooms' && msg.t !== 'auth' && rooms.watched(userId)) rooms.seen(userId);
 
     switch (msg.t) {
       case 'avatar': {
@@ -392,6 +411,7 @@ export async function startServer(opts: ServerOptions) {
         send(ws, { t: 'result', accepted: r.result.accepted, reason: r.result.reason ?? null, suggestion: r.result.suggestion ?? null });
         const room = rooms.roomFor(userId);
         if (room && r.result.accepted) broadcastRoom(room.code);
+        tellAway();
         return;
       }
       case 'chat': {
@@ -527,6 +547,7 @@ export async function startServer(opts: ServerOptions) {
       const user = ref.user;
       if (!user || sockets.get(user.userId) !== ws) return;
       sockets.delete(user.userId);
+      rooms.unwatch(user.userId); // no page, no signs of life to judge: the grace below decides the seat
       if (!rooms.roomFor(user.userId)) return;
       // Hold the seat briefly so a dropped connection does not hand the player's seat to a bot.
       pendingLeave.set(
@@ -542,6 +563,7 @@ export async function startServer(opts: ServerOptions) {
 
   const tickTimer = setInterval(() => {
     for (const code of rooms.tick()) broadcastRoom(code);
+    tellAway();
   }, opts.tickMs ?? 100);
   // Tell a player right away when their case changes, so the chat unlocks (or locks) without a reload.
   const unsubscribeModeration = opts.chat.onChange((userId) => {
@@ -565,7 +587,10 @@ export async function startServer(opts: ServerOptions) {
 
   // Heartbeat: a socket that has not answered a ping for two heartbeat periods is gone (a phone that lost
   // signal, a laptop that slept). Pings go out more often than that so round trips can be measured.
-  const heartbeatMs = lim.heartbeatMs ?? 25_000;
+  // 30 s without an answer, then the reconnect grace: a closed computer is out of its game about 45 s on (it was 65 s;
+  // Brian, 2026-12-03: "closes their computer ... make it so they disconnect after a bit"). A page that comes back
+  // inside the grace keeps its seat.
+  const heartbeatMs = lim.heartbeatMs ?? 15_000;
   const heartbeatTimer = setInterval(() => {
     const at = Date.now();
     for (const ws of wss.clients) {

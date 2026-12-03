@@ -3,7 +3,7 @@ import { RAID_DEFAULT } from '../src/engine/raid/raidConfig';
 import type { ActionResult, EngineContext } from '../src/engine';
 import type { GameResult } from './contracts';
 import { CODE_PATTERN, generateCode, normalizeCode } from './codes';
-import { DEFAULT_ROOM_SETTINGS, MAX_BOTS, MAX_ROOM_SIZE, MIN_TABLE, MIN_TO_START, QUEUE_BOT_GAP_MS, QUEUE_FULL_WAIT_MS, QUEUE_QUIET_MS, RANKED_FULL_WAIT_MS, RANKED_MAX_PLAYERS, RANKED_MIN_PLAYERS, RANKED_WAIT_MS } from './types';
+import { AFK_TURNS, DEFAULT_ROOM_SETTINGS, MAX_BOTS, MAX_ROOM_SIZE, MIN_TABLE, MIN_TO_START, QUEUE_BOT_GAP_MS, QUEUE_FULL_WAIT_MS, QUEUE_QUIET_MS, RANKED_FULL_WAIT_MS, RANKED_MAX_PLAYERS, RANKED_MIN_PLAYERS, RANKED_WAIT_MS } from './types';
 import { playerName } from '../src/lib/playerNames';
 import type { Member, PublicRoomInfo, Result, Room, RoomSettings, Visibility } from './types';
 
@@ -64,6 +64,14 @@ const ROOM_NAME_MAX = 24;
 export class RoomManager {
   private rooms = new Map<string, Room>();
   private roomOfUser = new Map<string, string>();
+  // Anti-AFK (AFK_TURNS in types.ts). Only a page that reports signs of life is ever judged: an older page tells the
+  // server nothing between words, and a player thinking with their hands off the keys must not be mistaken for it.
+  /** userId -> the last sign of life from their page. */
+  private seenAt = new Map<string, number>();
+  /** userId -> how many of their own turns in a row have run out with no sign of life since the turn began. */
+  private idleTurns = new Map<string, number>();
+  /** Players taken out for being away, until the server has told them (`takeAway`). */
+  private away: { userId: string; code: string }[] = [];
 
   constructor(private deps: RoomManagerDeps) {}
 
@@ -416,6 +424,52 @@ export class RoomManager {
     return { ok: true, code: room.code };
   }
 
+  /** A sign of life from a player's page: a key, a tap, a pointer move, a word, a chat line. The first one starts the watch. */
+  seen(userId: string): void {
+    this.seenAt.set(userId, this.deps.now());
+    this.idleTurns.delete(userId);
+  }
+
+  /** Whether this player's page reports signs of life. One that does not (an older page) is never judged away. */
+  watched(userId: string): boolean {
+    return this.seenAt.has(userId);
+  }
+
+  /** A new connection, or none: nothing is known of this player's page until it speaks. */
+  unwatch(userId: string): void {
+    this.seenAt.delete(userId);
+    this.idleTurns.delete(userId);
+  }
+
+  /** The players taken out for being away since this was last asked, so the server can tell each of them once. */
+  takeAway(): { userId: string; code: string }[] {
+    return this.away.splice(0);
+  }
+
+  /**
+   * Anti-AFK, after a game has moved on from `before`: if a watched player's turn ran out and their page gave no sign
+   * of life since that turn began, it counts against them; AFK_TURNS in a row and a bot takes the seat (a ranked
+   * player is placed as having left). Any sign of life in between clears the count (`seen`). Bots' seats, the Daily
+   * Table and a game that this bomb ended are left alone.
+   */
+  private noteIdle(room: Room, before: Room['game']): void {
+    const game = room.game, turn = before?.turn;
+    if (!game || !before || !turn || room.kind === 'daily') return;
+    // By the game's events, which are numbered: its history starts afresh with every round.
+    const ranOut = game.events.find((e) => e.id > before.eventSeq && e.kind === 'timeout');
+    if (!ranOut || ranOut.seat !== turn.seat) return;
+    const userId = Object.keys(room.seatOf).find((id) => room.seatOf[id] === turn.seat);
+    const seen = userId === undefined ? undefined : this.seenAt.get(userId);
+    if (userId === undefined || seen === undefined) return;
+    if (seen >= turn.startedAt) return void this.idleTurns.delete(userId);
+    const count = (this.idleTurns.get(userId) ?? 0) + 1;
+    if (count < AFK_TURNS) return void this.idleTurns.set(userId, count);
+    this.idleTurns.delete(userId);
+    if (room.phase !== 'playing') return;
+    this.removeMember(room, userId);
+    this.away.push({ userId, code: room.code });
+  }
+
   /** Seats everyone in the order they came and deals the game. A ranked table seats only its people: no farm sheep. */
   private begin(room: Room): void {
     const seated = [...room.members].sort((a, b) => a.joinedAt - b.joinedAt);
@@ -448,9 +502,11 @@ export class RoomManager {
     if (room.phase !== 'playing' || !room.game) return { ok: false, error: 'game_not_running' };
     const seat = room.seatOf[userId];
     if (seat === undefined) return { ok: false, error: 'not_in_room' };
+    const before = room.game;
     const result = apply(room.game, this.ctxFor(room), { ...action, seat }, this.deps.now());
     room.game = result.state;
     this.finishIfOver(room);
+    this.noteIdle(room, before); // a move also brings the game up to now, which can run another player's turn out
     return { ok: true, result };
   }
 
@@ -475,11 +531,13 @@ export class RoomManager {
         continue;
       }
       if (room.phase !== 'playing' || !room.game) continue;
+      const before = room.game;
       const next = advance(room.game, this.ctxFor(room), now);
       if (next !== room.game) {
         room.game = next;
         changed.push(room.code);
         this.finishIfOver(room);
+        this.noteIdle(room, before);
       }
     }
     return changed;

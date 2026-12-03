@@ -81,6 +81,8 @@ interface RoomStore {
    * out of it and into the same queue in one step. A lobby someone made: it goes back to its waiting room, same code.
    */
   again(): void;
+  /** A sign of life: the player did something with keys, pointer or touch. Told to the server sparingly (anti-AFK). */
+  sign(): void;
   /**
    * The lobby is waiting again (someone else asked to play again first), but this player's end screen is still up:
    * the finished game is kept in the game store until they ask too, or the next game starts.
@@ -138,6 +140,14 @@ let dailyWhenOnline = false;
 let pendingIntent: Intent | null = null;
 /** This player asked to play again and the answer is on its way: the lobby that comes back is theirs to see at once. */
 let askedAgain = false;
+/**
+ * Anti-AFK (Brian, 2026-12-03). A server that listens for signs of life says so in its welcome (`presence`); the page
+ * then tells it when its player does anything at all, at most once every SIGN_EVERY_MS and only while in a room. Two of
+ * a player's turns in a row with no sign and the server gives the seat to a bot (server/rooms.ts `noteIdle`).
+ */
+let presence = false;
+let lastSign = 0;
+export const SIGN_EVERY_MS = 2000;
 let welcomedAt = 0;
 let lastRoomMsgAt = 0;
 let pending: ((r: ActionResult | null) => void)[] = [];
@@ -174,6 +184,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         }
         welcomedAt = Date.now();
         net?.send(avatarMessage(getAvatar()));
+        // A fresh connection is itself a sign of life, and it starts the server's watch on this page.
+        presence = !!msg.presence;
+        if (presence) { lastSign = Date.now(); net?.send({ t: 'here' }); }
         send({ t: 'rooms' });
         if (pendingIntent) {
           send(pendingIntent);
@@ -200,6 +213,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
         break;
       case 'kicked':
         set({ notice: 'The host removed you from the room.' });
+        break;
+      case 'away':
+        set({ notice: 'You were away for two turns, so you were taken out of the game.' });
         break;
       case 'moderation':
         // The server decides; the chat locks or unlocks to match, with no reload.
@@ -322,6 +338,7 @@ export const useRoomStore = create<RoomStore>((set, get) => {
       dailyWhenOnline = false;
       pendingIntent = null;
       askedAgain = false;
+      presence = false;
       set({ open: false, entering: false, status: 'off', user: null, publicRooms: [], room: null, notice: null, lastReward: null, held: false });
     },
     openLobby(name) {
@@ -380,6 +397,13 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     quick: () => send({ t: 'quick' }),
     setOptions: (patch) => send({ t: 'options', ...patch }),
     leave: () => send({ t: 'leave' }),
+    sign() {
+      if (!presence || !get().room) return;
+      const at = Date.now();
+      if (at - lastSign < SIGN_EVERY_MS) return;
+      lastSign = at;
+      net?.send({ t: 'here' });
+    },
     again() {
       const room = get().room;
       if (!room || get().entering) return;
@@ -410,3 +434,9 @@ export const useRoomStore = create<RoomStore>((set, get) => {
     clearNotice: () => set({ notice: null }),
   };
 });
+
+// Signs of life: anything the player does with keys, pointer or touch counts (the store sends few of them on).
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  const sign = () => useRoomStore.getState().sign();
+  for (const type of ['keydown', 'pointerdown', 'pointermove', 'touchstart', 'wheel']) window.addEventListener(type, sign, { passive: true, capture: true });
+}

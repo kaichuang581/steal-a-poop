@@ -81,7 +81,8 @@ export interface ModerationStatus {
 }
 
 export type ServerMsg =
-  | { t: 'welcome'; userId: string; name: string; serverNow: number; chat: { banned: boolean; suspendedUntil: number | null }; moderation: ModerationStatus }
+  /** `presence`: this server listens for signs of life ({ t: 'here' }); an older one does not say so and is sent none. */
+  | { t: 'welcome'; userId: string; name: string; serverNow: number; presence?: boolean; chat: { banned: boolean; suspendedUntil: number | null }; moderation: ModerationStatus }
   /** Pushed to a player whenever their moderation case changes (held, decided, appealed). */
   | { t: 'moderation'; status: ModerationStatus }
   | { t: 'rooms'; list: PublicRoomInfo[]; serverNow: number }
@@ -91,6 +92,8 @@ export type ServerMsg =
   | { t: 'shutdown'; reconnectInMs: number }
   /** The host removed you. Sent just before 'left'. */
   | { t: 'kicked' }
+  /** You gave no sign of life through two of your turns in a row, so a bot took your seat. Sent just before 'left'. */
+  | { t: 'away' }
   /** The login is about to expire: send { t: 'auth', token } with a fresh one. */
   | { t: 'reauth' }
   /** Coins earned from a game that just finished. */
@@ -118,6 +121,8 @@ export type ClientMsg =
   | { t: 'leave' }
   /** After a room's game is over: queue again (a queue's table), or back to the same lobby (a lobby someone made). */
   | { t: 'again' }
+  /** A sign of life: the player pressed a key, tapped or moved the pointer. At most one every two seconds (anti-AFK). */
+  | { t: 'here' }
   | { t: 'start' }
   | { t: 'daily' }
   | { t: 'act'; action: { type: 'play'; word: string } | { type: 'bank' } | { type: 'pass' } | { type: 'raidWord'; word: string } | { type: 'raidChoose'; target: number } }

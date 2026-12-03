@@ -3318,3 +3318,30 @@ site, server and Supabase project cannot be reached from the work machine, so th
   casual queue game, both players landing at the same new table. Ranked is covered by the server test only.
 - Tests: server/playAgain.test.ts, src/state/__tests__/playAgain.test.ts. Fences pinned again for server/index.ts,
   server/rooms.ts, src/net/protocol.ts and src/state/roomStore.ts.
+
+## Anti-AFK (Brian, 2026-12-03: "make an anti afk feature, dont make it too intense like it disconnects after 5 seconds, but if someone like closes their computer or closes the browser then make it so they disconnect after a bit")
+- Three ways a player is gone, and what the server does (rooms only; solo games are untouched):
+  1. The browser or tab is closed: the socket closes at once, the seat is held `reconnectGraceMs` (15 s) for a
+     reconnect, then the player leaves (a bot takes the seat in a running game). This was already so; unchanged.
+  2. The computer is closed or asleep, or the signal is lost: no answer to the server's pings for two heartbeat periods,
+     then the same 15 s. `heartbeatMs` is 15 s now (it was 25 s): out about 45 s on, not 65 s.
+  3. The page is open but nobody is there: `AFK_TURNS` (2, server/types.ts) of the player's own turns in a row run out
+     with no sign of life since each turn began, and a bot takes the seat (`noteIdle` in server/rooms.ts; in ranked the
+     player is placed as having left). The player gets `{ t: 'away' }` then `left`, and Home says "You were away for
+     two turns, so you were taken out of the game."
+- A sign of life is anything a person does: the page sends `{ t: 'here' }` on a key, a tap, a pointer move or the wheel,
+  at most one every SIGN_EVERY_MS (2 s) and only while in a room (`sign` in src/state/roomStore.ts); a word, a chat
+  line or any other message a person causes counts too. So a player who is there but cannot find a word is never taken
+  out. Any sign between the two turns starts the count again.
+- Only a page that reports signs of life is judged (`watched`): the server says it listens (`presence: true` in its
+  welcome), and the page's first `here` starts the watch. An older page is never judged, and the page sends no `here` to
+  an older server (which would answer each with an error). A new connection or a closed one is unwatched.
+- Not judged: a bot's seat, the Daily Table, a frozen sheep (it has no turns), the turn whose bomb ends the game (the
+  end screen is kept), and anyone waiting in a lobby or a queue's pen (the host can kick; the queue starts by itself).
+- A run-out turn is found by the game's numbered events (`eventSeq`), never by `history`, which starts afresh every
+  round: the first version read `history` and missed every round's last turn (the tests caught it).
+- Choices of mine, for Brian to overrule: two turns (not one, not three); a pointer move counts as being there; a bot
+  takes the seat rather than the sheep freezing; nothing is said to the others at the table; no rule for the pen.
+- Tests: server/afk.test.ts (the rule, ranked, the wire), src/state/__tests__/presence.test.ts (the page). Checked in a
+  browser on a local server: an untouched page was out 64 s into a two-person game, the other player (moving the
+  pointer, playing no word) stayed, and a bot played on in the empty seat.

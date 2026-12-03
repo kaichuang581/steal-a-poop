@@ -1198,5 +1198,6 @@
  "letter": "lettre",
  "Finding a game…": "Recherche d’une partie…",
  "Opening the lobby…": "Ouverture du salon…",
- "The lobby is open again.": "Le salon est de nouveau ouvert."
+ "The lobby is open again.": "Le salon est de nouveau ouvert.",
+ "You were away for two turns, so you were taken out of the game.": "Tu étais absent pendant deux tours, tu as donc été retiré de la partie."
 }

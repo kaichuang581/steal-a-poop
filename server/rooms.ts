@@ -4,10 +4,13 @@ import type { GameResult } from './contracts';
 import { CODE_PATTERN, generateCode, normalizeCode } from './codes';
 import { DEFAULT_ROOM_SETTINGS, MAX_BOTS, MAX_ROOM_SIZE, MIN_TABLE, MIN_TO_START, QUEUE_BOT_GAP_MS, QUEUE_FULL_WAIT_MS, QUEUE_QUIET_MS, RANKED_FULL_WAIT_MS, RANKED_MAX_PLAYERS, RANKED_MIN_PLAYERS, RANKED_WAIT_MS } from './types';
 import { playerName } from '../src/lib/playerNames';
+import { RAID_DEFAULT } from '../src/engine/raid/raidConfig';
 import type { Member, PublicRoomInfo, Result, Room, RoomSettings, Visibility } from './types';
 
 /** What a client may send during a game. The server fills in the seat from who is asking. */
-export type ClientAction = { type: 'play'; word: string } | { type: 'bank' } | { type: 'pass' };
+export type ClientAction =
+  | { type: 'play'; word: string } | { type: 'bank' } | { type: 'pass' }
+  | { type: 'raidWord'; word: string } | { type: 'raidChoose'; target: number };
 
 export interface RoomManagerDeps {
   ctx: EngineContext;
@@ -403,7 +406,8 @@ export class RoomManager {
         : {
             seed: `room:${room.code}:${now}`, now, humans: seated.map((m) => m.name), playerCount: seated.length + botsFor(room), minPlayers: 2, difficulty: room.settings.botLevel,
             botNames: room.botNames,
-            settings: { turnsPerRound: room.settings.turnsPerRound, lives: room.settings.lives, twists: room.settings.twists, timeCarry: 'more' },
+            // Wolf raids in every room but ranked (Kai, 2026-12-03).
+            settings: { turnsPerRound: room.settings.turnsPerRound, lives: room.settings.lives, twists: room.settings.twists, timeCarry: 'more', raids: RAID_DEFAULT },
           },
       this.ctxFor(room).dict,
     );

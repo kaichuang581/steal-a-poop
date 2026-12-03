@@ -3176,5 +3176,9 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   the sweep and its limits are in docs/raid/R5-tuning.md. No setting of these two numbers makes raids even against
   Medium bots (an average typist wins about 73%): the bots' answer time is what limits them. Replace these numbers once
   people have played it.
-- Not decided yet: rooms, the queue and ranked (they run the engine on the server), the wolf-head icon (none exists),
-  and the balance (the race's length and the bots' race speed are the levers).
+- Rooms (Kai, 2026-12-03: "turn raids on for online rooms too"): the casual queue and every lobby deal RAID_DEFAULT
+  (`begin` in server/rooms.ts); ranked has none. The socket's `act` takes `raidWord` and `raidChoose` (server/index.ts,
+  src/net/protocol.ts, roomStore's `act`). Players see it only once the game server is deployed. Tests:
+  server/roomRaids.test.ts.
+- Not decided yet: raids in ranked, the wolf-head icon (none exists), and the balance (the race's length and the
+  bots' race speed are the levers).

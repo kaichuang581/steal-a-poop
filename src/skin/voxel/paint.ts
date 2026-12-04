@@ -39,6 +39,8 @@ export const LADDER = {
   pink:       ['#D49A95', '#DEA6A0', '#E8B1AC', '#F3BDB8', '#FDC9C4'],
   giftGreen:  ['#2A7656', '#398060', '#478A6B', '#549476', '#619E81'],
   ink:        ['#2D2020', '#2E2221', '#362A2A', '#3F3333', '#483C3C'],
+  /** The raid wolf's coat (docs/raid/look/02, section 3): made from #736A63 by tools/miniature/ladder.mjs. */
+  wolfGrey:   ['#60564F', '#696059', '#736A63', '#7D746D', '#877F78'],
 } as const;
 export type Mat = keyof typeof LADDER;
 type RGB = [number, number, number];

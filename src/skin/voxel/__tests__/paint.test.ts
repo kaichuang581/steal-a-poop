@@ -9,7 +9,7 @@ const mats = Object.keys(LADDER) as Mat[];
 
 describe('the paint ladders', () => {
   it('have 27 materials of five valid colours each, none pure black or pure white', () => {
-    expect(mats).toHaveLength(27); // 26, and fir (the depth plan's 8.4) for Counting Sheep's wreath (docs/dream/v3)
+    expect(mats).toHaveLength(28); // 26, fir (the depth plan's 8.4) for Counting Sheep's wreath (docs/dream/v3), and wolfGrey for the raid's wolf (docs/raid/look)
     for (const m of mats) {
       expect(LADDER[m]).toHaveLength(5);
       for (const hex of LADDER[m]) { expect(hex).toMatch(/^#[0-9A-F]{6}$/); expect(['#000000', '#FFFFFF']).not.toContain(hex); }
@@ -33,7 +33,7 @@ describe('the paint ladders', () => {
 });
 
 // docs/depth/DEPTH-PLAN.md, section 3.6: the palette's rules on every colour, and the neighbours that touch.
-const LARGE: Mat[] = ['snow', 'barnRed', 'trimWhite', 'slate', 'wood', 'darkWood', 'roofBrown', 'stone', 'pine', 'houseCream', 'wool', 'ice'];
+const LARGE: Mat[] = ['snow', 'barnRed', 'trimWhite', 'slate', 'wood', 'darkWood', 'roofBrown', 'stone', 'pine', 'houseCream', 'wool', 'ice', 'wolfGrey'];
 const MEDIUM: Mat[] = ['hay', 'straw', 'coopYellow', 'tractorRed', 'giftGreen', 'reed', 'glass', 'iron', 'fir'];
 const ACCENT: Mat[] = ['scarfRed', 'carrot', 'brass', 'pink', 'faceDark', 'ink'];
 const L = (m: Mat, k: number) => oklch(LADDER[m][k + 2])[0];

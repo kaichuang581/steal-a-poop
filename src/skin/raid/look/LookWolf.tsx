@@ -1,6 +1,6 @@
 import { forwardRef, useImperativeHandle, useMemo } from 'react';
 import { AdditiveBlending, DataTexture, Group, Matrix4, Mesh, MeshBasicMaterial, RGBAFormat, Sprite, SpriteMaterial } from 'three';
-import { CHAR, SHEEP_DRAW } from '../../voxel/sheep';
+import { CELL_M } from './cell';
 import { voxelMaterial } from '../../voxel/material';
 import { ORDER, PARENT, hiddenParts, solve } from './rig';
 import type { Pose } from './rig';
@@ -10,10 +10,10 @@ import { partCells, wolfMeshes } from './wolfModel';
 /**
  * The new raid wolf (docs/raid/look/02), drawn: one group per bone, nested as the bones are, each carrying the matrix
  * the rig gives it (`rig.ts`), and every part's mesh hung on its bone in the wolf's rest space. The pose is set from
- * outside every frame through the handle, with no React render. Drawn in the sheep's own cell: one cell is
- * CHAR x SHEEP_DRAW metres, so the wolf is never scaled against the sheep.
+ * outside every frame through the handle, with no React render. Drawn in the sheep's own cell as the table draws it:
+ * one cell is CHAR x SHEEP_DRAW x SHEEP_SCALE metres (0.0765), so the wolf is never scaled against the sheep.
  */
-export const CELL_M = CHAR * SHEEP_DRAW;
+export { CELL_M };
 
 export interface LookWolfHandle {
   /** The whole wolf: place it, turn it and fade it here (the root bone is posed inside it). */
@@ -61,6 +61,13 @@ export const LookWolf = forwardRef<LookWolfHandle, { castShadow?: boolean }>(fun
       (PARENT[name] ? bones[PARENT[name]!] : inner).add(g);
     }
     const lit = voxelMaterial();
+    // In the raid's night the barn's light is blue and low, and the coat went a dark navy (its lightness 0.3). The plan's
+    // targets are a grey of lightness 0.40 to 0.52, never blue (docs/raid/look/04, section 6): the coat takes a gain,
+    // a little warmer than it is cool, to undo the moonlight's blue. Its shading is kept.
+    lit.color.setRGB(1.42, 1.32, 1.18);
+    // Drawn in the see-through queue (at full strength) so its render order puts it after the raid's night layer, which
+    // would otherwise darken it like the barn: the wolf keeps its own light (docs/raid/look/04, section 6).
+    lit.transparent = true;
     const glowColour = GLOWS.wolfEye.colour;
     const glow = new MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, transparent: true });
     const parts: Record<string, Mesh[]> = {};
@@ -102,7 +109,6 @@ export const LookWolf = forwardRef<LookWolfHandle, { castShadow?: boolean }>(fun
         const eye = name === 'eyesTop' || name === 'eyesBottom';
         for (const m of meshes) m.visible = !hide.has(name) && (eye || (!eyesOnly && fade > 0.01));
       }
-      built.lit.transparent = fade < 0.999;
       built.lit.opacity = fade;
       const eyeFade = opts.eyeFade ?? 1;
       built.glow.opacity = eyeFade;

@@ -541,7 +541,7 @@ export function wolfHead(f: WolfFrame): [number, number, number] {
  * top left. The table's canvas shows the top-left part of the camera's view (layout.ts, `swoopCrop`), so what the
  * camera looks at is drawn right of and below the picture's middle: the shot looks past its subject by that much.
  */
-function aim(eye: readonly [number, number, number], subject: readonly [number, number, number], fov: number, aspect: number, u: number, v: number): [number, number, number] {
+export function aim(eye: readonly [number, number, number], subject: readonly [number, number, number], fov: number, aspect: number, u: number, v: number): [number, number, number] {
   const k = FRAMING.crop ?? 1;
   const fx = subject[0] - eye[0], fz = subject[2] - eye[2], flat = Math.hypot(fx, fz) || 1;
   // The picture's height at the subject (m), and how far the camera's axis must pass to the subject's right and below it.

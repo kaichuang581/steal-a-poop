@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { turnClock } from '../model/turnClock';
 import { useStore } from '../../state/store';
 import { foldAccents } from '../../lib/lang';
@@ -10,6 +10,8 @@ import { IconSlab } from '../kit/modern';
 import { PassIcon } from './PixelIcons';
 import { MessageSlip } from './MessageSlip';
 import { WolfHead } from '../raid/WolfHead';
+import { PackGrid } from '../raid/look/PackGrid';
+import { LOOK2 } from '../raid/look/switch';
 import { SheepHead } from '../rooms/penArt';
 import './hud-overlays.css';
 
@@ -153,13 +155,20 @@ export function InputStrip({ letter, typed, myTurn, turnName, onChange, onSubmit
           {racing && !out && (
             <ol className="sk-raid-trail" aria-label="Your chain">
               {more > 0 && <li className="sk-raid-more">{`+${more}`}</li>}
-              {shown.map((w, i) => (
+              {shown.map((w, i) => LOOK2 ? (
+                // The new look: each word's first and last letters lit, a chain link between two words, so the row reads
+                // as the rule it follows (docs/raid/look/06, section 2).
+                <Fragment key={more + i}>
+                  {i > 0 && <li className="sk-raid-link" aria-hidden="true"><PackGrid name="chain-link" px={2} x="var(--hm-frost)" /></li>}
+                  <li className="sk-raid-word" data-new={i === shown.length - 1 || undefined}><b>{w.slice(0, 1).toUpperCase()}</b>{w.slice(1, -1).toUpperCase()}{w.length > 1 && <b>{w.slice(-1).toUpperCase()}</b>}</li>
+                </Fragment>
+              ) : (
                 <li key={more + i} className="sk-raid-word" data-new={i === shown.length - 1 || undefined}>{w.slice(0, -1).toUpperCase()}<b>{w.slice(-1).toUpperCase()}</b></li>
               ))}
             </ol>
           )}
           <p className="kit-float-need">
-            <small>starts with</small>
+            <small>{raid && LOOK2 ? 'Starts with' : 'starts with'}</small>
             <span key={raid ? L : 'key'} className="kit-float-chain sk-input-letter sk-chain-tile" data-mode={raid?.stage === 'ready' && raid.letterShown ? 'mine' : mode} data-flip={raid && L !== '?' ? '' : undefined} title="Starts with">{L}</span>
             {rule && !raid && <span className="sk-rule" data-broken={rule.broken || undefined} title="This round's rule">{rule.text}</span>}
             {racing && !out && <span key={chain.length} className="sk-rule sk-raid-count" title="Your chain">{`Chain ${chain.length}`}</span>}

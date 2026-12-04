@@ -32,7 +32,7 @@ const MID: [number, number, number] = [-1, 14, 0];
 const HEAD: [number, number, number] = [30, 23, 0];
 const SIDE: View = { az: 0, el: 6 }, FRONT: View = { az: 90, el: 4 }, BACK: View = { az: -90, el: 8 };
 const TOP: View = { az: 0, el: 89 }, Q: View = { az: 38, el: 18 }, HIGH_BEHIND: View = { az: -130, el: 40 };
-const headView = (v: View): View => ({ ...v, dist: 4, look: HEAD, fov: 14 });
+const headView = (v: View): View => ({ ...v, dist: 5, look: HEAD, fov: 14 });
 
 const BOARDS: Record<string, { cols: number; tiles: Tile[] }> = {
   turn: { cols: 3, tiles: [
@@ -75,7 +75,7 @@ function Cam({ view }: { view: View }) {
   const { camera } = useThree();
   useEffect(() => {
     const look = (view.look ?? MID).map((v) => v * CELL_M) as [number, number, number];
-    const d = view.dist ?? 11, az = (view.az * Math.PI) / 180, el = (view.el * Math.PI) / 180;
+    const d = view.dist ?? 14, az = (view.az * Math.PI) / 180, el = (view.el * Math.PI) / 180;
     camera.position.set(look[0] + d * Math.cos(el) * Math.sin(az), look[1] + d * Math.sin(el), look[2] + d * Math.cos(el) * Math.cos(az));
     camera.up.set(0, 1, 0);
     if (view.el > 80) camera.up.set(0, 0, -1);

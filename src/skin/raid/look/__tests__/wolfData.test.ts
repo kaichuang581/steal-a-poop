@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error the packer is a plain script
-import { render } from '../../../../../tools/raid/packWolf.mjs';
+import { render, renderPixels } from '../../../../../tools/raid/packWolf.mjs';
 import { LADDER } from '../../../voxel/paint';
 import { PARTS } from '../wolf.gen';
 import { PART_NAMES, partCells, wolfMeshes } from '../wolfModel';
@@ -13,6 +13,7 @@ const palette = JSON.parse(readFileSync(new URL('../../../../../docs/raid/look/d
 describe('the wolf is data', () => {
   it('the generated file matches the pack (run `node tools/raid/packWolf.mjs` after changing the data)', () => {
     expect(readFileSync(new URL('../wolf.gen.ts', import.meta.url), 'utf8')).toBe(render());
+    expect(readFileSync(new URL('../pixels.gen.ts', import.meta.url), 'utf8')).toBe(renderPixels());
   });
   it('has the pack\'s 100 boxes in 26 parts', () => {
     expect(PART_NAMES.length).toBe(26);

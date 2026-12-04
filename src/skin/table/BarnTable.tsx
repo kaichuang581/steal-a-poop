@@ -109,7 +109,15 @@ interface Props {
   gaze?: [number, number, number] | null;
   /** How many pictures a second the table is drawn at (the frame governor): 0 once the podium covers it whole. */
   fps?: number;
+  /**
+   * The wolf raid's moves of whole sheep, by game seat (raid/look/stage.ts): written every frame by the raid, read here
+   * every frame. A sheep is moved, turned and scaled as a whole; its model never changes. Absent: no sheep moves.
+   */
+  bodies?: Map<number, RaidBody> | null;
 }
+
+/** A whole-sheep move (raid/look/stage.ts `BodyMove`), with its name tag dropped under its feet when `tagLow`. */
+export interface RaidBody { out: number; up: number; turn: number; tip: number; lean: number; sy: number; sxz: number; side: number; tagLow?: boolean }
 
 export type { Props as BarnTableProps };
 
@@ -322,7 +330,7 @@ export function Building() {
   );
 }
 
-function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction, secondsLeft, letter, isTrap, hour, reduced, phone, blizzard, moments, children, shot = null, gaze = null, world: w, anchors }: Props & { world: World; anchors: Anchors }) {
+function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction, secondsLeft, letter, isTrap, hour, reduced, phone, blizzard, moments, children, shot = null, gaze = null, bodies = null, world: w, anchors }: Props & { world: World; anchors: Anchors }) {
   // Who the table is turned to: the speaker, or in the beat after a bomb the dazed sheep and then the one up next.
   const focus = speaker ?? dazed ?? upNext;
   useLooksVersion(); // the admin avatars' name plates follow the forehead's length
@@ -370,6 +378,8 @@ function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction
       {seats.map((s) => {
         return (
           <SeatGroup key={s.seat} index={s.index} n={n} active={s.index === focus || s.index === dazed} reduced={reduced} drawScale={isAdminAvatar(s.avatar) ? 1 : animalModel(byId(s.avatar)?.animal ?? 'sheep').drawScale}>
+            <WholeBody seat={s.seat} bodies={bodies} scale={seatScale(s.avatar)} plateY={platePoint(s.avatar)[1]}
+              tag={<ScreenAnchor el={anchors.slip(s.seat)} position={platePoint(s.avatar)} above />}>
             {isAdminAvatar(s.avatar) ? (
               <AvatarDisc state={s.thinking && s.state === 'idle' ? 'thinking' : s.state} stateKey={s.stateKey} dimmed={s.dimmed} reduced={reduced} speaking={s.index === speaker} avatar={s.avatar} />
             ) : (
@@ -377,8 +387,7 @@ function Scene({ bombSize, seats, speaker, dazed = null, upNext = null, fraction
                 gustFrom={[0, 0.8, -6]} lookAt={s.index === focus ? 'camera' : speakerHead ?? gaze ?? undefined} speaking={s.index === speaker} thinking={s.thinking}
                 model={byId(s.avatar) ? animalModel(byId(s.avatar)!.animal) : undefined} />
             )}
-            {/* The name plate (and the speaker's speech bubble) stands over the head, so it follows the step and the scale. */}
-            <ScreenAnchor el={anchors.slip(s.seat)} position={platePoint(s.avatar)} above />
+            </WholeBody>
             {!reduced && <DazeStars on={s.index === dazed} at={platePoint(s.avatar)} scale={seatScale(s.avatar)} />}
           </SeatGroup>
         );
@@ -472,6 +481,39 @@ function DazeStars({ on, at, scale }: { on: boolean; at: readonly [number, numbe
     });
   });
   return <>{[0, 1, 2].map((i) => <mesh key={i} ref={(el) => { stars.current[i] = el; }} geometry={geo} material={mat} visible={false} />)}</>;
+}
+
+/** The sheep's own cell in the barn (m), the unit a raid's body moves are given in. */
+const SHEEP_CELL = 0.04 * (1 / (17 * 0.04)) * SHEEP_SCALE;
+/**
+ * A raid's move of a whole sheep, laid over its seat (`bodies`): out from the ring's middle, up, turned, tipped about
+ * its front feet, leaned, scaled about its feet, shivered. Its name tag (`tag`) slides under its feet while `tagLow`
+ * (over 120 ms), so no tag is ever drawn on the wolf. With no move the sheep and its tag stand exactly as before.
+ */
+function WholeBody({ seat, bodies, scale, plateY, tag, children }: { seat: number; bodies: Map<number, RaidBody> | null; scale: number; plateY: number; tag: ReactNode; children: ReactNode }) {
+  const g = useRef<Group>(null), t = useRef<Group>(null), low = useRef(0);
+  useFrame((_, dt) => {
+    const m = bodies?.get(seat);
+    const k = SHEEP_CELL / (SHEEP_SCALE * scale);
+    if (g.current) {
+      if (m) {
+        g.current.position.set(m.side * k, m.up * k + Math.abs(Math.sin(m.tip)) * 3 * k, -m.out * k);
+        g.current.rotation.set(m.tip, m.turn, m.lean, 'YXZ');
+        g.current.scale.set(m.sxz, m.sy, m.sxz);
+      } else if (g.current.position.lengthSq() || g.current.rotation.y || g.current.scale.y !== 1) {
+        g.current.position.set(0, 0, 0); g.current.rotation.set(0, 0, 0); g.current.scale.set(1, 1, 1);
+      }
+    }
+    const want = m?.tagLow ? 1 : 0;
+    low.current += Math.sign(want - low.current) * Math.min(Math.abs(want - low.current), dt / 0.12);
+    if (t.current) t.current.position.y = -low.current * (plateY + 4 * k);
+  });
+  return (
+    <>
+      <group ref={g}>{children}</group>
+      <group ref={t}>{tag}</group>
+    </>
+  );
 }
 
 /** A seat: the sheep faces the pile and, on its turn, steps 0.35 m toward it. */

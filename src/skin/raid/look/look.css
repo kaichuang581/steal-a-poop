@@ -1,30 +1,30 @@
 /* ---------- The wolf raid's interface in the new look (docs/raid/look/06). Only the raid's own states change; all of
-   it hangs on :root[data-raid-look] (raid/look/switch.ts). No label in capitals; no hazard tape; pixel grids only at
+   it hangs on :root[data-skin="painted"] (raid/look/switch.ts). No label in capitals; no hazard tape; pixel grids only at
    whole multiples (PackGrid). */
-:root[data-raid-look] { --hm-ember: #C4552F; }
+:root[data-skin="painted"] { --hm-ember: #C4552F; }
 
 /* 1. The band: 104 high, one step of ink then one of ember along each edge, a claw rake at each end, the portrait level
    on an ink tile with an ember frame, sentence-case labels. */
-:root[data-raid-look] .kit-alarm-raid .kit-alarm-band {
+:root[data-skin="painted"] .kit-alarm-raid .kit-alarm-band {
   height: 104px; padding: 0 24px; display: flex; align-items: center; box-sizing: border-box;
   box-shadow: inset 0 3px 0 var(--hm-ink), inset 0 6px 0 var(--hm-ember), inset 0 -3px 0 var(--hm-ink), inset 0 -6px 0 var(--hm-ember);
   animation: rdl-band-open 160ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-:root[data-raid-look] .kit-alarm-raid .kit-alarm-chevrons,
-:root[data-raid-look] .kit-alarm-raid .kit-alarm-shine { display: none; }
-:root[data-raid-look] .kit-alarm-raid .kit-alarm-row { width: 100%; animation: rdl-fade 120ms linear 100ms both; }
-:root[data-raid-look] .kit-alarm-raid .kit-alarm-badge {
+:root[data-skin="painted"] .kit-alarm-raid .kit-alarm-chevrons,
+:root[data-skin="painted"] .kit-alarm-raid .kit-alarm-shine { display: none; }
+:root[data-skin="painted"] .kit-alarm-raid .kit-alarm-row { width: 100%; animation: rdl-fade 120ms linear 100ms both; }
+:root[data-skin="painted"] .kit-alarm-raid .kit-alarm-badge {
   width: 72px; height: 72px; rotate: 0deg; background: var(--hm-ink); animation: none;
   box-shadow: inset 0 0 0 2px var(--hm-ember);
 }
-:root[data-raid-look] .kit-alarm-raid .kit-alarm-label {
+:root[data-skin="painted"] .kit-alarm-raid .kit-alarm-label {
   height: 22px; background: var(--hm-ember); color: var(--hm-wool-hi);
   font: 800 11.5px/1 var(--skin-font-body); letter-spacing: 0; text-transform: none;
 }
-:root[data-raid-look] .rd-letter small { font: 800 12px/1 var(--skin-font-body); letter-spacing: 0; text-transform: none; color: var(--hm-lantern-hi); }
-:root[data-raid-look] .rd-letter .rd-slot { width: 60px; height: 62px; }
+:root[data-skin="painted"] .rd-letter small { font: 800 12px/1 var(--skin-font-body); letter-spacing: 0; text-transform: none; color: var(--hm-lantern-hi); }
+:root[data-skin="painted"] .rd-letter .rd-slot { width: 60px; height: 62px; }
 .rd-rake { position: absolute; top: 50%; translate: 0 -50%; display: none; line-height: 0; }
-:root[data-raid-look] .rd-rake { display: block; animation: rdl-rake 180ms steps(15, end) 120ms both, rdl-rake-shut 120ms linear calc(var(--ms, 2600ms) - 200ms) forwards; }
+:root[data-skin="painted"] .rd-rake { display: block; animation: rdl-rake 180ms steps(15, end) 120ms both, rdl-rake-shut 120ms linear calc(var(--ms, 2600ms) - 200ms) forwards; }
 @keyframes rdl-rake-shut { to { opacity: 0; } }
 .rd-rake[data-side="l"] { left: 56px; }
 .rd-rake[data-side="r"] { right: 56px; }
@@ -33,44 +33,44 @@
 @keyframes rdl-rake { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* While the band is up the seat panel slides 24 to the right and fades; the corner chip is hidden. */
-:root[data-raid-look]:has(.kit-alarm-raid) .sk-ledger { transform: translateX(24px); opacity: 0; transition: transform 120ms ease-in, opacity 120ms linear; }
-:root[data-raid-look] .sk-ledger { transition: transform 160ms ease-out, opacity 160ms linear; }
-:root[data-raid-look]:has(.kit-alarm-raid) .sk-round-tab { visibility: hidden; }
+:root[data-skin="painted"]:has(.kit-alarm-raid) .sk-ledger { transform: translateX(24px); opacity: 0; transition: transform 120ms ease-in, opacity 120ms linear; }
+:root[data-skin="painted"] .sk-ledger { transition: transform 160ms ease-out, opacity 160ms linear; }
+:root[data-skin="painted"]:has(.kit-alarm-raid) .sk-round-tab { visibility: hidden; }
 
 /* 2. The word bar in the raid: sentence-case labels with an ink outline; solid typed letters; the chain's first and last
    letters lit with a link between words; the fuse a groove 6 high. */
-:root[data-raid-look] .sk-input[data-raid] .kit-float-need small {
+:root[data-skin="painted"] .sk-input[data-raid] .kit-float-need small {
   text-transform: none; letter-spacing: 0; font: 800 13px/1 var(--skin-font-body); color: var(--hm-wool);
   text-shadow: 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 2px 0 var(--hm-ink), 0 -2px 0 var(--hm-ink), 2px 2px 0 var(--hm-ink), -2px -2px 0 var(--hm-ink), 2px -2px 0 var(--hm-ink), -2px 2px 0 var(--hm-ink);
 }
-:root[data-raid-look] .sk-input[data-raid] .sk-type-tile {
+:root[data-skin="painted"] .sk-input[data-raid] .sk-type-tile {
   color: var(--hm-wool-hi); -webkit-text-stroke: 0;
   text-shadow: 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 2px 0 var(--hm-ink), 0 -2px 0 var(--hm-ink), 2px 2px 0 var(--hm-ink), -2px -2px 0 var(--hm-ink), 2px -2px 0 var(--hm-ink), -2px 2px 0 var(--hm-ink), 0 6px 0 var(--hm-ink);
 }
-:root[data-raid-look] .sk-input[data-raid] .sk-ghost {
+:root[data-skin="painted"] .sk-input[data-raid] .sk-ghost {
   color: var(--hm-lantern-hi); -webkit-text-stroke: 0;
   text-shadow: 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 2px 0 var(--hm-ink), 0 -2px 0 var(--hm-ink), 0 6px 0 var(--hm-ink);
 }
-:root[data-raid-look] .sk-input[data-raid] .kit-float-ph { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; background: var(--hm-ink); color: var(--hm-frost); font: 800 13px/1 var(--skin-font-body); }
-:root[data-raid-look] .sk-input[data-raid] .kit-float-go { font: 800 13px/1 var(--skin-font-body); color: var(--hm-wool); text-shadow: 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 2px 0 var(--hm-ink), 0 -2px 0 var(--hm-ink); }
-:root[data-raid-look] .sk-raid-word { color: var(--hm-wool); animation: rdl-chip-in 120ms ease-out both; }
-:root[data-raid-look] .sk-raid-word b { color: var(--hm-lantern-hi); }
-:root[data-raid-look] .sk-raid-word::before { display: none; }
-:root[data-raid-look] .sk-raid-link { display: inline-flex; align-items: center; padding: 0 6px; list-style: none; }
+:root[data-skin="painted"] .sk-input[data-raid] .kit-float-ph { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; background: var(--hm-ink); color: var(--hm-frost); font: 800 13px/1 var(--skin-font-body); }
+:root[data-skin="painted"] .sk-input[data-raid] .kit-float-go { font: 800 13px/1 var(--skin-font-body); color: var(--hm-wool); text-shadow: 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 2px 0 var(--hm-ink), 0 -2px 0 var(--hm-ink); }
+:root[data-skin="painted"] .sk-raid-word { color: var(--hm-wool); animation: rdl-chip-in 120ms ease-out both; }
+:root[data-skin="painted"] .sk-raid-word b { color: var(--hm-lantern-hi); }
+:root[data-skin="painted"] .sk-raid-word::before { display: none; }
+:root[data-skin="painted"] .sk-raid-link { display: inline-flex; align-items: center; padding: 0 6px; list-style: none; }
 .sk-raid-link { display: none; }
 @keyframes rdl-chip-in { from { transform: translateX(12px); opacity: 0; } }
-:root[data-raid-look] .sk-input[data-raid] .sk-fuse { height: 6px; background: var(--hm-ink); box-shadow: inset 0 1px 0 var(--hm-night-3); }
-:root[data-raid-look] .sk-input[data-raid] .sk-fuse > i { background: var(--hm-lantern); animation: none; }
+:root[data-skin="painted"] .sk-input[data-raid] .sk-fuse { height: 6px; background: var(--hm-ink); box-shadow: inset 0 1px 0 var(--hm-night-3); }
+:root[data-skin="painted"] .sk-input[data-raid] .sk-fuse > i { background: var(--hm-lantern); animation: none; }
 
 /* 3. The name tags: the chain count a tile 22 high, 22 wide at least, Fraunces 800 15. */
-:root[data-raid-look] .np-count { min-width: 22px; height: 22px; padding: 0 4px; font: 800 15px/1 var(--skin-font-display); }
+:root[data-skin="painted"] .np-count { min-width: 22px; height: 22px; padding: 0 4px; font: 800 15px/1 var(--skin-font-display); }
 
 /* 5. The ribbons: level, no sunburst, the chip on the ribbon's own line. */
-:root[data-raid-look] .rd-top--ribbon .sk-callout-cold::before { display: none; }
-:root[data-raid-look] .rd-top--ribbon .sk-callout { rotate: 0deg; }
-:root[data-raid-look] .rd-top--ribbon .sk-callout-badge { rotate: 0deg; }
-:root[data-raid-look] .rd-top--ribbon .sk-callout:has(.sk-callout-sub) { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
-:root[data-raid-look] .rd-top--ribbon .sk-callout-sub { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; font: 800 13px/1 var(--skin-font-body); }
+:root[data-skin="painted"] .rd-top--ribbon .sk-callout-cold::before { display: none; }
+:root[data-skin="painted"] .rd-top--ribbon .sk-callout { rotate: 0deg; }
+:root[data-skin="painted"] .rd-top--ribbon .sk-callout-badge { rotate: 0deg; }
+:root[data-skin="painted"] .rd-top--ribbon .sk-callout:has(.sk-callout-sub) { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
+:root[data-skin="painted"] .rd-top--ribbon .sk-callout-sub { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; font: 800 13px/1 var(--skin-font-body); }
 
 /* 6. The pick row: ear tags (RaidBoard `EarTags`). */
 .rd-ears { position: absolute; z-index: 36; left: 50%; bottom: 56px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto; }

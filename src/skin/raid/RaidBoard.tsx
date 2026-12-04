@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { raidGrowl, raidHeart, raidHowl, raidHush, raidTick } from '../../audio/sound';
-import { LOOK2 } from './look/switch';
 import { useStore } from '../../state/store';
 import { CHOICE_SECONDS, LETTER_REVEAL_MS, WOOL_PROTECT_AT } from '../../engine/raid/raidConfig';
 import type { RaidState } from '../../engine/raid/types';
@@ -9,7 +8,6 @@ import { Alarm } from '../components/Alarm';
 import { Notice } from '../components/Notice';
 import { PixelHead } from '../avatars/AvatarIcon';
 import { WolfHead } from './WolfHead';
-import { HOWL_AT } from './wolfAct';
 import './raid.css';
 import './look/look.css';
 import { PackGrid } from './look/PackGrid';
@@ -57,7 +55,7 @@ export function RaidBoard({ game, mySeat, name, avatar, phone = false, looking }
   const up = useStore((s) => s.now >= raid.startedAt);
   const warn = raid.raceStartsAt - raid.startedAt;
   // The new look's howl starts as the head reaches the top: 1,000 ms of its 1,600 ms clip (docs/raid/look/04, section 8).
-  useEffect(() => { if (up) raidHowl(LOOK2 ? (warn / 1000) * (1000 / 1600) : (warn / 1000) * HOWL_AT); }, [up, raid.startedAt, warn]);
+  useEffect(() => { if (up) raidHowl((warn / 1000) * (1000 / 1600)); }, [up, raid.startedAt, warn]);
   const second = useStore((s) => Math.floor(s.now / 1000));
   useEffect(() => { if (up) raidHush(); }, [up, second]);
   // A beat every 860 ms at first and every 430 at the end: the beat's number is counted from the race's start.
@@ -94,7 +92,7 @@ export function RaidBoard({ game, mySeat, name, avatar, phone = false, looking }
               <small>Raid letter</small>
             </span>
           )} />
-        {LOOK2 && !phone && <>
+        {!phone && <>
           <span className="rd-rake" data-side="l" style={{ ['--ms' as string]: `${warn}ms` }}><PackGrid name="claw-rake" px={3} x="var(--hm-ember)" /></span>
           <span className="rd-rake" data-side="r" style={{ ['--ms' as string]: `${warn}ms` }}><PackGrid name="claw-rake" px={3} x="var(--hm-ember)" flip /></span>
         </>}
@@ -140,7 +138,6 @@ function Choose({ raid, game, mySeat, name, avatar, phone, onPick, looking }: {
 }) {
   useEffect(() => () => { if (looking) looking.current = null; }, [looking]);
   const point = (seat: number | null) => () => { if (looking) looking.current = seat; };
-  const rest = raid.sheep.filter((s) => s.seat !== mySeat && !s.gone);
   const fuse = useRef<HTMLSpanElement>(null), secs = useRef<HTMLElement>(null);
   const ends = raid.phaseEndsAt;
   useEffect(() => {
@@ -155,35 +152,7 @@ function Choose({ raid, game, mySeat, name, avatar, phone, onPick, looking }: {
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, [ends]);
-  const max = Math.max(...game.players.map((p) => p.lives), 1);
-  if (LOOK2) return <EarTags raid={raid} game={game} mySeat={mySeat} name={name} avatar={avatar} phone={phone} onPick={onPick} point={point} fuse={fuse} secs={secs} />;
-  return (
-    <div className="rd-choose hm rc" role="group" aria-label="Choose a sheep to fleece" data-many={rest.length > 5 || undefined}>
-      <p className="rd-choose-ask">Choose a sheep to fleece</p>
-      <div className="rd-cards">
-        {rest.map((s) => {
-          const k = raid.eligible.indexOf(s.seat), open = k >= 0, lives = game.players[s.seat].lives;
-          return (
-            <button key={s.seat} type="button" className="rd-card hm-slab hm-slab--night" disabled={!open} onClick={() => onPick(s.seat)}
-              onPointerEnter={point(s.seat)} onPointerLeave={point(null)} onFocus={point(s.seat)} onBlur={point(null)}
-              aria-label={open ? `${k + 1}  ${name(s.seat)} (${lives} wool)` : `${name(s.seat)}: protected (last wool)`}>
-              {open && <kbd className="rd-card-key" aria-hidden="true">{k + 1}</kbd>}
-              <span className="rd-card-head" aria-hidden="true"><PixelHead id={avatar(s.seat) ?? 'sheep'} box={phone ? 24 : 48} /></span>
-              <b className="rd-card-name" aria-hidden="true">{name(s.seat)}</b>
-              {open
-                ? <span className="np-lives rd-card-wool" aria-hidden="true">{Array.from({ length: Math.max(max, lives) }, (_, i) => <i key={i} data-off={i >= lives || undefined} />)}</span>
-                : <span className="rd-card-safe" aria-hidden="true">Last wool</span>}
-              {open && raid.lastFleecedBy[mySeat] === s.seat && <span className="rd-card-tag" aria-hidden="true">Fleeced you</span>}
-            </button>
-          );
-        })}
-      </div>
-      <span className="rd-count" role="timer" aria-label="Time to choose">
-        <span ref={fuse} className="rd-count-fuse" aria-hidden="true"><i /></span>
-        <b ref={secs} className="rd-count-secs" />
-      </span>
-    </div>
-  );
+  return <EarTags raid={raid} game={game} mySeat={mySeat} name={name} avatar={avatar} phone={phone} onPick={onPick} point={point} fuse={fuse} secs={secs} />;
 }
 
 /**

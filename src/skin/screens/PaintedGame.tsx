@@ -36,17 +36,15 @@ import { TourMarks } from '../tour/TourMarks';
 import { useGameSounds } from '../../ui/useGameSounds';
 import { InputStrip } from '../components/InputStrip';
 import { RaidBoard, raidLeader } from '../raid/RaidBoard';
-import { RaidWolf } from '../raid/RaidWolf';
 import { WolfHead } from '../raid/WolfHead';
 import { fleeceSound, raidGrowl, raidSnap, raidWhine } from '../../audio/sound';
-import { BITE, raidShot, stealStart } from '../raid/wolfAct';
+import { stealStart } from '../raid/look/shared';
 import { FLEECE_K } from '../raid/look/timing';
-import { LOOK2 } from '../raid/look/switch';
 import type { RaidBody } from '../table/BarnTable';
 /** When the jaws shut, as a share of the fleece: the new look's 820 ms of its clip (docs/raid/look/05), else today's. */
-const BITE_AT = LOOK2 ? (820 * FLEECE_K) / STEAL_MS : BITE;
+const BITE_AT = (820 * FLEECE_K) / STEAL_MS;
 /** When the fleece ribbon comes: after the snap in the new look (1,200 ms of its clip), at the bite today. */
-const RIBBON_AT = LOOK2 ? 1200 * FLEECE_K : BITE * STEAL_MS + 120;
+const RIBBON_AT = 1200 * FLEECE_K;
 import { LETTER_REVEAL_MS, STEAL_MS } from '../../engine/raid/raidConfig';
 import { Ledger } from '../components/Ledger';
 import { TallyBoard } from '../components/TallyBoard';
@@ -234,7 +232,7 @@ export function PaintedGame() {
     setFx((list) => [...list.slice(-5), { id, node, high }]);
     setTimeout(() => setFx((list) => list.filter((f) => f.id !== id)), ms);
   };
-  // Wolf Raid's banners: the fleece names both sheep as the wolf's jaws shut (the bite, `BITE` of the way through the
+  // Wolf Raid's banners: the fleece names both sheep as the wolf's jaws shut (the bite, `BITE_AT` of the way through the
   // fleece), for 1.6 s; a raid nobody won says the wolf leaves hungry. Read from the game's 'raid' events, each once.
   const raidSeen = useRef(0);
   useEffect(() => {
@@ -296,28 +294,23 @@ export function PaintedGame() {
     if (raidStage === 'steal' && fleeced) raidGrowl(0.85, true);
     else if (raidStage === 'bitten' && fleeced) { raidSnap(); fleeceSound(); }
     if (reduced) return;
+    // The raid moves the sheep's whole bodies itself (raid/look/stage.ts): only the warning's start is a mood.
     if (raidStage === 'warning') flock('startled');
-    // The new look moves the sheep's whole bodies itself (raid/look/stage.ts): no shiver for the race, no daze at the bite.
-    else if (LOOK2) return;
-    else if (raidStage === 'race') flock('cold');
-    else if (raidStage === 'result' && r && r.winner !== null) mood(r.winner, 'happy');
-    else if (raidStage === 'steal' && fleeced) mood(r!.outcome!.victim!, 'startled');
-    else if (raidStage === 'bitten' && fleeced) mood(r!.outcome!.victim!, 'dazed');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [raidStage]);
-  // The raid's own shots (wolfAct.ts): the doors as it howls, the fleece side on (from above in a tall window). Reduced
+  // The raid's own shots (raid/look/stage.ts `lookShot`): the doors as it howls, the fleece side on (from above in a tall window). Reduced
   // motion keeps the table's wide shot throughout.
   const raidEnv = { n, ringOf: rel, phone: mobile };
   // The new look's wolf, rig and staged raid load as their own chunk when a game with raids opens (look/scene.ts).
   const raidsOn = !!game.settings.raids && game.settings.raids !== 'off';
   const [look, setLook] = useState<typeof import('../raid/look/scene') | null>(null);
   useEffect(() => {
-    if (!LOOK2 || !raidsOn || look) return;
+    if (!raidsOn || look) return;
     let live = true;
     void import('../raid/look/scene').then((m) => { if (live) setLook(m); });
     return () => { live = false; };
   }, [raidsOn, look]);
-  const shotOf = LOOK2 && look ? look.lookShot : raidShot;
+  const shotOf = look ? look.lookShot : () => null;
   const raidShotKey = useStore((s) => (reduced ? null : shotOf(s.game?.phase === 'raid' ? s.game.raid ?? null : null, s.now, { ...raidEnv, aspect: window.innerWidth / Math.max(1, window.innerHeight) })?.key ?? null));
   const raidCam = useMemo(() => {
     const s = useStore.getState();
@@ -580,7 +573,7 @@ export function PaintedGame() {
           // In a raid the letter over the table is the one your own next word starts with, as the word bar's key is.
           secondsLeft={game.turn ? view.secondsLeft : null} letter={raidStage !== null && raidLetterShown ? input.raidLetter : view.letter ?? ''} isTrap={view.isTrapLetter}
           hour={hour} reduced={reduced} phone={mobile} blizzard={view.twist === 'doublePointsShort'} moments={moments}
-          shot={raidCam} gaze={raidStage !== null ? wolfGaze : null} bodies={LOOK2 ? raidBodies : null}
+          shot={raidCam} gaze={raidStage !== null ? wolfGaze : null} bodies={raidBodies}
           seats={view.players.map((p) => {
             const st = stateOf(p);
             return {
@@ -627,9 +620,7 @@ export function PaintedGame() {
         >
           <PlaceExtras mode={view.mode} reduced={reduced} streak={view.streakDays} />
           {storeMode === 'tour' && <TourMarks speaker={speaker} n={n} />}
-          {raidsOn && (LOOK2
-            ? look && <look.LookRaid n={n} ringOf={rel} still={reduced} gaze={wolfGaze} bodies={raidBodies} looking={raidLooking} />
-            : <RaidWolf n={n} ringOf={rel} still={reduced} gaze={wolfGaze} />)}
+          {raidsOn && look && <look.LookRaid n={n} ringOf={rel} still={reduced} gaze={wolfGaze} bodies={raidBodies} looking={raidLooking} />}
         </Stage>
         )}
       </div>

@@ -32,38 +32,13 @@
 }
 @keyframes rd-rise { from { transform: translateY(24px); opacity: 0; } }
 .rd-choose-ask { margin: 0; font: 800 17px/1.3 var(--skin-font-body); color: var(--hm-wool); text-shadow: 0 2px 0 var(--hm-ink), 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 -2px 0 var(--hm-ink); }
-.rd-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: min(100%, 1080px); pointer-events: auto; }
-.rd-card.hm-slab {
-  --depth: 6px; flex-direction: column; gap: 7px; width: 132px; padding: 16px 10px calc(var(--depth) + 12px); filter: var(--shadow);
-  font: 700 17px/1 var(--skin-font-display); color: var(--hm-wool);
-}
-.rd-card.hm-slab:hover:not(:disabled), .rd-card.hm-slab:focus-visible { --face: var(--hm-night-3); --drop: -3px; }
-.rd-card-key {
-  position: absolute; left: 7px; top: 7px; display: grid; place-items: center; width: 22px; height: 24px; padding-bottom: 3px; box-sizing: border-box; background: var(--hm-wool); color: var(--hm-ink);
-  font: 800 13px/1 var(--skin-font-body); box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 -5px 0 var(--hm-wool-lip), inset 0 3px 0 var(--hm-wool-hi);
-}
-.rd-card-head { display: grid; place-items: center; height: 48px; }
-.rd-card-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; }
-.rd-card-wool { height: 8px; align-items: center; }
-.rd-card-safe { font: 800 12px/1 var(--skin-font-body); color: var(--hm-frost); white-space: nowrap; }
-.rd-card-tag { position: absolute; right: -6px; top: -8px; padding: 3px 6px 2px; background: var(--hm-barn); color: var(--hm-wool-hi); font: 800 12px/1 var(--skin-font-body); white-space: nowrap; box-shadow: 0 0 0 2px var(--hm-ink); rotate: 4deg; }
-.rd-card.hm-slab:disabled { color: var(--hm-frost); }
-.rd-card.hm-slab:disabled .rd-card-head { opacity: 0.45; }
 /* The choice's clock: the word bar's fuse again, the seconds at its end. */
 .rd-count { position: relative; display: block; width: min(100% - 120px, 420px); height: 4px; margin: 4px 0 12px; }
 .rd-count-fuse { --left: 1; position: absolute; inset: 0; overflow: hidden; background: color-mix(in srgb, var(--hm-wool) 20%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--hm-ink) 70%, transparent); }
 .rd-count-fuse > i { position: absolute; inset: 0; background: var(--hm-lantern-hi); transform: translateX(calc((var(--left) - 1) * 100%)); }
 .rd-count-secs { position: absolute; left: calc(100% + 14px); top: 50%; translate: 0 -54%; font: 800 24px/1 var(--skin-font-display); font-variant-numeric: lining-nums tabular-nums; color: var(--hm-wool-hi); text-shadow: 0 3px 0 var(--hm-ink); }
-/* Many sheep, or a phone: the cards lie down, two to a row on a phone. */
-.rd-choose[data-many] .rd-card.hm-slab { width: 104px; font-size: 15px; }
 @media (max-width: 640px) {
   .rd-choose { gap: 8px; }
-  .rd-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-  .rd-card.hm-slab, .rd-choose[data-many] .rd-card.hm-slab { flex-direction: row; justify-content: flex-start; gap: 8px; width: auto; min-height: 48px; padding: 4px 10px calc(var(--depth) + 4px) 36px; font-size: 14px; }
-  .rd-card-key { top: 50%; translate: 0 -62%; }
-  .rd-card-head { height: 24px; }
-  .rd-card-name { flex: 1; min-width: 0; text-align: left; }
-  .rd-card-tag { right: 4px; top: -8px; }
 }
 
 /* Reduced motion: nothing turns over, rises or pops. */

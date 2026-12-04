@@ -9,7 +9,7 @@ import { COLOURS as DREAM_COLOURS, GLOW as DREAM_GLOW, MODELS as DREAM_MODELS } 
 import { seatPosition } from '../../scene/layout';
 import type { RaidBody } from '../../table/BarnTable';
 import { solid } from '../../voxel/paint';
-import { NIGHT_OUT_MS, nightAt } from '../wolfAct';
+import { NIGHT_OUT_MS, nightAt } from './shared';
 import { CELL_M } from './cell';
 import { LookWolf } from './LookWolf';
 import type { LookWolfHandle } from './LookWolf';

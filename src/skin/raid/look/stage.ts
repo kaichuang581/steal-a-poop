@@ -1,7 +1,7 @@
 import { RESULT_MS } from '../../../engine/raid/raidConfig';
 import type { RaidState } from '../../../engine/raid/types';
 import { BARN, SEAT_RING, seatPosition } from '../../scene/layout';
-import { aim, raidShot, stealStart } from '../wolfAct';
+import { aim, phoneRaceShot, stealStart } from './shared';
 import { homeShot } from '../../scene/layout';
 import type { Shot } from '../../scene/layout';
 import { CELL_M } from './cell';
@@ -569,7 +569,7 @@ export function lookShot(raid: RaidState | null, now: number, env: ShotEnv): (Sh
   if (raid.phase !== 'steal' || !o || o.victim === null) {
     // The race, the result and the choice: the table's wide shot, so the whole prowl circle is in the picture (a phone
     // keeps its own raid shot, which lifts the ring clear of the board).
-    if (env.phone) return raidShot(raid, now, env);
+    if (env.phone) return raid.phase === 'done' ? null : phoneRaceShot(aspect);
     if (raid.phase === 'done') return null;
     const home = homeShot(false);
     return { key: 'look-table', ...home };

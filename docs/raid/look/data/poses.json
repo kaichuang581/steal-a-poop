@@ -1,0 +1,1214 @@
+{
+ "conventions": {
+  "angles": "degrees. A bone turns about its pivot by R = Ry(yaw) . Rz(pitch) . Rx(roll); in three.js: new Euler(roll, yaw, pitch, \"YZX\"), in radians.",
+  "yaw": "plus turns to the wolf's left",
+  "pitch": "plus lifts the forward end. For a leg it swings the paw forward. For the tail, minus lifts it.",
+  "roll": "plus tips the top to the wolf's right",
+  "body": "dx, dy in cells: moves the whole body (the hips bone and all it carries) against the paws",
+  "feet": "each paw: \"at\" [x, z] is where the paw's pivot stands over the ground, in the wolf's own frame (cells); \"lift\" raises it; \"toe\" tilts the paw (plus lifts the toes). Or \"angles\" [upper, lower, paw] for a leg in the air.",
+  "paw_pivot_height_cells": 2.0,
+  "two_bone_rule": "front legs fold with the middle joint pointing forward; hind legs with the hock pointing back",
+  "leaving_the_floor": "between a key where a paw is planted and a key where its leg is in the air, mix the leg's three angles (for the planted key, use solved_legs_for_reference); do not move a target through the air",
+  "planted_paw": "a paw with lift 0 is turned so its sole lies flat on the ground whatever the leg does",
+  "eyes": "open: eyesTop and eyesBottom shown. squint: lidsTop and eyesBottom. closed: lidsTop and lidsBottom.",
+  "mouth": "the part mouthInside (tongue, lower teeth) is shown only while the jaw is open 2 degrees or more",
+  "bite_point": "the point between the jaw tips, (24.5, 18, 0) in the head's rest space; bite_point_cells is where it is in each pose, with the wolf at the origin",
+  "solved_legs_for_reference": "what this pack's solver gave for the upper leg, the lower leg and the paw (pitch, degrees, each against the bone above it). The game solves the legs itself from \"at\"; use these to compare, and for a leg leaving or meeting the floor."
+ },
+ "rest_paw_targets": {
+  "frontR": [
+   5,
+   5
+  ],
+  "frontL": [
+   5,
+   -5
+  ],
+  "hindR": [
+   -10,
+   4
+  ],
+  "hindL": [
+   -10,
+   -4
+  ]
+ },
+ "poses": {
+  "stand": {
+   "body": {
+    "dy": -0.6
+   },
+   "neck": {
+    "pitch": 6
+   },
+   "head": {
+    "pitch": -5
+   },
+   "tail1": {
+    "pitch": 5
+   },
+   "tail2": {
+    "pitch": 6
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      5,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      5,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -10,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -10,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "open",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 18.2,
+     "lower": -36.4,
+     "paw": 18.2
+    },
+    "frontL": {
+     "upper": 18.2,
+     "lower": -36.4,
+     "paw": 18.2
+    },
+    "hindR": {
+     "upper": -16.0,
+     "lower": 31.9,
+     "paw": -15.9
+    },
+    "hindL": {
+     "upper": -16.0,
+     "lower": 31.9,
+     "paw": -15.9
+    }
+   },
+   "bite_point_cells": [
+    24.21,
+    18.12,
+    0.0
+   ]
+  },
+  "stalk": {
+   "body": {
+    "dy": -2.4,
+    "dx": 0.5
+   },
+   "hips": {
+    "pitch": -4
+   },
+   "chest": {
+    "pitch": -5
+   },
+   "neck": {
+    "pitch": -34
+   },
+   "head": {
+    "pitch": 30
+   },
+   "earR": {
+    "pitch": 14
+   },
+   "earL": {
+    "pitch": 14
+   },
+   "tail1": {
+    "pitch": 4
+   },
+   "tail2": {
+    "pitch": -14
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      6,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      3,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -12,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -8.5,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "squint",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 63.1,
+     "lower": -95.2,
+     "paw": 41.1
+    },
+    "frontL": {
+     "upper": 40.7,
+     "lower": -92.4,
+     "paw": 60.7
+    },
+    "hindR": {
+     "upper": -40.9,
+     "lower": 61.7,
+     "paw": -16.8
+    },
+    "hindL": {
+     "upper": -23.9,
+     "lower": 68.3,
+     "paw": -40.4
+    }
+   },
+   "bite_point_cells": [
+    24.89,
+    6.73,
+    0.0
+   ]
+  },
+  "howl": {
+   "body": {
+    "dy": -2.6,
+    "dx": -1.0
+   },
+   "hips": {
+    "pitch": 6
+   },
+   "chest": {
+    "pitch": 5
+   },
+   "neck": {
+    "pitch": 34
+   },
+   "head": {
+    "pitch": 25
+   },
+   "jaw": {
+    "pitch": -16
+   },
+   "earR": {
+    "pitch": 38
+   },
+   "earL": {
+    "pitch": 38
+   },
+   "tail1": {
+    "pitch": -6
+   },
+   "tail2": {
+    "pitch": -4
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      6.5,
+      6
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      6.5,
+      -6
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -11,
+      4.5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -11,
+      -4.5
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "closed",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 12.4,
+     "lower": -24.4,
+     "paw": 1.0
+    },
+    "frontL": {
+     "upper": 12.4,
+     "lower": -24.4,
+     "paw": 1.0
+    },
+    "hindR": {
+     "upper": -44.2,
+     "lower": 72.6,
+     "paw": -34.4
+    },
+    "hindL": {
+     "upper": -44.2,
+     "lower": 72.6,
+     "paw": -34.4
+    }
+   },
+   "bite_point_cells": [
+    13.92,
+    34.19,
+    0.0
+   ]
+  },
+  "sit": {
+   "body": {
+    "dy": -6.0,
+    "dx": -1.5
+   },
+   "hips": {
+    "pitch": 20
+   },
+   "chest": {
+    "pitch": 4
+   },
+   "neck": {
+    "pitch": -12
+   },
+   "head": {
+    "pitch": -12
+   },
+   "tail1": {
+    "pitch": -44
+   },
+   "tail2": {
+    "pitch": -18
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      3.0,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      3.0,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -5.0,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -5.0,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "open",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": -7.5,
+     "lower": -35.8,
+     "paw": 19.4
+    },
+    "frontL": {
+     "upper": -7.5,
+     "lower": -35.8,
+     "paw": 19.4
+    },
+    "hindR": {
+     "upper": -22.0,
+     "lower": 92.3,
+     "paw": -90.3
+    },
+    "hindL": {
+     "upper": -22.0,
+     "lower": 92.3,
+     "paw": -90.3
+    }
+   },
+   "bite_point_cells": [
+    20.25,
+    18.86,
+    0.0
+   ]
+  },
+  "windup": {
+   "body": {
+    "dy": -4.3,
+    "dx": -3.0
+   },
+   "hips": {
+    "pitch": -9
+   },
+   "chest": {
+    "pitch": -4
+   },
+   "neck": {
+    "pitch": -6
+   },
+   "head": {
+    "pitch": 16
+   },
+   "earR": {
+    "pitch": -10
+   },
+   "earL": {
+    "pitch": -10
+   },
+   "tail1": {
+    "pitch": -40
+   },
+   "tail2": {
+    "pitch": -14
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      7.5,
+      6
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      7.5,
+      -6
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -9.0,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -9.0,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "squint",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 111.7,
+     "lower": -96.0,
+     "paw": -2.7
+    },
+    "frontL": {
+     "upper": 111.7,
+     "lower": -96.0,
+     "paw": -2.7
+    },
+    "hindR": {
+     "upper": -3.9,
+     "lower": 82.8,
+     "paw": -69.9
+    },
+    "hindL": {
+     "upper": -3.9,
+     "lower": 82.8,
+     "paw": -69.9
+    }
+   },
+   "bite_point_cells": [
+    22.16,
+    8.09,
+    0.0
+   ]
+  },
+  "leap": {
+   "body": {
+    "dy": 2.0
+   },
+   "hips": {
+    "pitch": 8
+   },
+   "chest": {
+    "pitch": 6
+   },
+   "neck": {
+    "pitch": -10
+   },
+   "head": {
+    "pitch": 2
+   },
+   "jaw": {
+    "pitch": -30
+   },
+   "earR": {
+    "pitch": 34
+   },
+   "earL": {
+    "pitch": 34
+   },
+   "tail1": {
+    "pitch": -26
+   },
+   "tail2": {
+    "pitch": -10
+   },
+   "feet": {
+    "frontR": {
+     "angles": [
+      62,
+      -30,
+      22
+     ]
+    },
+    "frontL": {
+     "angles": [
+      50,
+      -38,
+      22
+     ]
+    },
+    "hindR": {
+     "angles": [
+      -58,
+      34,
+      -44
+     ]
+    },
+    "hindL": {
+     "angles": [
+      -46,
+      26,
+      -44
+     ]
+    }
+   },
+   "eyes": "open",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 62.0,
+     "lower": -30.0,
+     "paw": 22.0
+    },
+    "frontL": {
+     "upper": 50.0,
+     "lower": -38.0,
+     "paw": 22.0
+    },
+    "hindR": {
+     "upper": -58.0,
+     "lower": 34.0,
+     "paw": -44.0
+    },
+    "hindL": {
+     "upper": -46.0,
+     "lower": 26.0,
+     "paw": -44.0
+    }
+   },
+   "bite_point_cells": [
+    23.7,
+    33.76,
+    0.0
+   ]
+  },
+  "rearback": {
+   "body": {
+    "dy": -2.4,
+    "dx": -1.5
+   },
+   "hips": {
+    "pitch": 4
+   },
+   "chest": {
+    "pitch": 6
+   },
+   "neck": {
+    "pitch": 26
+   },
+   "head": {
+    "pitch": -14
+   },
+   "jaw": {
+    "pitch": -44
+   },
+   "earR": {
+    "pitch": -8
+   },
+   "earL": {
+    "pitch": -8
+   },
+   "tail1": {
+    "pitch": -30
+   },
+   "tail2": {
+    "pitch": -10
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      6,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      6,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -10,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -10,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "open",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 16.9,
+     "lower": -31.1,
+     "paw": 4.2
+    },
+    "frontL": {
+     "upper": 16.9,
+     "lower": -31.1,
+     "paw": 4.2
+    },
+    "hindR": {
+     "upper": -31.0,
+     "lower": 69.1,
+     "paw": -42.1
+    },
+    "hindL": {
+     "upper": -31.0,
+     "lower": 69.1,
+     "paw": -42.1
+    }
+   },
+   "bite_point_cells": [
+    19.99,
+    24.89,
+    0.0
+   ]
+  },
+  "bite": {
+   "body": {
+    "dy": -1.2,
+    "dx": 2.5
+   },
+   "neck": {
+    "pitch": 34
+   },
+   "head": {
+    "pitch": -50
+   },
+   "jaw": {
+    "pitch": -9
+   },
+   "earR": {
+    "pitch": 30
+   },
+   "earL": {
+    "pitch": 30
+   },
+   "tail1": {
+    "pitch": -34
+   },
+   "tail2": {
+    "pitch": -10
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      6,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      6,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -10,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -10,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "closed",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 16.8,
+     "lower": -49.4,
+     "paw": 32.6
+    },
+    "frontL": {
+     "upper": 16.8,
+     "lower": -49.4,
+     "paw": 32.6
+    },
+    "hindR": {
+     "upper": -31.9,
+     "lower": 37.6,
+     "paw": -5.7
+    },
+    "hindL": {
+     "upper": -31.9,
+     "lower": 37.6,
+     "paw": -5.7
+    }
+   },
+   "bite_point_cells": [
+    23.16,
+    15.75,
+    0.0
+   ]
+  },
+  "tug": {
+   "body": {
+    "dy": -2.4,
+    "dx": -2.5
+   },
+   "hips": {
+    "pitch": 3
+   },
+   "chest": {
+    "pitch": 5
+   },
+   "neck": {
+    "pitch": 16
+   },
+   "head": {
+    "pitch": -10,
+    "roll": 12
+   },
+   "jaw": {
+    "pitch": -9
+   },
+   "earR": {
+    "pitch": 30
+   },
+   "earL": {
+    "pitch": 30
+   },
+   "tail1": {
+    "pitch": -22,
+    "yaw": 14
+   },
+   "tail2": {
+    "pitch": -8,
+    "yaw": 10
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      6.5,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      6.5,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -11,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -11,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "closed",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 26.0,
+     "lower": -29.7,
+     "paw": -4.3
+    },
+    "frontL": {
+     "upper": 26.0,
+     "lower": -29.7,
+     "paw": -4.3
+    },
+    "hindR": {
+     "upper": -29.7,
+     "lower": 69.0,
+     "paw": -42.3
+    },
+    "hindL": {
+     "upper": -29.7,
+     "lower": 69.0,
+     "paw": -42.3
+    }
+   },
+   "bite_point_cells": [
+    20.31,
+    22.15,
+    -0.62
+   ]
+  },
+  "proud": {
+   "body": {
+    "dy": -1.0
+   },
+   "chest": {
+    "pitch": 3
+   },
+   "neck": {
+    "pitch": 16
+   },
+   "head": {
+    "pitch": 2
+   },
+   "jaw": {
+    "pitch": -10
+   },
+   "tail1": {
+    "pitch": -58
+   },
+   "tail2": {
+    "pitch": -22
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      5,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      5,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -10,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -10,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "closed",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 15.2,
+     "lower": -37.3,
+     "paw": 19.1
+    },
+    "frontL": {
+     "upper": 15.2,
+     "lower": -37.3,
+     "paw": 19.1
+    },
+    "hindR": {
+     "upper": -21.4,
+     "lower": 42.5,
+     "paw": -21.1
+    },
+    "hindL": {
+     "upper": -21.4,
+     "lower": 42.5,
+     "paw": -21.1
+    }
+   },
+   "bite_point_cells": [
+    23.38,
+    23.61,
+    0.0
+   ]
+  },
+  "carry": {
+   "body": {
+    "dy": -2.8
+   },
+   "chest": {
+    "pitch": 2
+   },
+   "neck": {
+    "pitch": 14
+   },
+   "head": {
+    "pitch": -4
+   },
+   "jaw": {
+    "pitch": -10
+   },
+   "tail1": {
+    "pitch": -52
+   },
+   "tail2": {
+    "pitch": -18
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      5,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      5,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -10,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -10,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "squint",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 35.7,
+     "lower": -76.2,
+     "paw": 38.5
+    },
+    "frontL": {
+     "upper": 35.7,
+     "lower": -76.2,
+     "paw": 38.5
+    },
+    "hindR": {
+     "upper": -38.2,
+     "lower": 75.2,
+     "paw": -36.9
+    },
+    "hindL": {
+     "upper": -38.2,
+     "lower": 75.2,
+     "paw": -36.9
+    }
+   },
+   "bite_point_cells": [
+    23.75,
+    19.44,
+    0.0
+   ]
+  },
+  "slink": {
+   "body": {
+    "dy": -2.0
+   },
+   "hips": {
+    "pitch": 3
+   },
+   "chest": {
+    "pitch": -4
+   },
+   "neck": {
+    "pitch": -40
+   },
+   "head": {
+    "pitch": 12
+   },
+   "earR": {
+    "pitch": 44,
+    "roll": 24
+   },
+   "earL": {
+    "pitch": 44,
+    "roll": -24
+   },
+   "tail1": {
+    "pitch": 30
+   },
+   "tail2": {
+    "pitch": 80
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      3.5,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      6.5,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -8.5,
+      4
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -11.5,
+      -4
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "squint",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": 23.3,
+     "lower": -60.9,
+     "paw": 38.5
+    },
+    "frontL": {
+     "upper": 39.9,
+     "lower": -60.6,
+     "paw": 21.7
+    },
+    "hindR": {
+     "upper": -26.6,
+     "lower": 62.4,
+     "paw": -38.8
+    },
+    "hindL": {
+     "upper": -42.1,
+     "lower": 59.2,
+     "paw": -20.1
+    }
+   },
+   "bite_point_cells": [
+    22.24,
+    6.51,
+    0.0
+   ]
+  },
+  "look_left": {
+   "body": {
+    "dy": -6.0,
+    "dx": -1.5
+   },
+   "hips": {
+    "pitch": 20
+   },
+   "chest": {
+    "pitch": 4
+   },
+   "neck": {
+    "pitch": -12,
+    "yaw": 34
+   },
+   "head": {
+    "pitch": -12,
+    "yaw": 30,
+    "roll": -8
+   },
+   "earR": {
+    "pitch": -8
+   },
+   "earL": {
+    "pitch": -8
+   },
+   "tail1": {
+    "pitch": -44,
+    "yaw": -16
+   },
+   "tail2": {
+    "pitch": -18,
+    "yaw": -12
+   },
+   "feet": {
+    "frontR": {
+     "at": [
+      3.0,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "frontL": {
+     "at": [
+      3.0,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindR": {
+     "at": [
+      -5.0,
+      5
+     ],
+     "lift": 0,
+     "toe": 0
+    },
+    "hindL": {
+     "at": [
+      -5.0,
+      -5
+     ],
+     "lift": 0,
+     "toe": 0
+    }
+   },
+   "eyes": "squint",
+   "solved_legs_for_reference": {
+    "frontR": {
+     "upper": -7.5,
+     "lower": -35.8,
+     "paw": 19.4
+    },
+    "frontL": {
+     "upper": -7.5,
+     "lower": -35.8,
+     "paw": 19.4
+    },
+    "hindR": {
+     "upper": -22.0,
+     "lower": 92.3,
+     "paw": -90.3
+    },
+    "hindL": {
+     "upper": -22.0,
+     "lower": 92.3,
+     "paw": -90.3
+    }
+   },
+   "bite_point_cells": [
+    13.91,
+    16.37,
+    -12.57
+   ]
+  }
+ }
+}

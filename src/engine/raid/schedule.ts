@@ -1,8 +1,7 @@
-import { hashSeed } from '../rng';
-import { drawInt } from '../rng';
+import { drawInt, drawRandom, hashSeed } from '../rng';
 import type { GameSettings } from '../settings';
 import type { GameMode } from '../types';
-import { GAP_FROM, GAP_TO, RARE_ROUND } from './raidConfig';
+import { GAP_FROM, GAP_TO, RAID_CHANCE } from './raidConfig';
 import type { RaidSetting } from './types';
 
 /**
@@ -16,9 +15,9 @@ export function raidSettingFor(settings: GameSettings, mode: GameMode, seed: str
   return settings.raids ?? 'off';
 }
 
-/** Whether a round has a raid at all. */
-export function roundHasRaid(setting: RaidSetting, round: number): boolean {
-  return setting === 'normal' || (setting === 'rare' && round === RARE_ROUND);
+/** The chance a round of this setting has a raid (0 for Off). */
+export function raidChance(setting: RaidSetting): number {
+  return RAID_CHANCE[setting] ?? 0;
 }
 
 /**
@@ -27,19 +26,25 @@ export function roundHasRaid(setting: RaidSetting, round: number): boolean {
  * has a stream of its own (`bot<seat>`): drawn one after another from one stream, the bots listed later came out a
  * little weaker over thousands of raids, and the first-listed bot won the most (the R1 balance run).
  */
-export function raidStream(seed: string, round: number, what: 'gap' | 'raid' | `bot${number}`): { rng: number } {
+export function raidStream(seed: string, round: number, what: 'chance' | 'gap' | 'raid' | `bot${number}`): { rng: number } {
   return { rng: hashSeed(`${seed}:${what}:${round}`) };
 }
 
 /**
- * The gap of a round the raid falls in: the raid comes after this many turns of the round have been taken. `turns` is
- * the round's turns as it opens (unfrozen sheep x turnsPerRound). Null: no raid this round.
+ * Whether a round has a raid, and after how many of its turns: a coin flipped at the round's start (RAID_CHANCE), then
+ * the gap. `turns` is the round's turns as it opens (unfrozen sheep x turnsPerRound); the raid comes after a turn in
+ * its middle third. Null: no raid this round. With raids on, both draws are made every round, in this order, from the
+ * raid's own streams, so a recording replays the same whether or not a wolf came (docs/raid/look/07, 1.4). Off draws
+ * nothing: the game plays exactly as it did before raids.
  */
 export function planRaid(setting: RaidSetting, round: number, turns: number, seed: string): number | null {
-  if (!roundHasRaid(setting, round) || turns < 2) return null;
+  const chance = raidChance(setting);
+  if (chance <= 0) return null;
+  const flip = drawRandom(raidStream(seed, round, 'chance'));
   const lo = Math.max(1, Math.ceil(turns * GAP_FROM));
   const hi = Math.max(lo, Math.min(turns - 1, Math.floor(turns * GAP_TO)));
-  return drawInt(raidStream(seed, round, 'gap'), lo, hi);
+  const gap = drawInt(raidStream(seed, round, 'gap'), lo, hi);
+  return flip < chance && turns >= 2 ? gap : null;
 }
 
 /** Whether a raid starts now, between two turns: its gap is reached, two sheep are still in and the game goes on. */

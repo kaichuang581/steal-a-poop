@@ -3251,6 +3251,50 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   - Not checked: a real graphics chip or phone, how it sounds, an online room.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
 
+## The wolf raid's look (docs/raid/look/, from 2026-12-04)
+
+Brian sent the pack ("execute", 2026-12-04). W0's answers are docs/raid/look/W0-report.md. The pack's stops were not
+kept: each step is its own branch (`raid/look-w1` ... `raid/look-w7`), stacked. Since W7 the new look is the only one.
+Brian's open choices (file 08, section 5) take the pack's defaults; he has not answered them one by one.
+
+Standing rules (docs/raid/look/README.md has the full text):
+- The wolf is data: docs/raid/look/data/wolf.json, poses.json, clips.json, through the generated file. Never type,
+  round or reshape a box, an angle or a time. If it looks wrong, stop and say so.
+- The sheep is never shown shorn. The wolf's teeth and paws never touch a sheep: only the wool puff, which is not
+  part of the sheep. A sheep is moved, turned and scaled as a whole; its model never changes.
+- A paw on the ground does not slide. Nothing in the raid is random.
+- The wolf stays inside its frame in every shot; no name tag, ribbon or bar is ever drawn on it.
+- After any raid the word bar is empty and takes keys.
+- No raid label is in capitals. No text says "shear".
+- The raid's engine files are fenced. The look never changes a rule, a length of time or a sound file.
+- W1 (built): a raid is a coin flip each round, `RAID_CHANCE` in raidConfig.ts (Off 0, Rare 1 in 4, Normal 1 in 2),
+  drawn with the gap every round from the raid's own streams (`planRaid`; `chance` then `gap`). This supersedes "Rare:
+  one raid, in round 2" and Normal's raid in every round. The word bar empties on every change of `raidBarStage`
+  (skin/hooks/raidBar.ts) and takes no keys while hidden after the race.
+- W2 to W7 (built, 2026-12-04). This supersedes R6 and R7 above wherever they speak of the wolf's model, rig, acts,
+  shots, warning card or pick cards; the raid's rules and sounds are unchanged.
+  - The wolf is data: `node tools/raid/packWolf.mjs` writes src/skin/raid/look/wolf.gen.ts (model, bones, poses,
+    walks, clips, wool) and pixels.gen.ts (the pixel grids); wolfData.test.ts fails if either differs from the pack.
+    rig.ts solves the legs (planar two-bone, with a hip roll for walks only, `keepSide`, so a planted paw does not
+    slide), motion.ts the walks and life, clips.ts the clips. LookWolf.tsx draws it, one cell being the sheep's own
+    (cell.ts: CHAR x SHEEP_DRAW x SHEEP_SCALE, 0.0765 m). `?preview=wolf&board=turn|head|poses|walks|clips` shows it.
+  - The raid is staged by stage.ts (`lookFrame`, `lookShot`), a pure function of the raid and the clock, played by
+    LookRaid.tsx (night, moon behind the howl, wolf, wool puff, tufts, puffs). Clips are slowed to the game's lengths
+    (timing.ts: WARN_K, FLEECE_K). Sheep move as whole bodies through BarnTable's `bodies`; their models never change.
+    The wolf and wool are drawn in the see-through queue so the night layer does not darken them.
+  - The wolf, rig, clips and staged raid are one lazy chunk (look/scene.ts), loaded by PaintedGame when a game with
+    raids opens. Before it arrives the table keeps its own shot and no wolf is drawn.
+  - The interface: the band with the pixel portrait and claw rakes, the word bar's chain links, the ear-tag pick row
+    (`EarTags` in RaidBoard.tsx), and WolfHead drawn from the pack's grids everywhere. Its rules are in look/look.css
+    under `:root[data-skin="painted"]`.
+  - Gone at W7: `?raid=look2`, RaidWolf, WolfRig, RaidWolfPreview (`?preview=raidwolf`), wolfAct.ts, wolfBones.ts,
+    voxel/direWolf.ts, their tests, and the pick cards. What the look still needed of wolfAct (stealStart, the night,
+    `aim`, a phone's race shot) is look/shared.ts. assets/raid/wolf-head.png is no longer drawn.
+  - The size budget was raised by 9,000 bytes for it.
+  - Not built or not checked: the seat panel's pips (06, section 4); the fuse wolf's hop and its snap frame at zero;
+    letters falling away at the race's end; hiding the sky's own moon in the howl shot; the frame and flash tests and
+    the light measurements of file 08; a real phone and a real graphics chip; the cost.
+
 ## Sign-up that could not be finished (Brian, 2026-12-03: "people are having trouble making accounts ... it doesnt let them create one")
 Found by walking the painted form in a browser against stand-ins for Supabase, Cloudflare and the server's API (the live
 site, server and Supabase project cannot be reached from the work machine, so the live settings were NOT looked at).

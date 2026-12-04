@@ -5,6 +5,7 @@ import type { MessageView } from '../model/types';
 import { fuseLit } from '../model/turnClock';
 import { everydayIdeas } from '../tour/ideas';
 import { neededLetter } from '../../engine/raid/chain';
+import { barEmptiesOn, barTakesKeys, raidBarStage } from './raidBar';
 
 /**
  * The classic InputBar's behaviour, kept as local state the same way: typed text, the typo fix (submit the same text
@@ -40,12 +41,18 @@ export function useWordInput() {
   const learning = mode === 'tour';
 
   useEffect(() => setIdeas([]), [game.turn?.seat]);
-  // A word still being typed as the race ends belongs to the raid's chain, not the table's: it is cleared.
-  const wasRaiding = useRef(false);
+  // Every way into and out of a raid empties the bar (docs/raid/look/07, section 2: letters typed in the raid stayed in
+  // the normal round and could not be deleted). Going in, a word half typed for the table is not the raid's; through the
+  // warning a word typed ahead is kept for the race; when the race ends (time up, a raid nobody won, a raid called off,
+  // the game over) whatever was not sent is thrown away; and coming back to the table the bar starts empty.
+  const raidStage = raidBarStage(game);
+  const lastStage = useRef(raidStage);
   useEffect(() => {
-    if (wasRaiding.current && !raiding) { setTyped(''); setFix(null); }
-    wasRaiding.current = raiding;
-  }, [raiding]);
+    if (barEmptiesOn(lastStage.current, raidStage)) { setTyped(''); setFix(null); setHint(''); }
+    lastStage.current = raidStage;
+  }, [raidStage]);
+  // Between the race and the table (the result, the choice, the fleece) the bar is hidden: nothing typed there is kept.
+  const typing = barTakesKeys(raidStage);
   useEffect(() => {
     if (!hint) return;
     const id = setTimeout(() => setHint(''), 2500);
@@ -88,6 +95,7 @@ export function useWordInput() {
     else if (myTurn) void send('play');
   };
   const onChange = (next: string) => {
+    if (!typing) return;
     setTyped(next);
     if (fix && next.trim().toLowerCase() !== fix.from) setFix(null);
   };

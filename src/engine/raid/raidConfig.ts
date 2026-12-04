@@ -9,8 +9,12 @@ import type { RaidSetting } from './types';
 
 /** The setting a game with none chosen plays (the plan: Normal). */
 export const RAID_DEFAULT: RaidSetting = 'normal';
-/** Rare: the one round that has a raid. */
-export const RARE_ROUND = 2;
+/**
+ * The chance that a round has a raid, flipped at the start of every round (docs/raid/look/07, section 1; Brian,
+ * 2026-12-04: "make it a chance of happening, a friend finds it slightly too frequent"). It was one raid in every round
+ * on Normal and one in round 2 on Rare.
+ */
+export const RAID_CHANCE: Record<RaidSetting, number> = { off: 0, rare: 0.25, normal: 0.5 };
 
 /**
  * The share of the table's light left while a raid is up (plan 7.1), in linear light: a fifth of the light still shows

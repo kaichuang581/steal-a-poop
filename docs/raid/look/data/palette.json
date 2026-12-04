@@ -1,0 +1,244 @@
+{
+ "new_ladder_row": {
+  "name": "wolfGrey",
+  "steps_minus2_to_plus2": [
+   "#60564F",
+   "#696059",
+   "#736A63",
+   "#7D746D",
+   "#877F78"
+  ],
+  "step_0_in_OKLCH": [
+   0.53,
+   0.016,
+   60
+  ],
+  "made_by": "the ladder's own arithmetic: lightness moves 0.035 a step; strength is scaled by 1 - 0.04 x step"
+ },
+ "paints_used": {
+  "glow:wolfEye": {
+   "hex": "#EFBA64",
+   "lightness": 0.82,
+   "on": [
+    "eye, lower half",
+    "eye, upper half"
+   ]
+  },
+  "ink:0": {
+   "hex": "#362A2A",
+   "lightness": 0.299,
+   "on": [
+    "mouth roof",
+    "nose",
+    "toe, inner",
+    "toe, middle",
+    "toe, outer"
+   ]
+  },
+  "iron:-1": {
+   "hex": "#413633",
+   "lightness": 0.344,
+   "on": [
+    "ear, tip"
+   ]
+  },
+  "iron:0": {
+   "hex": "#4A403C",
+   "lightness": 0.38,
+   "on": [
+    "crown stripe",
+    "ear, base",
+    "ear, middle",
+    "ear, upper",
+    "mane, lower",
+    "mane, upper",
+    "tail, tip",
+    "withers"
+   ]
+  },
+  "iron:1": {
+   "hex": "#544945",
+   "lightness": 0.415,
+   "on": [
+    "brow",
+    "brow, centre",
+    "lid, upper half",
+    "saddle, chest",
+    "saddle, hips",
+    "saddle, rump",
+    "saddle, tail",
+    "saddle, waist"
+   ]
+  },
+  "pink:-1": {
+   "hex": "#DEA6A0",
+   "lightness": 0.776,
+   "on": [
+    "tongue"
+   ]
+  },
+  "pink:-2": {
+   "hex": "#D49A95",
+   "lightness": 0.74,
+   "on": [
+    "ear, inside",
+    "ear, inside, top"
+   ]
+  },
+  "stone:2": {
+   "hex": "#AFA69D",
+   "lightness": 0.73,
+   "on": [
+    "belly",
+    "brisket",
+    "front paw",
+    "hind paw"
+   ]
+  },
+  "trimWhite:-2": {
+   "hex": "#CEC0AC",
+   "lightness": 0.814,
+   "on": [
+    "bib, lower",
+    "bib, upper",
+    "cheek tuft",
+    "cheek tuft, point",
+    "cheeks",
+    "jaw",
+    "lips",
+    "throat"
+   ]
+  },
+  "trimWhite:2": {
+   "hex": "#F9EDDA",
+   "lightness": 0.951,
+   "on": [
+    "fang",
+    "lower tooth"
+   ]
+  },
+  "wolfGrey:-1": {
+   "hex": "#696059",
+   "lightness": 0.495,
+   "on": [
+    "lid, lower half"
+   ]
+  },
+  "wolfGrey:0": {
+   "hex": "#736A63",
+   "lightness": 0.53,
+   "on": [
+    "chest",
+    "chest, top",
+    "hips",
+    "hips, top",
+    "neck, lower",
+    "neck, upper",
+    "rump",
+    "skull",
+    "spine plug",
+    "tail, root",
+    "waist",
+    "waist, top"
+   ]
+  },
+  "wolfGrey:1": {
+   "hex": "#7D746D",
+   "lightness": 0.565,
+   "on": [
+    "haunch",
+    "hips underside",
+    "muzzle bridge",
+    "ruff",
+    "shoulder",
+    "tail, brush",
+    "tail, brush end"
+   ]
+  },
+  "wolfGrey:2": {
+   "hex": "#877F78",
+   "lightness": 0.601,
+   "on": [
+    "elbow cuff",
+    "foreleg",
+    "hock",
+    "hock cuff",
+    "shank"
+   ]
+  }
+ },
+ "glow": {
+  "wolfEye": "#EFBA64"
+ },
+ "lightness_ladder_of_the_scene": {
+  "mane iron 0": 0.38,
+  "saddle iron +1": 0.415,
+  "coat wolfGrey 0": 0.53,
+  "lower legs wolfGrey +2": 0.601,
+  "paws stone +2": 0.73,
+  "mask trimWhite -2": 0.814,
+  "floor straw 0": 0.85,
+  "sheep wool 0": 0.925
+ },
+ "raid_light_targets": {
+  "what": "measured on a screenshot of the fleece at 820 ms, on faces that look at the camera, as OKLCH lightness L and strength C",
+  "victim_wool": {
+   "L_at_least": 0.8,
+   "C_at_most": 0.035
+  },
+  "victim_hat_red": {
+   "L_at_least": 0.44,
+   "C_at_least": 0.1,
+   "hue_between": [
+    15,
+    40
+   ]
+  },
+  "wolf_coat": {
+   "L_between": [
+    0.4,
+    0.52
+   ],
+   "C_at_most": 0.045
+  },
+  "wolf_mask": {
+   "L_between": [
+    0.62,
+    0.76
+   ]
+  },
+  "wool_minus_wolf_coat": {
+   "L_gap_at_least": 0.3
+  },
+  "wolf_coat_minus_floor_behind_it": {
+   "L_gap_at_least": 0.14,
+   "either_way": true
+  },
+  "today": {
+   "victim_wool": {
+    "L": 0.58,
+    "C": 0.035,
+    "hue": 295
+   },
+   "wolf_coat": {
+    "L": 0.47,
+    "C": 0.051,
+    "hue": 280
+   },
+   "wolf_saddle": {
+    "L": 0.29,
+    "C": 0.062,
+    "hue": 276
+   },
+   "hat_red": {
+    "L": 0.3,
+    "C": 0.103
+   },
+   "floor": {
+    "L": 0.68,
+    "C": 0.075,
+    "hue": 66
+   }
+  }
+ }
+}

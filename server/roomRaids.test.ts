@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RoomManager, ROOM_RAIDS } from './rooms';
+import { planRaid } from '../src/engine/raid';
 import { createDictionary } from '../src/engine/dictionary';
 
 // Wolf Raids online (Brian, 2026-12-03: "turn on raids for both competitive and casual play"): every table the server
@@ -8,15 +9,15 @@ import { createDictionary } from '../src/engine/dictionary';
 const dict = createDictionary(readFileSync(new URL('../public/words.txt', import.meta.url), 'utf8').split('\n'));
 const ctx = { dict };
 
-function rooms() {
-  let t = 1_000_000, seed = 5;
+function rooms(start = 5) {
+  let t = 1_000_000, seed = start;
   const m = new RoomManager({ ctx, now: () => t, randomInt: (n) => ((seed = (seed * 48271) % 2147483647), seed % n) });
   const step = (ms: number) => { t += ms; m.tick(); };
   return { m, step, now: () => t };
 }
 
-function lobbyGame(people = 2) {
-  const r = rooms();
+function lobbyGame(people = 2, start = 5) {
+  const r = rooms(start);
   const made = r.m.createRoom('host', 'Host', { visibility: 'private' });
   if (!made.ok) throw new Error('create failed');
   for (let i = 1; i < people; i++) if (!r.m.join(`p${i}`, `Pia${i}`, made.code).ok) throw new Error('join failed');
@@ -47,7 +48,11 @@ describe('Wolf Raids in online games', () => {
 
   it('a raid comes, and a person races and chooses through the room', () => {
     // Three people, so the winner has two sheep to choose from (with one, the choice is made for them).
-    const { m, step, now, game } = lobbyGame(3);
+    // A raid is a chance each round (docs/raid/look/07): this table is dealt so that round 1 has one, so that nobody
+    // is yet down to the last wool the raid may not take.
+    let table = lobbyGame(3);
+    for (let start = 6; planRaid(ROOM_RAIDS, 1, table.game().players.length * table.game().settings.turnsPerRound, table.game().seed) === null; start++) table = lobbyGame(3, start);
+    const { m, step, now, game } = table;
     const users = ['host', 'p1', 'p2'];
     // Both play a word on each turn, so nobody is down to the last wool (which a raid may not take) when the wolf comes.
     for (let i = 0; i < 3000 && !(game().phase === 'raid' && game().raid?.phase === 'race' && now() >= game().raid!.raceStartsAt); i++) {

@@ -1,148 +1,74 @@
-/* Wolf Raid's words (RaidBoard.tsx). The board is the kit's snowy board (rc-board), its title the lantern ribbon, its
-   buttons slabs; the warning, the tiles and the clock are drawn here, in Home's tokens. No gradient, blur or rounded
-   corner (the kit's audit); every animation moves only transform and opacity, and none blinks faster than twice a second. */
+/* Wolf Raid's own pieces (RaidBoard.tsx). Most of what a raid says is said by the table's pieces: the alarm band in the
+   wolf's tone (components/alarm.css, .kit-alarm-raid), the ribbon (components/callout.css), the word bar's raid mode
+   (components/hud-overlays.css) and the name tags (kit/nameplate.css, .np-count). Here: where those stand during a raid,
+   the raid letter's tile on the alarm, and the winner's choice. Home's tokens throughout. No gradient, blur or rounded
+   corner (the kit's audit); every animation moves only transform and opacity, and nothing blinks. */
 
-/* The warning: the raid's name on an ink plate torn by three claw marks, the wolf's head over it, the raid letter
-   dropped in under it. A short strip at the top by default; `data-cinema` (the table is on the raid's own shot of the
-   doors, the wolf right of the middle) writes it large on the left. */
-.rd-alarm {
-  position: absolute; z-index: 40; left: 50%; top: calc(92px + 44px); translate: -50% 0; pointer-events: none; isolation: isolate;
-  display: grid; grid-template-columns: auto auto; grid-template-areas: "head title" "head sub" "letter letter"; align-items: center; justify-items: start;
-  column-gap: calc(12 * var(--u)); row-gap: calc(4 * var(--u)); padding: calc(10 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u));
-  background: var(--hm-ink); box-shadow: 0 0 0 var(--s) var(--hm-night-deep), 0 calc(var(--s) * 2) 0 var(--s) var(--hm-ink-side, var(--hm-night-deep));
-  color: var(--hm-wool); animation: rd-slam 260ms steps(5) both;
-}
-.rd-alarm-head { grid-area: head; display: grid; }
-.rd-alarm-title { grid-area: title; font: 800 calc(34 * var(--u))/1 var(--skin-font-display); letter-spacing: 0.01em; color: var(--hm-wool-hi); text-shadow: 0 calc(3 * var(--u)) 0 var(--hm-barn); white-space: nowrap; }
-.rd-alarm-sub { grid-area: sub; font: 800 max(12px, calc(13 * var(--u)))/1.25 var(--skin-font-body); color: var(--hm-frost); }
-.rd-alarm-letter { grid-area: letter; display: inline-flex; align-items: center; gap: calc(10 * var(--u)); margin-top: calc(6 * var(--u)); font: 800 max(12px, calc(13 * var(--u)))/1 var(--skin-font-body); color: var(--hm-frost); }
-.rd-alarm-letter small { font: inherit; opacity: 0.5; }
-.rd-alarm-letter[data-on] small { opacity: 1; color: var(--hm-lantern-hi); }
-.rd-alarm-slot { display: grid; place-items: center; width: calc(52 * var(--u)); height: calc(52 * var(--u)); background: var(--hm-night-deep); box-shadow: inset 0 var(--s) 0 var(--hm-ink-side, var(--hm-night-deep)); }
-.rd-alarm-slot .rd-tile { animation: rd-tile-drop 320ms steps(6) both; }
-/* The claw marks: three slanted cuts in barn red across the plate, torn one after another. */
-.rd-claws { position: absolute; z-index: -1; inset: calc(-14 * var(--u)) calc(-18 * var(--u)); overflow: hidden; pointer-events: none; }
-.rd-claws i {
-  position: absolute; left: 8%; width: 92%; height: calc(9 * var(--u)); background: var(--hm-barn); opacity: 0.9;
-  transform-origin: left center; rotate: -9deg; animation: rd-claw 200ms steps(4) both;
-  clip-path: polygon(0 50%, 6% 0, 94% 12%, 100% 50%, 94% 88%, 6% 100%);
-}
-.rd-claws i:nth-child(1) { top: 16%; animation-delay: 120ms; }
-.rd-claws i:nth-child(2) { top: 46%; left: 2%; animation-delay: 190ms; }
-.rd-claws i:nth-child(3) { top: 76%; left: 10%; animation-delay: 260ms; }
-@keyframes rd-claw { from { transform: scaleX(0); } }
-@keyframes rd-slam { from { transform: scale(1.3); opacity: 0; } }
-@keyframes rd-tile-drop { 0% { transform: translateY(-90%) scale(1.25); opacity: 0; } 70% { transform: translateY(8%) scale(1); opacity: 1; } }
-.rd-alarm[data-cinema] {
-  left: max(28px, 5vw); top: 50%; translate: 0 -60%; grid-template-columns: auto; grid-template-areas: "head" "title" "sub" "letter";
-  row-gap: calc(10 * var(--u)); padding: calc(18 * var(--u)) calc(26 * var(--u)) calc(22 * var(--u));
-}
-.rd-alarm[data-cinema] .rd-alarm-title { font-size: calc(68 * var(--u)); text-shadow: 0 calc(5 * var(--u)) 0 var(--hm-barn); }
-.rd-alarm[data-cinema] .rd-alarm-sub { font-size: max(13px, calc(16 * var(--u))); }
-.rd-alarm[data-cinema] .rd-alarm-slot { width: calc(76 * var(--u)); height: calc(76 * var(--u)); }
-.rd-alarm[data-cinema] .rd-alarm-slot .rd-tile { width: calc(76 * var(--u)); height: calc(76 * var(--u)); font-size: calc(48 * var(--u)); }
-.rd-alarm[data-cinema] .rd-alarm-letter { font-size: max(13px, calc(16 * var(--u))); }
-.rd-alarm[data-cinema] .rd-claws i { height: calc(14 * var(--u)); }
-/* A phone: under the row of names, one short strip: the head, the name, the letter at its end. */
-@media (max-width: 640px) {
-  .rd-alarm:not([data-cinema]) {
-    top: 196px; width: max-content; max-width: calc(100vw - 24px); grid-template-columns: auto 1fr auto; grid-template-areas: "head title letter" "head sub letter";
-    column-gap: 10px; row-gap: 2px; padding: 8px 12px 10px;
-  }
-  .rd-alarm-title { font-size: 26px; }
-  .rd-alarm-sub { font-size: 12px; white-space: normal; max-width: 15em; }
-  .rd-alarm-letter { flex-direction: column; gap: 4px; margin-top: 0; font-size: 12px; }
-  .rd-alarm-slot, .rd-alarm-slot .rd-tile { width: 44px; height: 44px; }
-  .rd-alarm-slot .rd-tile { font-size: 28px; }
-  .rd-claws i { opacity: 0.5; }
-}
+/* Where the raid's band and ribbon stand: where every alarm does. On a phone, under the row of names. */
+.rd-top { position: absolute; z-index: 34; left: 0; right: 0; top: 15%; pointer-events: none; }
+.rd-top--ribbon { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 12px; }
+.rd-top[data-phone] { top: max(15%, 196px); }
 
-.rd-board {
-  --side: calc(6 * var(--u)); --in: calc(5 * var(--s) + 6 * var(--u));
-  /* Off the sheep (plan 4.6: never over a third of one): on a computer the board takes the top left, under the round tab,
-     where the wide shot has the lanterns and the tree; the ring, the doorway and the wolf in it stay clear. */
-  position: absolute; z-index: 40; left: 16px; top: 84px;
-  animation: rd-drop 180ms steps(4) both;
-  isolation: isolate; display: flex; flex-direction: column; gap: calc(10 * var(--u)); box-sizing: border-box;
-  width: min(calc(420 * var(--u)), calc(100vw - 24px)); max-height: 62dvh;
-  padding: calc(22 * var(--u)) var(--in) calc(var(--in) + var(--side)); filter: var(--shadow);
-  color: var(--hm-wool); font: 700 calc(14 * var(--u))/1.4 var(--skin-font-body);
-}
-/* On a phone, above the word bar and its "Starts with" line. */
-/* On a phone, above the word bar and its "Starts with" line, and short: only your two newest words show (plan 4.6). */
-@media (max-width: 640px) {
-  .rd-board { left: 50%; top: auto; bottom: 208px; translate: -50% 0; max-height: calc(100dvh - 208px - 64px); }
-  .rd-word:nth-child(n + 3) { display: none; }
-  /* The choice stays where the race was, as short: the sheep two to a row, no second line. */
-  .rd-board[data-phase="choose"] .rd-sub { display: none; }
-  .rd-board[data-phase="choose"] .rd-picks { grid-template-columns: 1fr 1fr; }
-  .rd-board[data-phase="choose"] .rd-picks .md-slab { padding-inline: 6px; font-size: 12px; }
-}
-@keyframes rd-drop { from { transform: translateY(-12px); opacity: 0; } }
-
-.rd-head { display: flex; align-items: center; gap: calc(12 * var(--u)); }
-.rd-letter { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); color: var(--hm-frost); font: 800 calc(12 * var(--u))/1 var(--skin-font-body); }
-.rd-letter small { font: inherit; }
-
+/* The raid letter, at the alarm's right end: a sunk slot the tile is turned over into, its name under it. */
+.rd-letter { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.rd-letter small { font: 800 12px/1 var(--skin-font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-frost); opacity: 0.55; transition: opacity 200ms linear; white-space: nowrap; }
+.rd-letter[data-on] small { opacity: 1; color: var(--hm-lantern-hi); }
+.rd-slot { display: grid; place-items: center; width: 72px; height: 76px; background: var(--hm-night-deep); box-shadow: inset 0 0 0 3px var(--hm-ink), inset 0 6px 0 var(--hm-ink); }
 .rd-tile {
-  display: inline-grid; place-items: center; width: calc(22 * var(--u)); height: calc(22 * var(--u)); min-width: 16px; min-height: 16px;
-  background: var(--hm-wool); color: var(--hm-ink); box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--hm-wool-lip);
-  font: 800 calc(14 * var(--u))/1 var(--skin-font-display);
+  display: grid; place-items: center; width: 72px; height: 76px; padding-bottom: 6px; box-sizing: border-box; background: var(--hm-lantern); color: var(--hm-ink);
+  font: 800 46px/1 var(--skin-font-display); box-shadow: inset 0 0 0 3px var(--hm-ink), inset 0 -9px 0 var(--hm-lantern-lip), inset 0 6px 0 var(--hm-lantern-hi);
+  animation: rd-turn 380ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
-.rd-tile[data-last] { background: var(--hm-lantern); box-shadow: inset 0 calc(-3 * var(--u)) 0 var(--hm-lantern-lip); }
-.rd-tile--big {
-  width: calc(52 * var(--u)); height: calc(52 * var(--u)); font-size: calc(32 * var(--u));
-  background: var(--hm-lantern); box-shadow: inset 0 calc(-6 * var(--u)) 0 var(--hm-lantern-lip);
+@keyframes rd-turn { 0% { transform: perspective(300px) rotateX(-88deg) scale(1.15); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; } }
+.kit-alarm-compact .rd-slot, .kit-alarm-compact .rd-tile { width: 46px; height: 50px; }
+.kit-alarm-compact .rd-tile { font-size: 30px; padding-bottom: 4px; box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 -6px 0 var(--hm-lantern-lip), inset 0 4px 0 var(--hm-lantern-hi); }
+.kit-alarm-compact .rd-letter small { font-size: 12px; letter-spacing: 0.02em; }
+
+/* The winner's choice, where the word bar was: the ask, a row of cards, the choice's clock. A card is Home's slab in
+   night, standing: a number key on its corner, the sheep's head, its name, its wool. */
+.rd-choose {
+  position: absolute; z-index: 40; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 0 12px; pointer-events: none; animation: rd-rise 260ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes rd-rise { from { transform: translateY(24px); opacity: 0; } }
+.rd-choose-ask { margin: 0; font: 800 17px/1.3 var(--skin-font-body); color: var(--hm-wool); text-shadow: 0 2px 0 var(--hm-ink), 2px 0 0 var(--hm-ink), -2px 0 0 var(--hm-ink), 0 -2px 0 var(--hm-ink); }
+.rd-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: min(100%, 1080px); pointer-events: auto; }
+.rd-card.hm-slab {
+  --depth: 6px; flex-direction: column; gap: 7px; width: 132px; padding: 16px 10px calc(var(--depth) + 12px); filter: var(--shadow);
+  font: 700 17px/1 var(--skin-font-display); color: var(--hm-wool);
+}
+.rd-card.hm-slab:hover:not(:disabled), .rd-card.hm-slab:focus-visible { --face: var(--hm-night-3); --drop: -3px; }
+.rd-card-key {
+  position: absolute; left: 7px; top: 7px; display: grid; place-items: center; width: 22px; height: 24px; padding-bottom: 3px; box-sizing: border-box; background: var(--hm-wool); color: var(--hm-ink);
+  font: 800 13px/1 var(--skin-font-body); box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 -5px 0 var(--hm-wool-lip), inset 0 3px 0 var(--hm-wool-hi);
+}
+.rd-card-head { display: grid; place-items: center; height: 48px; }
+.rd-card-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; }
+.rd-card-wool { height: 8px; align-items: center; }
+.rd-card-safe { font: 800 12px/1 var(--skin-font-body); color: var(--hm-frost); white-space: nowrap; }
+.rd-card-tag { position: absolute; right: -6px; top: -8px; padding: 3px 6px 2px; background: var(--hm-barn); color: var(--hm-wool-hi); font: 800 12px/1 var(--skin-font-body); white-space: nowrap; box-shadow: 0 0 0 2px var(--hm-ink); rotate: 4deg; }
+.rd-card.hm-slab:disabled { color: var(--hm-frost); }
+.rd-card.hm-slab:disabled .rd-card-head { opacity: 0.45; }
+/* The choice's clock: the word bar's fuse again, the seconds at its end. */
+.rd-count { position: relative; display: block; width: min(100% - 120px, 420px); height: 4px; margin: 4px 0 12px; }
+.rd-count-fuse { --left: 1; position: absolute; inset: 0; overflow: hidden; background: color-mix(in srgb, var(--hm-wool) 20%, transparent); box-shadow: 0 2px 0 color-mix(in srgb, var(--hm-ink) 70%, transparent); }
+.rd-count-fuse > i { position: absolute; inset: 0; background: var(--hm-lantern-hi); transform: translateX(calc((var(--left) - 1) * 100%)); }
+.rd-count-secs { position: absolute; left: calc(100% + 14px); top: 50%; translate: 0 -54%; font: 800 24px/1 var(--skin-font-display); font-variant-numeric: lining-nums tabular-nums; color: var(--hm-wool-hi); text-shadow: 0 3px 0 var(--hm-ink); }
+/* Many sheep, or a phone: the cards lie down, two to a row on a phone. */
+.rd-choose[data-many] .rd-card.hm-slab { width: 104px; font-size: 15px; }
+@media (max-width: 640px) {
+  .rd-choose { gap: 8px; }
+  .rd-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .rd-card.hm-slab, .rd-choose[data-many] .rd-card.hm-slab { flex-direction: row; justify-content: flex-start; gap: 8px; width: auto; min-height: 48px; padding: 4px 10px calc(var(--depth) + 4px) 36px; font-size: 14px; }
+  .rd-card-key { top: 50%; translate: 0 -62%; }
+  .rd-card-head { height: 24px; }
+  .rd-card-name { flex: 1; min-width: 0; text-align: left; }
+  .rd-card-tag { right: 4px; top: -8px; }
 }
 
-.rd-chain { display: flex; flex-direction: column; gap: calc(6 * var(--u)); margin: 0; padding: calc(10 * var(--u)); list-style: none; background: var(--hm-night-deep); box-shadow: inset 0 var(--s) 0 var(--hm-ink); }
-.rd-word { display: flex; gap: calc(2 * var(--u)); }
-.rd-word:first-child { animation: rd-in 120ms steps(3) both; }
-.rd-word[data-old] { opacity: 0.7; }
-@keyframes rd-in { from { transform: translateY(40%); opacity: 0; } }
-.rd-empty { margin: 0; padding: calc(10 * var(--u)); background: var(--hm-night-deep); color: var(--hm-frost); font: 800 calc(13 * var(--u))/1.3 var(--skin-font-body); }
-
-.rd-chips { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); margin: 0; padding: 0; list-style: none; }
-.rd-chip { display: inline-flex; align-items: baseline; gap: calc(6 * var(--u)); padding: calc(4 * var(--u)) calc(8 * var(--u)); background: var(--hm-ink); color: var(--hm-wool); font: 700 calc(13 * var(--u))/1 var(--skin-font-display); }
-.rd-chip[data-you] { box-shadow: inset 0 0 0 var(--s) var(--hm-lantern); }
-/* Whoever is ahead: the chip lit, its count in ink. */
-.rd-chip[data-lead] { background: var(--hm-lantern); color: var(--hm-ink); }
-.rd-chip[data-lead] .rd-chip-n { color: var(--hm-ink); }
-.rd-chip[data-lead][data-you] { box-shadow: inset 0 0 0 var(--s) var(--hm-wool-hi); }
-.rd-chip-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rd-chip-n { color: var(--hm-wool-hi); font: 800 calc(20 * var(--u))/1 var(--skin-font-display); font-variant-numeric: tabular-nums; animation: rd-pop 120ms steps(2) both; }
-@keyframes rd-pop { from { transform: scale(1.25); } }
-
-/* The clock: a track the wolf runs along toward the sheep at its end, what is left of it lit; the seconds beside it. */
-.rd-clock { display: flex; align-items: center; gap: calc(10 * var(--u)); padding-top: calc(8 * var(--u)); }
-.rd-track { position: relative; flex: 1; height: calc(10 * var(--u)); min-height: 6px; margin-inline: 12px 14px; background: var(--hm-night-deep); box-shadow: inset 0 0 0 var(--s) var(--hm-ink); }
-.rd-track i { position: absolute; inset: 0; display: block; background: var(--hm-lantern); transform-origin: right center; }
-.rd-track-wolf, .rd-track-sheep { position: absolute; top: 50%; display: grid; translate: -50% -50%; width: max-content; }
-/* An image shrinks to its box by default, and at the track's very end that box has no width. */
-.rd-track-wolf img, .rd-track-sheep img { max-width: none; }
-.rd-track-sheep { left: 100%; }
-.rd-clock[data-late] .rd-track i { background: var(--hm-barn); }
-.rd-clock[data-late] .rd-track-sheep { animation: rd-shiver 500ms steps(2) infinite; }
-.rd-secs { min-width: 1.3em; text-align: right; color: var(--hm-wool-hi); font: 800 calc(26 * var(--u))/1 var(--skin-font-display); font-variant-numeric: tabular-nums; }
-.rd-clock[data-late] .rd-secs { color: var(--hm-lantern-hi); animation: rd-beat 500ms steps(3) infinite; }
-@keyframes rd-shiver { 50% { transform: translateX(2px); } }
-@keyframes rd-beat { 50% { transform: scale(1.18); } }
-
-.rd-line { margin: 0; color: var(--hm-wool); font: 800 calc(18 * var(--u))/1.25 var(--skin-font-display); }
-.rd-line small { display: block; margin-top: calc(4 * var(--u)); color: var(--hm-frost); font: 800 calc(12 * var(--u))/1 var(--skin-font-body); }
-.rd-line--win { color: var(--hm-lantern-hi); }
-.rd-sub { margin: 0; color: var(--hm-frost); font: 800 calc(13 * var(--u))/1.3 var(--skin-font-body); }
-.rd-picks { display: grid; gap: calc(8 * var(--u)); }
-
-/* Reduced motion (plan 4.6): no slide, pop or blink; the board comes and goes in a plain 200 ms fade. */
-@keyframes rd-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .rd-word:first-child, .rd-chip-n, .rd-clock[data-late] .rd-track-sheep, .rd-clock[data-late] .rd-secs, .rd-claws i, .rd-alarm-slot .rd-tile { animation: none; }
-  .rd-board, .rd-alarm { animation: rd-fade 200ms linear both; }
-}
-:root.reduce-motion .rd-word:first-child, :root.reduce-motion .rd-chip-n, :root.reduce-motion .rd-clock[data-late] .rd-track-sheep, :root.reduce-motion .rd-clock[data-late] .rd-secs,
-:root.reduce-motion .rd-claws i, :root.reduce-motion .rd-alarm-slot .rd-tile { animation: none; }
-:root.reduce-motion .rd-board, :root.reduce-motion .rd-alarm { animation: rd-fade 200ms linear both; }
+/* Reduced motion: nothing turns over, rises or pops. */
+@media (prefers-reduced-motion: reduce) { .rd-tile, .rd-choose { animation: none; } }
+:root.reduce-motion .rd-tile, :root.reduce-motion .rd-choose { animation: none; }
 
 /* "wants revenge" (plan 1.10): a small barn-red label over the last raid victim's name tag, the tag's own shape and
    type a step smaller (never under 11 px, the phone's tag is 12). Only a tag: it gives nothing. Pinned to a whole pixel like the tag. */
@@ -158,5 +84,5 @@
     100% calc(100% - var(--c)), calc(100% - var(--c)) calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, var(--c) calc(100% - var(--c)), 0 calc(100% - var(--c)));
 }
 
-/* The wolf head (WolfHead.tsx) at its own pixels: the ribbon's 22 px icon slot widens to its 24. */
-.rd-board .md-ribbon-icon { width: auto; height: auto; }
+/* The wolf head (WolfHead.tsx) is drawn at its own pixels: an image shrinks to its box by default. */
+.rd-wolf-head { max-width: none; flex: none; }

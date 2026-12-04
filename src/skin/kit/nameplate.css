@@ -30,6 +30,18 @@
 .np-lives > i[data-off] { background: var(--hm-night-3); }
 .np-plate[data-tone="turn"] .np-lives > i { background: var(--hm-ink); }
 .np-plate[data-tone="turn"] .np-lives > i[data-off] { background: var(--hm-lantern-lip); }
+/* After the wool balls (`trail`): a count on a small wool tile, as a Wolf Raid's chain is. It pops as it changes (the
+   caller keys it by the number). On the lantern tag the tile is ink. */
+.np-count {
+  display: inline-grid; place-items: center; min-width: round(calc(16 * var(--u)), 1px); height: round(calc(16 * var(--u)), 1px); padding: 0 round(calc(3 * var(--u)), 1px); box-sizing: border-box;
+  background: var(--hm-wool); color: var(--hm-ink); font: 800 round(calc(12 * var(--u)), 1px)/1 var(--skin-font-display); font-variant-numeric: lining-nums tabular-nums;
+  clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+  animation: np-count-pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.np-plate[data-tone="turn"] .np-count { background: var(--hm-ink); color: var(--hm-lantern-hi); }
+@keyframes np-count-pop { from { transform: scale(1.9); } }
+:root.reduce-motion .np-count { animation: none; }
+@media (prefers-reduced-motion: reduce) { .np-count { animation: none; } }
 /* Frozen: the ice over it, the tag dimmed. */
 .np-plate[data-frozen] { opacity: 0.6; }
 .np-plate > .kit-ice { position: absolute; inset: -2px; opacity: 0.85; }

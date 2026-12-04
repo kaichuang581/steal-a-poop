@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { rejectMessage } from '../../lib/messages';
 import { useStore } from '../../state/store';
 import type { MessageView } from '../model/types';
@@ -40,6 +40,12 @@ export function useWordInput() {
   const learning = mode === 'tour';
 
   useEffect(() => setIdeas([]), [game.turn?.seat]);
+  // A word still being typed as the race ends belongs to the raid's chain, not the table's: it is cleared.
+  const wasRaiding = useRef(false);
+  useEffect(() => {
+    if (wasRaiding.current && !raiding) { setTyped(''); setFix(null); }
+    wasRaiding.current = raiding;
+  }, [raiding]);
   useEffect(() => {
     if (!hint) return;
     const id = setTimeout(() => setHint(''), 2500);

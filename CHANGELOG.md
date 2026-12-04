@@ -4,6 +4,12 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- The Wolf Raid's wolf moves like an animal. It has elbows and hocks now: it walks into the doorway on paws that stay where they land, sinks onto its haunches to howl, trots and bounds round the ring leaning into the turn, stands over its sheep with a paw on its back, and lifts its mouthful of wool high. It has been remodelled too: a mane, a dark saddle over a grey coat, a ruff, a proper tail, and small bright eyes instead of orange blobs.
+- A raid no longer has a board of its own. The warning is the table's alarm band in red with claw marks and the raid letter turning over on it; you type the race in the word bar, which shows your chain and the race's clock (the wolf running along the fuse at a sheep); every sheep's chain is counted on its name tag and the leader's tag is lit; the winner chooses from a row of cards, by click or number key.
+- During a raid the word bar and the letter sign over the table show the letter your next word must start with. Before, the bar said "The wolf's turn" and the sign kept a letter that meant nothing in the raid.
+- The barn's night leaves a pool of moonlight where the raid is happening, so the sheep stay white and the wolf can be seen from any side. The fleece's banner stands above the wolf and its sheep, not over them.
+- Wool torn off in a raid bursts toward the wolf, slows in the air and drifts down.
+- A word still being typed when a raid's race ends is cleared, so it is not left in the bar for your next turn.
 - Online games notice a player who has gone. With the game still open but nothing touched (no key, tap or pointer move) through two of your own turns in a row, a bot takes your seat and you are told why on the menu. A player who is there but cannot find a word is never taken out.
 - A closed computer is out of its game about 45 seconds on, not 65. A closed browser is out after 15 seconds, as before, and a connection that comes back inside that time keeps its seat.
 - The end screen of an online game has Play again. After a game from the queue, casual or ranked, it puts you straight into the next table of the same queue. In a lobby it takes you back to the same lobby with the same code, so friends type no code twice; each player goes back when they press it, and the host opens the gate again.

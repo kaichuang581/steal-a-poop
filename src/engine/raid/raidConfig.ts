@@ -17,6 +17,20 @@ export const RAID_DEFAULT: RaidSetting = 'normal';
 export const RAID_CHANCE: Record<RaidSetting, number> = { off: 0, rare: 0.25, normal: 0.5 };
 
 /**
+ * Raids by the turn (Brian, 2026-12-04: "its too uncommon ... roughly 2 times per game ... guaranteed at least once at a
+ * randomized turn ... then add the chance thing"). Every game with raids has ONE at a seeded turn, after FIRST_FROM to
+ * FIRST_TO turns of the game (all rounds counted; the shortest bot game measured ran 17). Normal adds a chance after
+ * every later turn, sized so that the extras average EXTRA_RAIDS a game: bot games measured about 4.5 rounds (26 to 88
+ * turns, 4 to 6 seats, quick to long), so the chance is EXTRA_RAIDS over the turns of EXPECTED_ROUNDS rounds of the
+ * table. Two raids are never nearer than RAID_SPACING turns. Rare is the guaranteed one only.
+ */
+export const FIRST_FROM = 5;
+export const FIRST_TO = 10;
+export const EXTRA_RAIDS: Record<RaidSetting, number> = { off: 0, rare: 0, normal: 1.2 };
+export const EXPECTED_ROUNDS = 4;
+export const RAID_SPACING = 5;
+
+/**
  * The share of the table's light left while a raid is up (plan 7.1), in linear light: a fifth of the light still shows
  * every sheep. It was 0.75, a dimming hardly seen; Brian, 2026-12-03: "make it more exciting/scary". The barn now goes
  * to night round the wolf (raid/RaidWolf.tsx), easing down and back, never a flash.
@@ -51,12 +65,6 @@ export const BIG_WOOL_TAKEN = 2;
 /** A sheep with this much wool or less cannot be chosen: a raid never freezes anyone. */
 export const WOOL_PROTECT_AT = 1;
 
-/**
- * Which gap of a round the raid falls in. The plan's "after turn 2, 3 or 4 of 5" read as shares of the round's turns
- * (a round is every unfrozen sheep taking `turnsPerRound` turns): after a turn between the first and the second third.
- */
-export const GAP_FROM = 1 / 3;
-export const GAP_TO = 2 / 3;
 
 /** The raid letter: the plan's list less K (a corner letter); a letter must also start this many words in the language. */
 export const RAID_LETTERS = 'abcdefghilmnoprstw'.split('');

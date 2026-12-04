@@ -4,8 +4,8 @@ import { CORNER_LETTERS } from '../../constants';
 import { createDictionary } from '../../dictionary';
 import { DEFAULT_SETTINGS } from '../../settings';
 import {
-  BIG_CHAIN, MIN_CHAIN_TO_WIN, RAID_CHANCE, RAID_DEFAULT, autoTarget, afterRaid, canExtend, decideWinner, eligibleTargets,
-  neededLetter, pickBotTarget, pickRaidLetter, planBotRaid, planRaid, raidLetters, raidChance, raidSettingFor, shouldRaid,
+  BIG_CHAIN, FIRST_FROM, FIRST_TO, RAID_SPACING, MIN_CHAIN_TO_WIN, RAID_DEFAULT, autoTarget, afterRaid, canExtend, decideWinner, eligibleTargets,
+  neededLetter, pickBotTarget, pickRaidLetter, planBotRaid, raidDue, firstRaidTurn, turnRaidChance, raidLetters, raidSettingFor, shouldRaid,
   woolToTake, BOT_RACE,
 } from '..';
 import type { RaidEntry, RaidSheep } from '..';
@@ -28,59 +28,49 @@ describe('the setting', () => {
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'normal' }, 'practice', 'x')).toBe('off');
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'normal' }, 'tour', 'x')).toBe('off');
   });
-  it('a round has a raid by chance: 1 in 2 on Normal, 1 in 4 on Rare, never on Off (docs/raid/look/07)', () => {
-    expect(RAID_CHANCE).toEqual({ off: 0, rare: 0.25, normal: 0.5 });
-    expect(raidChance('off')).toBe(0);
-    // The share over 20,000 seeded rounds (the pack's check 1.6.3).
-    for (const [setting, lo, hi] of [['normal', 0.49, 0.51], ['rare', 0.24, 0.26]] as const) {
-      let hits = 0;
-      for (let i = 0; i < 20000; i++) if (planRaid(setting, 1 + (i % 7), 12, `share-${i}`) !== null) hits++;
-      expect(hits / 20000).toBeGreaterThanOrEqual(lo);
-      expect(hits / 20000).toBeLessThanOrEqual(hi);
-    }
-    for (let round = 1; round < 10; round++) expect(planRaid('off', round, 12, 'x')).toBeNull();
-  });
-  it('the same seed gives the same raids, and the gap does not depend on the flip', () => {
-    for (let round = 1; round <= 8; round++) {
-      const rare = planRaid('rare', round, 12, 'same'), normal = planRaid('normal', round, 12, 'same');
-      expect(planRaid('rare', round, 12, 'same')).toBe(rare);
-      // Both draws are made every round: where both settings raid, the gap is the same one.
-      if (rare !== null && normal !== null) expect(rare).toBe(normal);
-      // A round Rare raids, Normal raids too (the same flip, a lower bar).
-      if (rare !== null) expect(normal).not.toBeNull();
-    }
-  });
-});
-
-describe('the gap', () => {
-  it('is never before the first turn nor after the last, falls in the middle third, and replays the same', () => {
-    let seen = 0;
-    for (let turns = 2; turns <= 70; turns++) {
-      for (let round = 1; round <= 12; round++) {
-        const gap = planRaid('normal', round, turns, `seed-${turns}`);
-        expect(planRaid('normal', round, turns, `seed-${turns}`)).toBe(gap);
-        if (gap === null) continue;
-        seen++;
-        expect(gap).toBeGreaterThanOrEqual(1);
-        expect(gap).toBeLessThanOrEqual(turns - 1);
-        if (turns >= 6) {
-          expect(gap).toBeGreaterThanOrEqual(Math.ceil(turns / 3));
-          expect(gap).toBeLessThanOrEqual(Math.floor((2 * turns) / 3));
-        }
+  it('every game has one raid at a seeded turn from 5 to 10, on Rare and Normal, never on Off', () => {
+    expect(firstRaidTurn('off', 'x')).toBeNull();
+    const seen = new Set<number>();
+    for (let i = 0; i < 400; i++) {
+      for (const setting of ['rare', 'normal'] as const) {
+        const first = firstRaidTurn(setting, `g-${i}`)!;
+        expect(first).toBeGreaterThanOrEqual(FIRST_FROM);
+        expect(first).toBeLessThanOrEqual(FIRST_TO);
+        expect(firstRaidTurn(setting, `g-${i}`)).toBe(first);
+        seen.add(first);
       }
     }
-    expect(seen).toBeGreaterThan(300);
+    expect(seen.size).toBe(FIRST_TO - FIRST_FROM + 1);
   });
-  it('has no gap in a round of one turn, nor in a round without a raid', () => {
-    expect(planRaid('normal', 1, 1, 's')).toBeNull();
-    expect(planRaid('off', 1, 8, 's')).toBeNull();
+  it('the first raid is due from its turn on, held over until it has come', () => {
+    const base = { setting: 'normal' as const, seed: 's', last: null, sheep: 4, turnsPerRound: 2 };
+    const first = firstRaidTurn('normal', 's')!;
+    expect(raidDue({ ...base, turns: first - 1 })).toBe(false);
+    expect(raidDue({ ...base, turns: first })).toBe(true);
+    expect(raidDue({ ...base, turns: first + 3 })).toBe(true);
+    expect(raidDue({ ...base, setting: 'off', turns: 50 })).toBe(false);
+  });
+  it('later raids are a chance a turn, on Normal only, never within the spacing of the last', () => {
+    expect(turnRaidChance('rare', 4, 2)).toBe(0);
+    expect(turnRaidChance('off', 4, 2)).toBe(0);
+    expect(turnRaidChance('normal', 4, 3)).toBeGreaterThan(turnRaidChance('normal', 4, 2) / 2);
+    const base = { setting: 'normal' as const, seed: 'later', sheep: 4, turnsPerRound: 3 };
+    let hits = 0;
+    for (let turns = 20; turns < 4020; turns++) {
+      const due = raidDue({ ...base, turns, last: turns - 1 });
+      expect(due).toBe(false); // spacing
+      if (raidDue({ ...base, turns, last: turns - RAID_SPACING })) hits++;
+    }
+    const p = turnRaidChance('normal', 4, 3);
+    expect(hits / 4000).toBeGreaterThan(p * 0.6);
+    expect(hits / 4000).toBeLessThan(p * 1.4);
+    for (let turns = 20; turns < 400; turns++) expect(raidDue({ ...base, setting: 'rare', turns, last: turns - RAID_SPACING })).toBe(false);
   });
   it('starts only between turns, with two sheep in, and not once the game is over', () => {
-    expect(shouldRaid({ gap: 3, turnsTaken: 3, alive: 2, gameOver: false })).toBe(true);
-    expect(shouldRaid({ gap: 3, turnsTaken: 2, alive: 4, gameOver: false })).toBe(false);
-    expect(shouldRaid({ gap: 3, turnsTaken: 3, alive: 1, gameOver: false })).toBe(false);
-    expect(shouldRaid({ gap: 3, turnsTaken: 3, alive: 3, gameOver: true })).toBe(false);
-    expect(shouldRaid({ gap: null, turnsTaken: 3, alive: 3, gameOver: false })).toBe(false);
+    expect(shouldRaid({ due: true, alive: 2, gameOver: false })).toBe(true);
+    expect(shouldRaid({ due: false, alive: 4, gameOver: false })).toBe(false);
+    expect(shouldRaid({ due: true, alive: 1, gameOver: false })).toBe(false);
+    expect(shouldRaid({ due: true, alive: 3, gameOver: true })).toBe(false);
   });
 });
 

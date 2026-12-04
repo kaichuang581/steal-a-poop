@@ -11,7 +11,7 @@ import { carriedTurnMs, practiceTurnMs, roundTurnMs, turnDurationMs, wordShiftMs
 import type { Action, ActionResult, Difficulty, EventKind, GameState, Round } from './types';
 import { suggestCorrection } from './typos';
 import { hasPlayableWord, validateWord } from './validation';
-import { advanceRaid, chooseVictim, planRaid, raidNeedsAdvance, raidSettingFor, shouldRaid, startRaid, submitRaidWord } from './raid';
+import { advanceRaid, chooseVictim, raidDue, raidNeedsAdvance, raidSettingFor, shouldRaid, startRaid, submitRaidWord } from './raid';
 import type { RaidState } from './raid';
 import { STEAL_MS } from './raid/raidConfig';
 
@@ -82,6 +82,7 @@ function concludeTurn(s: GameState, ctx: EngineContext, t: number, wait = 0) {
   const turn = s.turn!;
   if (s.phase === 'gameOver') { s.turn = null; return; }
   s.players[turn.seat].turnsTaken += 1;
+  s.raidTurns = (s.raidTurns ?? 0) + 1;
   s.turn = null;
   // Frozen players are skipped, so the round ends once every unfrozen player has used their turns.
   const next = nextSeat(s, turn.seat);
@@ -89,9 +90,11 @@ function concludeTurn(s: GameState, ctx: EngineContext, t: number, wait = 0) {
   // A Wolf Raid comes between two turns: it holds the next sheep's turn back whole, and starts once the bomb that may
   // have just gone off is done going off (`wait`).
   const alive = s.players.filter((p) => !p.frozen);
-  const taken = s.players.reduce((n, p) => n + p.turnsTaken, 0);
-  if (shouldRaid({ gap: s.raidGap ?? null, turnsTaken: taken, alive: alive.length, gameOver: false })) {
-    s.raidGap = null;
+  const raids = raidSettingFor(s.settings, s.mode, s.seed);
+  const turns = s.raidTurns ?? 0;
+  const due = raidDue({ setting: raids, seed: s.seed, turns, last: s.raidLast ?? null, sheep: alive.length, turnsPerRound: s.settings.turnsPerRound });
+  if (shouldRaid({ due, alive: alive.length, gameOver: false })) {
+    s.raidLast = turns;
     s.phase = 'raid';
     s.raidNext = next;
     s.raid = startRaid({
@@ -380,12 +383,6 @@ export function advance(state: GameState, ctx: EngineContext, now: number): Game
       // The order keeps going round the table across rounds (Brian, 2026-11-24: turns were being skipped): a round opens
       // with the seat after the one that took the last turn. Round 1 opens with seat 0. Frozen seats are passed over.
       const first = nextSeat(s, s.lastSeat ?? s.players.length - 1);
-      // The round's Wolf Raid, if it has one: after how many of its turns (its own seeded stream, not the game's).
-      const raids = raidSettingFor(s.settings, s.mode, s.seed);
-      if (raids !== 'off') {
-        const turns = s.players.filter((p) => !p.frozen).length * s.settings.turnsPerRound;
-        s.raidGap = planRaid(raids, s.round, turns, s.seed);
-      }
       if (first === null) checkLastSheep(s, at);
       else startTurn(s, first, at);
       continue;

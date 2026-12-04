@@ -49,3 +49,22 @@
 .np-badge { display: inline-flex; opacity: 0.9; }
 /* Said to a screen reader; the colour says it to the eye. */
 .np-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Your own turn (Brian, 2026-12-04: "too hard to tell when its his turn ... dont do a giant popup"): a halo round the lantern
+   tag that breathes, and a small arrow at its left that nods toward it. Both move only by transform and opacity; the
+   arrow sits beside the tag, never above it, where the speech bubble stands. Still under reduced motion (the halo steady). */
+.np-halo {
+  position: absolute; z-index: -2; inset: round(calc(-4 * var(--u)), 1px); background: var(--hm-lantern-hi); opacity: 0.75; pointer-events: none;
+  clip-path: polygon(0 var(--np-c), var(--np-c) var(--np-c), var(--np-c) 0, calc(100% - var(--np-c)) 0, calc(100% - var(--np-c)) var(--np-c), 100% var(--np-c),
+    100% calc(100% - var(--np-c)), calc(100% - var(--np-c)) calc(100% - var(--np-c)), calc(100% - var(--np-c)) 100%, var(--np-c) 100%, var(--np-c) calc(100% - var(--np-c)), 0 calc(100% - var(--np-c)));
+  animation: np-halo 1.1s ease-in-out infinite;
+}
+.np-cue {
+  position: absolute; z-index: 1; top: 50%; right: calc(100% + round(calc(6 * var(--u)), 1px)); width: round(calc(14 * var(--u)), 2px); height: round(calc(20 * var(--u)), 2px); margin-top: round(calc(-10 * var(--u)), 1px);
+  background: var(--hm-lantern-hi); clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 0 75%, 50% 75%, 75% 50%, 50% 25%, 0 25%); pointer-events: none;
+  animation: np-cue 0.9s ease-in-out infinite;
+}
+@keyframes np-halo { 50% { opacity: 0.2; } }
+@keyframes np-cue { 50% { transform: translateX(calc(4 * var(--u))); } }
+:root.reduce-motion .np-halo, :root.reduce-motion .np-cue { animation: none; }
+@media (prefers-reduced-motion: reduce) { .np-halo, .np-cue { animation: none; } }

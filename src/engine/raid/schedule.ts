@@ -1,7 +1,7 @@
 import { drawInt, drawRandom, hashSeed } from '../rng';
 import type { GameSettings } from '../settings';
 import type { GameMode } from '../types';
-import { GAP_FROM, GAP_TO, RAID_CHANCE } from './raidConfig';
+import { EXPECTED_ROUNDS, EXTRA_RAIDS, FIRST_FROM, FIRST_TO, RAID_CHANCE, RAID_SPACING } from './raidConfig';
 import type { RaidSetting } from './types';
 
 /**
@@ -30,24 +30,36 @@ export function raidStream(seed: string, round: number, what: 'chance' | 'gap' |
   return { rng: hashSeed(`${seed}:${what}:${round}`) };
 }
 
-/**
- * Whether a round has a raid, and after how many of its turns: a coin flipped at the round's start (RAID_CHANCE), then
- * the gap. `turns` is the round's turns as it opens (unfrozen sheep x turnsPerRound); the raid comes after a turn in
- * its middle third. Null: no raid this round. With raids on, both draws are made every round, in this order, from the
- * raid's own streams, so a recording replays the same whether or not a wolf came (docs/raid/look/07, 1.4). Off draws
- * nothing: the game plays exactly as it did before raids.
- */
-export function planRaid(setting: RaidSetting, round: number, turns: number, seed: string): number | null {
-  const chance = raidChance(setting);
-  if (chance <= 0) return null;
-  const flip = drawRandom(raidStream(seed, round, 'chance'));
-  const lo = Math.max(1, Math.ceil(turns * GAP_FROM));
-  const hi = Math.max(lo, Math.min(turns - 1, Math.floor(turns * GAP_TO)));
-  const gap = drawInt(raidStream(seed, round, 'gap'), lo, hi);
-  return flip < chance && turns >= 2 ? gap : null;
+/** The turn of the game (all rounds counted) after which its guaranteed raid is due; null with raids off. */
+export function firstRaidTurn(setting: RaidSetting, seed: string): number | null {
+  if (setting === 'off') return null;
+  return drawInt(raidStream(seed, 0, 'gap'), FIRST_FROM, FIRST_TO);
 }
 
-/** Whether a raid starts now, between two turns: its gap is reached, two sheep are still in and the game goes on. */
-export function shouldRaid(args: { gap: number | null; turnsTaken: number; alive: number; gameOver: boolean }): boolean {
-  return args.gap !== null && !args.gameOver && args.alive >= 2 && args.turnsTaken === args.gap;
+/** The chance of a further raid after any one turn: the extras a game should average over its expected turns. */
+export function turnRaidChance(setting: RaidSetting, sheep: number, turnsPerRound: number): number {
+  const extra = EXTRA_RAIDS[setting] ?? 0;
+  if (extra <= 0) return 0;
+  // Longer games (3 turns a round) get more extras: about 1 raid in the shortest, 3 or 4 in the longest (Brian, 2026-12-04).
+  return Math.min(1, (extra * turnsPerRound / 2) / Math.max(1, sheep * turnsPerRound * EXPECTED_ROUNDS));
+}
+
+/**
+ * Whether a raid comes after this turn. `turns` counts every turn taken in the game, this one included; `last` is the
+ * turn of the previous raid (null: none yet). The first is due once its seeded turn is reached (held over if that
+ * moment is a round's end or too few sheep remain); the rest are a seeded chance per turn, never within RAID_SPACING of
+ * the last. Draws only from the raid's own streams: off draws nothing, and the main game plays the same either way.
+ */
+export function raidDue(args: { setting: RaidSetting; seed: string; turns: number; last: number | null; sheep: number; turnsPerRound: number }): boolean {
+  const { setting, seed, turns, last, sheep, turnsPerRound } = args;
+  const first = firstRaidTurn(setting, seed);
+  if (first === null) return false;
+  if (last === null) return turns >= first;
+  if (turns - last < RAID_SPACING) return false;
+  return drawRandom(raidStream(seed, turns, 'chance')) < turnRaidChance(setting, sheep, turnsPerRound);
+}
+
+/** Whether a raid starts now, between two turns: it is due, two sheep are still in and the game goes on. */
+export function shouldRaid(args: { due: boolean; alive: number; gameOver: boolean }): boolean {
+  return args.due && !args.gameOver && args.alive >= 2;
 }

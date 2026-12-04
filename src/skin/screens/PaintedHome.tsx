@@ -104,11 +104,11 @@ const RULES: { key: keyof GameSettings; label: string; values: (number | string 
 
 /** Wolf raids' three choices (plan 1.1): none, one in round 2, one every round. */
 const RAID_CHOICES: [RaidSetting, string][] = [['off', 'Off'], ['rare', 'Rare'], ['normal', 'Normal']];
-/** What each choice means, under the row (docs/raid/look/07, 1.5): a wolf is a chance each round, not a certainty. */
+/** What each choice means, under the row (docs/raid/look/07, 1.5): a wolf comes once at a surprise turn, and Normal may add more (Brian, 2026-12-04). */
 const RAID_HINT: Record<RaidSetting, string> = {
   off: 'No wolf',
-  rare: 'A wolf may come: 1 chance in 4 each round',
-  normal: 'A wolf may come: 1 chance in 2 each round',
+  rare: 'One wolf a game, at a surprise turn',
+  normal: 'One wolf at a surprise turn, maybe more',
 };
 
 /**

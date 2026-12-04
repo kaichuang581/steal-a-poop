@@ -139,7 +139,10 @@ export interface GameState {
   /** How many sheep in a row have run out of time on `letter` (normal games): at STUCK_LIMIT the chain moves on. */
   stuck?: { letter: string; count: number } | null;
   trap: Trap | null;
-  /** Wolf Raid: after how many of this round's turns its raid comes, or null (none, or it has been). */
+  /** Wolf Raid: every turn taken in the game so far, and the turn after which the last raid came (null: none yet). */
+  raidTurns?: number;
+  raidLast?: number | null;
+  /** Retired (raids were once planned a round at a time): read by nothing, kept so old saves still load. */
   raidGap?: number | null;
   /** The raid on now (phase 'raid'), and the seat whose turn it holds back. */
   raid?: RaidState | null;

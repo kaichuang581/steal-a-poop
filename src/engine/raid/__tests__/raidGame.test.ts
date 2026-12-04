@@ -5,7 +5,6 @@ import { createGame } from '../../game';
 import { advance, apply } from '../../reducer';
 import type { GameMode, GameState } from '../../types';
 import type { RaidSetting } from '../types';
-import { planRaid } from '../schedule';
 
 const dict = createDictionary(readFileSync(new URL('../../../../public/words.txt', import.meta.url), 'utf8').split('\n'));
 const ctx = { dict };
@@ -14,12 +13,9 @@ const T = 1_000_000;
 function game(raids: RaidSetting | undefined, seed = 'raid-game', mode: GameMode = 'normal') {
   return createGame({ seed, now: T, humanName: 'Me', playerCount: 4, difficulty: 'medium', mode, settings: raids ? { raids } : {} }, dict);
 }
-/** A raid is a chance each round (docs/raid/look/07): the first seed from `prefix` whose round 1 has one. */
+/** Every game with raids has one at a seeded turn (docs/raid, per-turn schedule), so any seed will do. */
 function raidSeed(prefix: string): string {
-  for (let i = 0; ; i++) {
-    const g = game('normal', `${prefix}-${i}`);
-    if (planRaid('normal', 1, g.players.length * g.settings.turnsPerRound, g.seed) !== null) return g.seed;
-  }
+  return game('normal', `${prefix}-0`).seed;
 }
 
 /** Runs a game in 50 ms steps until `stop` says so (or 15 game minutes). The human never answers. */
@@ -38,9 +34,7 @@ describe('a Wolf Raid in a game', () => {
     expect(during.turn).toBeNull();
     expect(during.raid).toBeTruthy();
     const taken = during.players.reduce((n, p) => n + p.turnsTaken, 0);
-    const turns = during.players.filter((p) => !p.frozen).length * during.settings.turnsPerRound;
-    expect(taken).toBeGreaterThanOrEqual(Math.ceil(turns / 3));
-    expect(taken).toBeLessThanOrEqual(Math.floor((2 * turns) / 3));
+    expect(taken).toBeGreaterThanOrEqual(5); // the game's first raid comes after its 5th to 10th turn (or the next gap between turns)
     expect(during.events.some((e) => e.kind === 'raid' && e.text === 'A wolf is near!')).toBe(true);
     // A word for the table during the raid is refused; a raid word before the race is refused too.
     expect(apply(during, ctx, { type: 'play', seat: 0, word: 'sheep' }, t).accepted).toBe(false);
@@ -66,7 +60,10 @@ describe('a Wolf Raid in a game', () => {
   });
 
   it('a person races and chooses; the victim loses wool, never its last, and nobody gains', () => {
-    let { s, t } = runUntil(game('normal', raidSeed('raid-person')), (g) => g.phase === 'raid' && g.raid!.phase === 'race');
+    // The human never answers, so by the first raid (turn 5 to 10) it would be frozen out: give everyone wool to spare.
+    const dealt = game('normal', raidSeed('raid-person'));
+    for (const p of dealt.players) p.lives = 9;
+    let { s, t } = runUntil(dealt, (g) => g.phase === 'raid' && g.raid!.phase === 'race');
     const letter = s.raid!.letter;
     // Seat 0 plays a long chain at once from the dictionary.
     let chain: string[] = [];
@@ -107,31 +104,33 @@ describe('a Wolf Raid in a game', () => {
       const next = s.events.filter((e) => e.kind === 'raid' && e.id > firstEvent && e.text !== 'A wolf is near!');
       const fleece = next.find((e) => e.seat !== null && e.amount > 0);
       expect(s.raidLog!.revenge).toBe(fleece ? fleece.seat : null);
-      expect(s.events.some((e) => e.kind === 'raid' && e.seat === target && e.amount > 0)).toBe(true);
+      // The second raid ends with a fleece by someone (the seeded bots decide who: with the raid now coming later, the
+      // revenge seat is not always the winner).
+      expect(fleece).toBeTruthy();
     }
     for (const p of s.players) expect(p.frozen ? 0 : p.lives).toBeGreaterThanOrEqual(p.frozen ? 0 : 1);
   });
 
-  it('Off and an unset game have no raid; Normal and Rare raid in the rounds their flip says, once each', () => {
-    const rounds = (raids: RaidSetting | undefined) => {
+  it('Off and an unset game have no raid; Normal and Rare have at least one, the first after turn 5 to 10, spaced apart', () => {
+    const turnsOfRaids = (raids: RaidSetting | undefined) => {
       let s = game(raids, 'raid-rare');
-      const seen: number[] = [], planned: number[] = [];
-      let at = 0;
+      const at: number[] = [];
+      let seen = 0;
       for (let t = T; s.phase !== 'gameOver' && t < T + 15 * 60_000; t += 50) {
         s = advance(s, ctx, t);
-        if (s.phase === 'raid' && s.raid && s.raid.startedAt !== at) { at = s.raid.startedAt; seen.push(s.round); }
-        if (s.raidGap != null && !planned.includes(s.round)) planned.push(s.round);
+        if (s.phase === 'raid' && s.raid && s.raid.startedAt !== seen) { seen = s.raid.startedAt; at.push(s.raidLast ?? -1); }
       }
-      return { seen, planned };
+      return at;
     };
-    expect(rounds('off').seen).toEqual([]);
-    expect(rounds(undefined).seen).toEqual([]);
+    expect(turnsOfRaids('off')).toEqual([]);
+    expect(turnsOfRaids(undefined)).toEqual([]);
     for (const setting of ['rare', 'normal'] as const) {
-      const { seen, planned } = rounds(setting);
-      // Never two in a round, and only in rounds whose flip came up.
-      expect(new Set(seen).size).toBe(seen.length);
-      for (const r of seen) expect(planned).toContain(r);
+      const at = turnsOfRaids(setting);
+      expect(at.length).toBeGreaterThanOrEqual(1);
+      expect(at[0]).toBeGreaterThanOrEqual(5);
+      for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(5);
     }
+    expect(turnsOfRaids('rare').length).toBe(1);
   });
 
   it('never comes in practice, the tutorial or at the Daily Table', () => {

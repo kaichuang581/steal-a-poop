@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RoomManager, ROOM_RAIDS } from './rooms';
-import { planRaid } from '../src/engine/raid';
 import { createDictionary } from '../src/engine/dictionary';
 
 // Wolf Raids online (Brian, 2026-12-03: "turn on raids for both competitive and casual play"): every table the server
@@ -48,10 +47,8 @@ describe('Wolf Raids in online games', () => {
 
   it('a raid comes, and a person races and chooses through the room', () => {
     // Three people, so the winner has two sheep to choose from (with one, the choice is made for them).
-    // A raid is a chance each round (docs/raid/look/07): this table is dealt so that round 1 has one, so that nobody
-    // is yet down to the last wool the raid may not take.
+    // Every game has a raid by a seeded turn.
     let table = lobbyGame(3);
-    for (let start = 6; planRaid(ROOM_RAIDS, 1, table.game().players.length * table.game().settings.turnsPerRound, table.game().seed) === null; start++) table = lobbyGame(3, start);
     const { m, step, now, game } = table;
     const users = ['host', 'p1', 'p2'];
     // Both play a word on each turn, so nobody is down to the last wool (which a raid may not take) when the wolf comes.

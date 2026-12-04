@@ -4,8 +4,8 @@ import { CORNER_LETTERS } from '../../constants';
 import { createDictionary } from '../../dictionary';
 import { DEFAULT_SETTINGS } from '../../settings';
 import {
-  BIG_CHAIN, MIN_CHAIN_TO_WIN, RAID_DEFAULT, RARE_ROUND, autoTarget, afterRaid, canExtend, decideWinner, eligibleTargets,
-  neededLetter, pickBotTarget, pickRaidLetter, planBotRaid, planRaid, raidLetters, raidSettingFor, roundHasRaid, shouldRaid,
+  BIG_CHAIN, MIN_CHAIN_TO_WIN, RAID_CHANCE, RAID_DEFAULT, autoTarget, afterRaid, canExtend, decideWinner, eligibleTargets,
+  neededLetter, pickBotTarget, pickRaidLetter, planBotRaid, planRaid, raidLetters, raidChance, raidSettingFor, shouldRaid,
   woolToTake, BOT_RACE,
 } from '..';
 import type { RaidEntry, RaidSheep } from '..';
@@ -28,34 +28,52 @@ describe('the setting', () => {
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'normal' }, 'practice', 'x')).toBe('off');
     expect(raidSettingFor({ ...DEFAULT_SETTINGS, raids: 'normal' }, 'tour', 'x')).toBe('off');
   });
-  it('Rare is round 2 alone; Normal every round; Off none', () => {
-    for (let round = 1; round < 10; round++) {
-      expect(roundHasRaid('off', round)).toBe(false);
-      expect(roundHasRaid('normal', round)).toBe(true);
-      expect(roundHasRaid('rare', round)).toBe(round === RARE_ROUND);
+  it('a round has a raid by chance: 1 in 2 on Normal, 1 in 4 on Rare, never on Off (docs/raid/look/07)', () => {
+    expect(RAID_CHANCE).toEqual({ off: 0, rare: 0.25, normal: 0.5 });
+    expect(raidChance('off')).toBe(0);
+    // The share over 20,000 seeded rounds (the pack's check 1.6.3).
+    for (const [setting, lo, hi] of [['normal', 0.49, 0.51], ['rare', 0.24, 0.26]] as const) {
+      let hits = 0;
+      for (let i = 0; i < 20000; i++) if (planRaid(setting, 1 + (i % 7), 12, `share-${i}`) !== null) hits++;
+      expect(hits / 20000).toBeGreaterThanOrEqual(lo);
+      expect(hits / 20000).toBeLessThanOrEqual(hi);
+    }
+    for (let round = 1; round < 10; round++) expect(planRaid('off', round, 12, 'x')).toBeNull();
+  });
+  it('the same seed gives the same raids, and the gap does not depend on the flip', () => {
+    for (let round = 1; round <= 8; round++) {
+      const rare = planRaid('rare', round, 12, 'same'), normal = planRaid('normal', round, 12, 'same');
+      expect(planRaid('rare', round, 12, 'same')).toBe(rare);
+      // Both draws are made every round: where both settings raid, the gap is the same one.
+      if (rare !== null && normal !== null) expect(rare).toBe(normal);
+      // A round Rare raids, Normal raids too (the same flip, a lower bar).
+      if (rare !== null) expect(normal).not.toBeNull();
     }
   });
 });
 
 describe('the gap', () => {
   it('is never before the first turn nor after the last, falls in the middle third, and replays the same', () => {
+    let seen = 0;
     for (let turns = 2; turns <= 70; turns++) {
-      for (let round = 1; round <= 6; round++) {
-        const gap = planRaid('normal', round, turns, `seed-${turns}`)!;
+      for (let round = 1; round <= 12; round++) {
+        const gap = planRaid('normal', round, turns, `seed-${turns}`);
+        expect(planRaid('normal', round, turns, `seed-${turns}`)).toBe(gap);
+        if (gap === null) continue;
+        seen++;
         expect(gap).toBeGreaterThanOrEqual(1);
         expect(gap).toBeLessThanOrEqual(turns - 1);
         if (turns >= 6) {
           expect(gap).toBeGreaterThanOrEqual(Math.ceil(turns / 3));
           expect(gap).toBeLessThanOrEqual(Math.floor((2 * turns) / 3));
         }
-        expect(planRaid('normal', round, turns, `seed-${turns}`)).toBe(gap);
       }
     }
+    expect(seen).toBeGreaterThan(300);
   });
   it('has no gap in a round of one turn, nor in a round without a raid', () => {
     expect(planRaid('normal', 1, 1, 's')).toBeNull();
     expect(planRaid('off', 1, 8, 's')).toBeNull();
-    expect(planRaid('rare', 3, 8, 's')).toBeNull();
   });
   it('starts only between turns, with two sheep in, and not once the game is over', () => {
     expect(shouldRaid({ gap: 3, turnsTaken: 3, alive: 2, gameOver: false })).toBe(true);

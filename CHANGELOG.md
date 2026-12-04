@@ -4,6 +4,8 @@ All user-visible changes, newest first.
 
 ## Unreleased
 
+- A Wolf Raid is a surprise again. Each round the game flips a coin: on Normal a wolf comes in about half the rounds (it came in every round), on Rare in about a quarter (it came once, in round 2). Nothing on screen says whether one is coming. Custom game's Raids row says what each choice means.
+- After any raid the word bar is empty and takes keys. Letters typed in a raid, or typed while its result, choice and fleece were on screen, no longer turn up in your next turn, where they could not be deleted.
 - The Wolf Raid's wolf moves like an animal. It has elbows and hocks now: it walks into the doorway on paws that stay where they land, sinks onto its haunches to howl, trots and bounds round the ring leaning into the turn, stands over its sheep with a paw on its back, and lifts its mouthful of wool high. It has been remodelled too: a mane, a dark saddle over a grey coat, a ruff, a proper tail, and small bright eyes instead of orange blobs.
 - A raid no longer has a board of its own. The warning is the table's alarm band in red with claw marks and the raid letter turning over on it; you type the race in the word bar, which shows your chain and the race's clock (the wolf running along the fuse at a sheep); every sheep's chain is counted on its name tag and the leader's tag is lit; the winner chooses from a row of cards, by click or number key.
 - During a raid the word bar and the letter sign over the table show the letter your next word must start with. Before, the bar said "The wolf's turn" and the sign kept a letter that meant nothing in the raid.

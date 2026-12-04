@@ -3251,6 +3251,27 @@ docs/raid/R1-engine.md. Kai's answers to the survey, 2026-12-02 ("use the defaul
   - Not checked: a real graphics chip or phone, how it sounds, an online room.
 - Not decided yet: the balance (the race's length and the bots' race speed are the levers).
 
+## The wolf raid's look (docs/raid/look/, from 2026-12-04)
+
+Brian sent the pack ("execute", 2026-12-04). W0's answers are docs/raid/look/W0-report.md. The pack's stops were not
+kept: each step is its own branch (`raid/look-w1` ...), stacked; the new look runs only with `?raid=look2` until W7.
+Brian's open choices (file 08, section 5) take the pack's defaults; he has not answered them one by one.
+
+Standing rules (docs/raid/look/README.md has the full text):
+- The wolf is data: docs/raid/look/data/wolf.json, poses.json, clips.json, through the generated file. Never type,
+  round or reshape a box, an angle or a time. If it looks wrong, stop and say so.
+- The sheep is never shown shorn. The wolf's teeth and paws never touch a sheep: only the wool puff, which is not
+  part of the sheep. A sheep is moved, turned and scaled as a whole; its model never changes.
+- A paw on the ground does not slide. Nothing in the raid is random.
+- The wolf stays inside its frame in every shot; no name tag, ribbon or bar is ever drawn on it.
+- After any raid the word bar is empty and takes keys.
+- No raid label is in capitals. No text says "shear".
+- The raid's engine files are fenced. The look never changes a rule, a length of time or a sound file.
+- W1 (built): a raid is a coin flip each round, `RAID_CHANCE` in raidConfig.ts (Off 0, Rare 1 in 4, Normal 1 in 2),
+  drawn with the gap every round from the raid's own streams (`planRaid`; `chance` then `gap`). This supersedes "Rare:
+  one raid, in round 2" and Normal's raid in every round. The word bar empties on every change of `raidBarStage`
+  (skin/hooks/raidBar.ts) and takes no keys while hidden after the race.
+
 ## Sign-up that could not be finished (Brian, 2026-12-03: "people are having trouble making accounts ... it doesnt let them create one")
 Found by walking the painted form in a browser against stand-ins for Supabase, Cloudflare and the server's API (the live
 site, server and Supabase project cannot be reached from the work machine, so the live settings were NOT looked at).

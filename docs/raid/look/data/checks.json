@@ -1,0 +1,454 @@
+{
+ "boxes": 100,
+ "cells": 6504,
+ "materials": [
+  "ink",
+  "iron",
+  "pink",
+  "stone",
+  "trimWhite",
+  "wolfGrey"
+ ],
+ "materials_ok": true,
+ "bounds_cells": {
+  "min": [
+   -29,
+   0,
+   -8
+  ],
+  "max": [
+   27,
+   31,
+   8
+  ],
+  "nose_to_rump": 40,
+  "withers": 23,
+  "ear_tips": 31
+ },
+ "flicker_faces": 0,
+ "flicker_examples": [],
+ "poses": {
+  "stand": {
+   "lowest_point": -0.0,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     18.2,
+     -36.4
+    ],
+    "frontL": [
+     18.2,
+     -36.4
+    ],
+    "hindR": [
+     -16.0,
+     31.9
+    ],
+    "hindL": [
+     -16.0,
+     31.9
+    ]
+   },
+   "bite_point": [
+    24.21,
+    18.12,
+    0.0
+   ]
+  },
+  "stalk": {
+   "lowest_point": -0.23,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     63.1,
+     -95.2
+    ],
+    "frontL": [
+     40.7,
+     -92.4
+    ],
+    "hindR": [
+     -40.9,
+     61.7
+    ],
+    "hindL": [
+     -23.9,
+     68.3
+    ]
+   },
+   "bite_point": [
+    24.89,
+    6.73,
+    0.0
+   ]
+  },
+  "howl": {
+   "lowest_point": -0.0,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     12.4,
+     -24.4
+    ],
+    "frontL": [
+     12.4,
+     -24.4
+    ],
+    "hindR": [
+     -44.2,
+     72.6
+    ],
+    "hindL": [
+     -44.2,
+     72.6
+    ]
+   },
+   "bite_point": [
+    13.92,
+    34.19,
+    0.0
+   ]
+  },
+  "sit": {
+   "lowest_point": -0.1,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     -7.5,
+     -35.8
+    ],
+    "frontL": [
+     -7.5,
+     -35.8
+    ],
+    "hindR": [
+     -22.0,
+     92.3
+    ],
+    "hindL": [
+     -22.0,
+     92.3
+    ]
+   },
+   "bite_point": [
+    20.25,
+    18.86,
+    0.0
+   ]
+  },
+  "windup": {
+   "lowest_point": -0.22,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     111.7,
+     -96.0
+    ],
+    "frontL": [
+     111.7,
+     -96.0
+    ],
+    "hindR": [
+     -3.9,
+     82.8
+    ],
+    "hindL": [
+     -3.9,
+     82.8
+    ]
+   },
+   "bite_point": [
+    22.16,
+    8.09,
+    0.0
+   ]
+  },
+  "leap": {
+   "lowest_point": 9.4,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     62,
+     -30
+    ],
+    "frontL": [
+     50,
+     -38
+    ],
+    "hindR": [
+     -58,
+     34
+    ],
+    "hindL": [
+     -46,
+     26
+    ]
+   },
+   "bite_point": [
+    23.7,
+    33.76,
+    0.0
+   ]
+  },
+  "rearback": {
+   "lowest_point": -0.08,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     16.9,
+     -31.1
+    ],
+    "frontL": [
+     16.9,
+     -31.1
+    ],
+    "hindR": [
+     -31.0,
+     69.1
+    ],
+    "hindL": [
+     -31.0,
+     69.1
+    ]
+   },
+   "bite_point": [
+    19.99,
+    24.89,
+    0.0
+   ]
+  },
+  "bite": {
+   "lowest_point": -0.0,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     16.8,
+     -49.4
+    ],
+    "frontL": [
+     16.8,
+     -49.4
+    ],
+    "hindR": [
+     -31.9,
+     37.6
+    ],
+    "hindL": [
+     -31.9,
+     37.6
+    ]
+   },
+   "bite_point": [
+    23.16,
+    15.75,
+    0.0
+   ]
+  },
+  "tug": {
+   "lowest_point": -0.09,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     26.0,
+     -29.7
+    ],
+    "frontL": [
+     26.0,
+     -29.7
+    ],
+    "hindR": [
+     -29.7,
+     69.0
+    ],
+    "hindL": [
+     -29.7,
+     69.0
+    ]
+   },
+   "bite_point": [
+    20.31,
+    22.15,
+    -0.62
+   ]
+  },
+  "proud": {
+   "lowest_point": -0.0,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     15.2,
+     -37.3
+    ],
+    "frontL": [
+     15.2,
+     -37.3
+    ],
+    "hindR": [
+     -21.4,
+     42.5
+    ],
+    "hindL": [
+     -21.4,
+     42.5
+    ]
+   },
+   "bite_point": [
+    23.38,
+    23.61,
+    0.0
+   ]
+  },
+  "carry": {
+   "lowest_point": -0.03,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     35.7,
+     -76.2
+    ],
+    "frontL": [
+     35.7,
+     -76.2
+    ],
+    "hindR": [
+     -38.2,
+     75.2
+    ],
+    "hindL": [
+     -38.2,
+     75.2
+    ]
+   },
+   "bite_point": [
+    23.75,
+    19.44,
+    0.0
+   ]
+  },
+  "slink": {
+   "lowest_point": -0.03,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     23.3,
+     -60.9
+    ],
+    "frontL": [
+     39.9,
+     -60.6
+    ],
+    "hindR": [
+     -26.6,
+     62.4
+    ],
+    "hindL": [
+     -42.1,
+     59.2
+    ]
+   },
+   "bite_point": [
+    22.24,
+    6.51,
+    0.0
+   ]
+  },
+  "look_left": {
+   "lowest_point": -0.1,
+   "out_of_reach": [],
+   "legs": {
+    "frontR": [
+     -7.5,
+     -35.8
+    ],
+    "frontL": [
+     -7.5,
+     -35.8
+    ],
+    "hindR": [
+     -22.0,
+     92.3
+    ],
+    "hindL": [
+     -22.0,
+     92.3
+    ]
+   },
+   "bite_point": [
+    13.91,
+    16.37,
+    -12.57
+   ]
+  }
+ },
+ "poses_ok": true,
+ "walks_ok": true,
+ "walks": {
+  "prowl": {
+   "out_of_reach_frames": 0,
+   "lowest_point": -0.24,
+   "speed_cells_per_second": 15.4
+  },
+  "trot": {
+   "out_of_reach_frames": 0,
+   "lowest_point": -0.2,
+   "speed_cells_per_second": 47.8
+  },
+  "slink": {
+   "out_of_reach_frames": 0,
+   "lowest_point": -0.12,
+   "speed_cells_per_second": 32.7
+  }
+ },
+ "fleece_every_10ms": {
+  "out_of_reach_samples": 0,
+  "lowest_point": -0.23
+ },
+ "fleece_ok": true,
+ "bite_at_820ms": {
+  "bite_point": [
+   -5.0,
+   15.75,
+   0.0
+  ],
+  "puff_middle": [
+   -5.0,
+   15.6,
+   0.0
+  ],
+  "apart_cells": 0.15,
+  "wolf_root_behind_puff_cells": 23.16
+ },
+ "lightness": {
+  "saddle iron:1": 0.415,
+  "mane iron:0": 0.38,
+  "coat wolfGrey:0": 0.53,
+  "legs wolfGrey:2": 0.601,
+  "paws stone:2": 0.73,
+  "mask trimWhite:-2": 0.814,
+  "sheep wool:0": 0.925,
+  "floor straw:0": 0.85
+ },
+ "wolfGrey": [
+  "#60564F",
+  "#696059",
+  "#736A63",
+  "#7D746D",
+  "#877F78"
+ ],
+ "howl_shot_at_1152x720": {
+  "wolf_box_px": [
+   358,
+   235,
+   678,
+   514
+  ],
+  "safe_frame_px": [
+   264,
+   212,
+   888,
+   536
+  ],
+  "inside": true,
+  "wolf_height_share": 0.387
+ }
+}

@@ -5,6 +5,7 @@ import { createGame } from '../../game';
 import { advance, apply } from '../../reducer';
 import type { GameMode, GameState } from '../../types';
 import type { RaidSetting } from '../types';
+import { planRaid } from '../schedule';
 
 const dict = createDictionary(readFileSync(new URL('../../../../public/words.txt', import.meta.url), 'utf8').split('\n'));
 const ctx = { dict };
@@ -12,6 +13,13 @@ const T = 1_000_000;
 
 function game(raids: RaidSetting | undefined, seed = 'raid-game', mode: GameMode = 'normal') {
   return createGame({ seed, now: T, humanName: 'Me', playerCount: 4, difficulty: 'medium', mode, settings: raids ? { raids } : {} }, dict);
+}
+/** A raid is a chance each round (docs/raid/look/07): the first seed from `prefix` whose round 1 has one. */
+function raidSeed(prefix: string): string {
+  for (let i = 0; ; i++) {
+    const g = game('normal', `${prefix}-${i}`);
+    if (planRaid('normal', 1, g.players.length * g.settings.turnsPerRound, g.seed) !== null) return g.seed;
+  }
 }
 
 /** Runs a game in 50 ms steps until `stop` says so (or 15 game minutes). The human never answers. */
@@ -25,7 +33,7 @@ function runUntil(s: GameState, stop: (g: GameState, t: number) => boolean, from
 
 describe('a Wolf Raid in a game', () => {
   it('comes between two turns at its gap, holds the table, and the held turn then runs whole', () => {
-    const { s: during, t } = runUntil(game('normal'), (g) => g.phase === 'raid');
+    const { s: during, t } = runUntil(game('normal', raidSeed('raid-game')), (g) => g.phase === 'raid');
     expect(during.phase).toBe('raid');
     expect(during.turn).toBeNull();
     expect(during.raid).toBeTruthy();
@@ -43,10 +51,10 @@ describe('a Wolf Raid in a game', () => {
   });
 
   it('leaves the main game as it was: the same next seat, letter, words, randomness and turn length (plan check 4)', () => {
-    const { s: on } = runUntil(game('normal'), (g) => g.phase === 'raid');
+    const { s: on } = runUntil(game('normal', raidSeed('raid-game')), (g) => g.phase === 'raid');
     const seat = on.raidNext!;
     // The same game with raids off, at the moment the raid began: the next turn has just been set up.
-    const { s: off } = runUntil(game('off'), (g) => g.phase === 'playing' && g.turn?.seat === seat
+    const { s: off } = runUntil(game('off', raidSeed('raid-game')), (g) => g.phase === 'playing' && g.turn?.seat === seat
       && g.players.reduce((n, p) => n + p.turnsTaken, 0) === on.players.reduce((n, p) => n + p.turnsTaken, 0));
     const { s: back } = runUntil(on, (g) => g.phase !== 'raid', on.raid!.startedAt);
     expect(back.turn!.seat).toBe(off.turn!.seat);
@@ -58,7 +66,7 @@ describe('a Wolf Raid in a game', () => {
   });
 
   it('a person races and chooses; the victim loses wool, never its last, and nobody gains', () => {
-    let { s, t } = runUntil(game('normal', 'raid-person'), (g) => g.phase === 'raid' && g.raid!.phase === 'race');
+    let { s, t } = runUntil(game('normal', raidSeed('raid-person')), (g) => g.phase === 'raid' && g.raid!.phase === 'race');
     const letter = s.raid!.letter;
     // Seat 0 plays a long chain at once from the dictionary.
     let chain: string[] = [];
@@ -104,19 +112,26 @@ describe('a Wolf Raid in a game', () => {
     for (const p of s.players) expect(p.frozen ? 0 : p.lives).toBeGreaterThanOrEqual(p.frozen ? 0 : 1);
   });
 
-  it('Rare has one raid, in round 2; Off and an unset game have none', () => {
+  it('Off and an unset game have no raid; Normal and Rare raid in the rounds their flip says, once each', () => {
     const rounds = (raids: RaidSetting | undefined) => {
       let s = game(raids, 'raid-rare');
-      const seen: number[] = [];
+      const seen: number[] = [], planned: number[] = [];
+      let at = 0;
       for (let t = T; s.phase !== 'gameOver' && t < T + 15 * 60_000; t += 50) {
         s = advance(s, ctx, t);
-        if (s.phase === 'raid' && !seen.includes(s.round)) seen.push(s.round);
+        if (s.phase === 'raid' && s.raid && s.raid.startedAt !== at) { at = s.raid.startedAt; seen.push(s.round); }
+        if (s.raidGap != null && !planned.includes(s.round)) planned.push(s.round);
       }
-      return seen;
+      return { seen, planned };
     };
-    expect(rounds('off')).toEqual([]);
-    expect(rounds(undefined)).toEqual([]);
-    expect(rounds('rare')).toEqual([2]);
+    expect(rounds('off').seen).toEqual([]);
+    expect(rounds(undefined).seen).toEqual([]);
+    for (const setting of ['rare', 'normal'] as const) {
+      const { seen, planned } = rounds(setting);
+      // Never two in a round, and only in rounds whose flip came up.
+      expect(new Set(seen).size).toBe(seen.length);
+      for (const r of seen) expect(planned).toContain(r);
+    }
   });
 
   it('never comes in practice, the tutorial or at the Daily Table', () => {

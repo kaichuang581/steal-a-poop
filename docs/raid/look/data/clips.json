@@ -1,0 +1,636 @@
+{
+ "conventions": {
+  "time": "milliseconds from the start of the beat the clip belongs to",
+  "key": "{\"at\": ms, \"pose\": name in poses.json, \"ease\": curve used to arrive at this key, \"add\": angles added on top of the pose}",
+  "eases": {
+   "linear": "u",
+   "in": "u^3",
+   "out": "1 - (1 - u)^3",
+   "inOut": "u < 0.5 ? 4u^3 : 1 - (-2u + 2)^3 / 2",
+   "snap": "u^5",
+   "back": "1 + 2.70158 (u - 1)^3 + 1.70158 (u - 1)^2",
+   "hold": "the old pose until the key, then the new one"
+  },
+  "blend": "between two keys every angle, body offset and paw target is mixed in a straight line by the eased share; eyes switch at the half-way point",
+  "scaling": "if a beat's length in the game's raid settings differs from the length given here, multiply every time of that clip by (game length / length here)"
+ },
+ "walks": {
+  "prowl": {
+   "base": "stalk",
+   "stride": 10.0,
+   "period": 0.9,
+   "duty": 0.72,
+   "lift": 2.2,
+   "bob": 0.35,
+   "sway": 3.0,
+   "tail": 8.0,
+   "offsets": {
+    "hindL": 0.0,
+    "frontL": 0.75,
+    "hindR": 0.5,
+    "frontR": 0.25
+   },
+   "speed_cells_per_second": 15.4
+  },
+  "trot": {
+   "base": "carry",
+   "stride": 11.0,
+   "period": 0.46,
+   "duty": 0.5,
+   "lift": 3.0,
+   "bob": 0.7,
+   "sway": 2.0,
+   "tail": 14.0,
+   "offsets": {
+    "hindL": 0.5,
+    "frontL": 0.0,
+    "hindR": 0.0,
+    "frontR": 0.5
+   },
+   "speed_cells_per_second": 47.8
+  },
+  "slink": {
+   "base": "slink",
+   "stride": 9.0,
+   "period": 0.5,
+   "duty": 0.55,
+   "lift": 1.6,
+   "bob": 0.3,
+   "sway": 2.0,
+   "tail": 0.0,
+   "offsets": {
+    "hindL": 0.5,
+    "frontL": 0.0,
+    "hindR": 0.0,
+    "frontR": 0.5
+   },
+   "speed_cells_per_second": 32.7
+  }
+ },
+ "walk_rule": {
+  "phase": "one cycle is \"period\" seconds. A paw's own phase is (cycle phase + its offset) mod 1",
+  "planted": "while its phase is under \"duty\" the paw is planted: it stays where it landed IN THE WORLD and the body passes over it",
+  "swing": "for the rest of the cycle, with u from 0 to 1: it travels from its lift-off place to the next landing place (one stride ahead of the last) by inOut(u); lift = \"lift\" x sin(pi u); toe = -14 x sin(2 pi u) x min(1, lift / 1.2) degrees (no tilt until the paw is clear of the floor)",
+  "body": "dy += bob x cos(4 pi phase). hips yaw += sway x sin(2 pi phase); chest yaw -= the same. chest pitch += 1.5 x sin(4 pi phase)",
+  "tail": "tail1 yaw += tail x sin(2 pi phase); tail2 yaw += tail x sin(2 pi (phase - 0.25))",
+  "no_sliding": "the wolf moves at speed_cells_per_second x (the cell in metres). If a path needs another speed, change \"period\", never the paws",
+  "turning": "on a curve the next landing place is taken on the curve; the body's yaw follows the path's tangent, eased over 120 ms"
+ },
+ "overlays": {
+  "breath": {
+   "what": "chest pitch +/- 0.8 and body dy +/- 0.15, a sine, one breath every 2,600 ms",
+   "when": "always, except in the air and during the bite"
+  },
+  "blink": {
+   "what": "eyes closed for 110 ms",
+   "when": "at 2,800 ms and 6,900 ms of every 7,000 ms, while the eyes are open or squinting; never during the fleece"
+  },
+  "ear_flick": {
+   "what": "one ear: pitch -16 for 90 ms and back",
+   "when": "the ear nearest a sheep whose word has just been taken; else the right ear at 1,700 ms and the left at 5,300 ms of every 7,000 ms"
+  },
+  "look_at": {
+   "what": "the head turns to a point: neck yaw up to 40 either way, head yaw up to 35, head pitch up to 20; eased over 160 ms; the rest by turning the body in two small steps",
+   "when": "prowl: the nearest sheep. wait: the candidate under the pointer or the key focus; with none, each candidate in seat order for 900 ms. halt: the winner"
+  },
+  "jaw_quiver": {
+   "what": "jaw pitch +/- 3 at 14 a second",
+   "when": "the howl's hold, 1,000 to 1,450 ms"
+  },
+  "tail_sweep": {
+   "what": "tail1 yaw +/- 14, a sine, 0.8 a second",
+   "when": "wait (sitting)"
+  }
+ },
+ "clips": {
+  "arrive": {
+   "beat": "warning",
+   "length_ms": 1600,
+   "keys": [
+    {
+     "at": 0,
+     "pose": "stalk",
+     "ease": "hold",
+     "note": "only the two eyes are drawn; they open at 0 and blink once at 90 for 60 ms"
+    },
+    {
+     "at": 150,
+     "walk": "trot",
+     "note": "the whole wolf is drawn; it trots from the dark to the howl mark, 26 cells in 550 ms"
+    },
+    {
+     "at": 700,
+     "pose": "stand",
+     "ease": "out",
+     "note": "it sets its feet"
+    },
+    {
+     "at": 820,
+     "pose": "stand",
+     "ease": "inOut",
+     "add": {
+      "body": {
+       "dy": -1.0
+      },
+      "neck": {
+       "pitch": -12
+      },
+      "head": {
+       "pitch": -8
+      }
+     },
+     "note": "the dip before the howl"
+    },
+    {
+     "at": 1000,
+     "pose": "howl",
+     "ease": "back"
+    },
+    {
+     "at": 1450,
+     "pose": "howl",
+     "ease": "linear",
+     "note": "held; jaw_quiver; breath puffs at 1,050, 1,200 and 1,350"
+    },
+    {
+     "at": 1600,
+     "pose": "stalk",
+     "ease": "inOut",
+     "note": "the eyes go from closed to squint at 1,500"
+    }
+   ]
+  },
+  "enter": {
+   "beat": "race, first seconds",
+   "keys": [
+    {
+     "at": 0,
+     "walk": "trot",
+     "note": "from the howl mark toward the prowl circle, until 30 cells from it"
+    },
+    {
+     "at": "then",
+     "walk": "prowl",
+     "note": "joins the circle on its tangent and keeps going round"
+    }
+   ]
+  },
+  "prowl": {
+   "beat": "race",
+   "loop": true,
+   "keys": [
+    {
+     "at": 0,
+     "walk": "prowl",
+     "note": "look_at the nearest sheep; ear_flick at each word taken"
+    }
+   ]
+  },
+  "halt": {
+   "beat": "result",
+   "length_ms": 1000,
+   "keys": [
+    {
+     "at": 0,
+     "walk": "prowl",
+     "note": "each paw finishes its own step; no new step starts"
+    },
+    {
+     "at": 250,
+     "pose": "stand",
+     "ease": "out",
+     "note": "where the race's end found it: this place is the wolf's mark"
+    },
+    {
+     "at": 600,
+     "pose": "stand",
+     "ease": "inOut",
+     "note": "the head turns to the winner first (look_at), then the body in two small steps, done by 600"
+    },
+    {
+     "at": 850,
+     "pose": "sit",
+     "ease": "back"
+    },
+    {
+     "at": 925,
+     "pose": "sit",
+     "ease": "inOut",
+     "add": {
+      "neck": {
+       "pitch": -8
+      },
+      "head": {
+       "pitch": -14
+      }
+     },
+     "note": "a nod to the winner"
+    },
+    {
+     "at": 1000,
+     "pose": "sit",
+     "ease": "inOut"
+    }
+   ]
+  },
+  "wait": {
+   "beat": "choice",
+   "loop": true,
+   "keys": [
+    {
+     "at": 0,
+     "pose": "sit",
+     "note": "look_at, tail_sweep, blink; at 1,200 ms the jaw opens 12 degrees for 120 ms (it licks its lips)"
+    }
+   ]
+  },
+  "fleece": {
+   "beat": "fleece",
+   "length_ms": 1500,
+   "keys": [
+    {
+     "at": 0,
+     "pose": "sit",
+     "ease": "linear"
+    },
+    {
+     "at": 140,
+     "pose": "windup",
+     "ease": "out"
+    },
+    {
+     "at": 300,
+     "pose": "windup",
+     "ease": "linear"
+    },
+    {
+     "at": 380,
+     "pose": "leap",
+     "ease": "out"
+    },
+    {
+     "at": 590,
+     "pose": "leap",
+     "ease": "linear"
+    },
+    {
+     "at": 640,
+     "pose": "rearback",
+     "ease": "in",
+     "add": {
+      "body": {
+       "dy": -1.4
+      },
+      "jaw": {
+       "pitch": 14
+      }
+     },
+     "note": "the landing: the body gives 1.4 cells as the paws take its weight; the jaw is only 30 open"
+    },
+    {
+     "at": 700,
+     "pose": "rearback",
+     "ease": "out"
+    },
+    {
+     "at": 760,
+     "pose": "rearback",
+     "ease": "linear"
+    },
+    {
+     "at": 820,
+     "pose": "bite",
+     "ease": "snap"
+    },
+    {
+     "at": 900,
+     "pose": "bite",
+     "ease": "linear"
+    },
+    {
+     "at": 1010,
+     "pose": "tug",
+     "ease": "out"
+    },
+    {
+     "at": 1150,
+     "pose": "tug",
+     "ease": "linear"
+    },
+    {
+     "at": 1280,
+     "pose": "proud",
+     "ease": "back"
+    },
+    {
+     "at": 1500,
+     "pose": "proud",
+     "ease": "linear"
+    }
+   ],
+   "root": {
+    "0_to_300": "at the wolf's mark, turned to the victim",
+    "300_to_640": "one arc to the bite stance: along the ground in a straight line at a steady speed; height = leap_height x 4u(1 - u)",
+    "leap_height_cells": "the greater of 6 and the lesser of 14 and 0.26 x the distance in cells (11 in the pictures, for 43 cells)",
+    "from_640": "the bite stance: the place and heading at which the pose \"bite\" puts the bite point on the middle of the wool puff"
+   },
+   "adds": [
+    {
+     "from": 140,
+     "to": 300,
+     "what": "hips yaw = 7 x sin(2 pi x 12.5 x seconds since 140): the rear wiggles twice"
+    },
+    {
+     "from": 300,
+     "to": 640,
+     "what": "hips pitch += 10 x (1 - 2u), u the share of the arc: nose up while it rises, down as it comes in"
+    },
+    {
+     "from": 900,
+     "to": 1150,
+     "what": "head roll = 12 x sin(3 pi x share of the span): three half swings while it tugs"
+    },
+    {
+     "from": 1220,
+     "to": 1340,
+     "what": "jaw pitch = -10 - 8 x sin(pi x share): a chew; again from 1,340 to 1,460"
+    },
+    {
+     "from": 1150,
+     "to": 1500,
+     "what": "tail1 yaw = 20 x sin(2 pi x 5 x seconds since 1,150): the tail wags"
+    }
+   ]
+  },
+  "leave_with_wool": {
+   "beat": "after the fleece; the next turn has begun",
+   "keys": [
+    {
+     "at": 0,
+     "pose": "proud"
+    },
+    {
+     "at": 180,
+     "pose": "carry",
+     "ease": "inOut",
+     "note": "it turns toward the door with one hop of 1.5 cells"
+    },
+    {
+     "at": 180,
+     "walk": "trot",
+     "note": "along the prowl circle to its point nearest the door, then straight out; the puff stays in its mouth"
+    },
+    {
+     "at": "at the threshold",
+     "pose": "carry",
+     "add": {
+      "neck": {
+       "yaw": 50
+      },
+      "head": {
+       "yaw": 30
+      }
+     },
+     "ease": "out",
+     "note": "one look back over 200 ms, toward the ring"
+    },
+    {
+     "at": "then",
+     "walk": "trot",
+     "note": "out into the dark; the body fades over 250 ms, the eyes 300 ms later"
+    }
+   ]
+  },
+  "hungry": {
+   "beat": "result, when nobody won",
+   "keys": [
+    {
+     "at": 0,
+     "pose": "stand",
+     "ease": "out"
+    },
+    {
+     "at": 200,
+     "pose": "stand",
+     "add": {
+      "body": {
+       "dy": -0.4
+      }
+     },
+     "note": "its belly rumbles: body dy +/- 0.4 at 14 a second until 500"
+    },
+    {
+     "at": 500,
+     "pose": "slink",
+     "ease": "inOut",
+     "note": "ears flat, tail under"
+    },
+    {
+     "at": 500,
+     "walk": "slink",
+     "note": "along the prowl circle to its point nearest the door, then out at a low scuttle; no look back"
+    }
+   ]
+  }
+ },
+ "sheep": {
+  "rule": "only a sheep's whole body is moved, turned and scaled. Its model, its coat and its worn items never change.",
+  "victim": [
+   {
+    "from": 0,
+    "to": 140,
+    "what": "a start: rises 2 cells and lands"
+   },
+   {
+    "from": 140,
+    "to": 300,
+    "what": "hops round to face away from the wolf: yaw through 180 degrees by \"back\", rising 2 cells on the way"
+   },
+   {
+    "from": 300,
+    "to": 640,
+    "what": "three small hops on the spot, 1.2 cells high"
+   },
+   {
+    "from": 640,
+    "to": 820,
+    "what": "stands stiff; the wool puff grows on its rump over 100 ms by \"back\""
+   },
+   {
+    "from": 820,
+    "to": 900,
+    "what": "squash over 60 ms: height x 0.86, length and width x 1.07; held"
+   },
+   {
+    "from": 900,
+    "to": 1150,
+    "what": "over 110 ms by \"out\": height x 1.06, length and width x 0.96; dragged 3 cells toward the wolf; tipped 10 degrees nose down about its front feet; and it shakes 0.4 cells forward and back, changing every 25 ms"
+   },
+   {
+    "from": 1150,
+    "to": 1250,
+    "what": "let go: springs 5 cells forward (ending 2 past its place) by \"out\"; height x 1.07 then x 0.93; the tip returns to level"
+   },
+   {
+    "from": 1250,
+    "to": 1450,
+    "what": "hops round to face the wolf again (yaw 180 by \"back\"), rising 2 cells, and returns to its place"
+   },
+   {
+    "from": 1450,
+    "to": 1500,
+    "what": "one cross hop of 1.2 cells"
+   }
+  ],
+  "neighbours": [
+   {
+    "from": 0,
+    "to": 120,
+    "what": "the sheep on each side of the victim lean 6 degrees away from it (roll), and hold"
+   },
+   {
+    "from": 1150,
+    "to": 1350,
+    "what": "they come upright by \"back\""
+   }
+  ],
+  "everyone_else": [
+   {
+    "from": 1150,
+    "to": 1270,
+    "what": "one small hop of 1 cell: relief"
+   }
+  ],
+  "as_the_wolf_passes_in_the_race": "a sheep leans 5 degrees back (pitch, nose up) while the wolf's head is within 24 cells of it; eased over 200 ms",
+  "at_the_wait": "the candidate the wolf looks at shivers: 0.3 cells side to side, changing every 40 ms"
+ },
+ "wool": {
+  "puff": {
+   "size_cells": [
+    4,
+    2,
+    6
+   ],
+   "paint": "wool +2",
+   "where": "on the top of the rump, its middle at the bite point; it is added for the fleece and is not part of the sheep",
+   "in_the_mouth": "from 900 ms it rides in the wolf's jaws, 0.8 of its height, sticking out one cell each side"
+  },
+  "chomp_cubes": {
+   "count": 4,
+   "size_cells": 1,
+   "paint": "wool +2",
+   "what": "at 820 ms they jump from under the jaws and fall; gone by 1,020",
+   "velocity_cells_per_second": [
+    [
+     7.2,
+     28.8,
+     21.6
+    ],
+    [
+     -5.4,
+     34.2,
+     -19.8
+    ],
+    [
+     16.2,
+     23.4,
+     -14.4
+    ],
+    [
+     -14.4,
+     27.0,
+     16.2
+    ]
+   ],
+   "gravity_cells_per_second2": 90
+  },
+  "strand": {
+   "cubes": 5,
+   "size_cells": 1,
+   "paint": "wool +2",
+   "what": "from 900 to 1,150 ms, evenly spaced on the straight line from the rump's top to the bite point"
+  },
+  "tufts": {
+   "count": 14,
+   "big_ones": "every fourth (0, 4, 8, 12) is 2 x 2 x 2 in wool +1; the others are single cubes in wool +2",
+   "start": "at 1,150 ms, from 3 cells behind and 3.5 above the puff's place",
+   "velocity_cells_per_second": [
+    [
+     -20.0,
+     32.0,
+     4.0
+    ],
+    [
+     -8.0,
+     40.0,
+     -18.0
+    ],
+    [
+     10.0,
+     38.0,
+     16.0
+    ],
+    [
+     22.0,
+     30.0,
+     -6.0
+    ],
+    [
+     -18.0,
+     24.0,
+     -20.0
+    ],
+    [
+     4.0,
+     46.0,
+     2.0
+    ],
+    [
+     18.0,
+     22.0,
+     22.0
+    ],
+    [
+     -26.0,
+     18.0,
+     12.0
+    ],
+    [
+     0.0,
+     28.0,
+     -26.0
+    ],
+    [
+     28.0,
+     16.0,
+     8.0
+    ],
+    [
+     -12.0,
+     36.0,
+     20.0
+    ],
+    [
+     12.0,
+     26.0,
+     -20.0
+    ],
+    [
+     -4.0,
+     20.0,
+     28.0
+    ],
+    [
+     20.0,
+     40.0,
+     -12.0
+    ]
+   ],
+   "gravity_cells_per_second2": 90,
+   "floor": "they stop at the ground and lie there",
+   "end": "full size for 500 ms, then shrink to nothing over 250 ms",
+   "directions_are": "x toward the sheep's head, y up, z across; never random"
+  },
+  "two_wool": "when two wool are taken: the puff is 4 x 3 x 6, there are 22 tufts (the 14, then the first 8 again with x and z swapped), and the second wool dot leaves the tag 80 ms after the first"
+ }
+}

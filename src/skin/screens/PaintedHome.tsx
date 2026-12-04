@@ -104,6 +104,12 @@ const RULES: { key: keyof GameSettings; label: string; values: (number | string 
 
 /** Wolf raids' three choices (plan 1.1): none, one in round 2, one every round. */
 const RAID_CHOICES: [RaidSetting, string][] = [['off', 'Off'], ['rare', 'Rare'], ['normal', 'Normal']];
+/** What each choice means, under the row (docs/raid/look/07, 1.5): a wolf is a chance each round, not a certainty. */
+const RAID_HINT: Record<RaidSetting, string> = {
+  off: 'No wolf',
+  rare: 'A wolf may come: 1 chance in 4 each round',
+  normal: 'A wolf may come: 1 chance in 2 each round',
+};
 
 /**
  * The start screen (plan V3.1 Part 2): the farm diorama behind a title sign, and a two-step panel: choose a table,
@@ -351,7 +357,7 @@ export function PaintedHome() {
       ))}
       {/* Wolf raids (docs/raid/PLAN_WOLF_RAID.md 4.1), one of the rules Custom shows (beside them, as the plan puts it), named "Raids": "Wolf raids" does not fit the 116 px name column. Its icon is the wolf head (raid/WolfHead.tsx, 2026-12-03). */}
       {rulesShown && (
-        <SetupRow icon={<WolfHead />} name="Raids" label="Wolf raids" foot="A wolf howls and sheep race to fleece each other">
+        <SetupRow icon={<WolfHead />} name="Raids" label="Wolf raids" foot={RAID_HINT[rules.raids ?? RAID_DEFAULT]}>
           {RAID_CHOICES.map(([v, text]) => (
             <SetupChoice key={v} on={(rules.raids ?? RAID_DEFAULT) === v} onClick={() => setRule({ raids: v })}>{text}</SetupChoice>
           ))}

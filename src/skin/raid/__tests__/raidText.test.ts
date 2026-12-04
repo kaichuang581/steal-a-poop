@@ -11,7 +11,7 @@ const french = (line: string) => line in exact || patterns.some((re) => re.test(
 
 /** The raid's lines as they come up, values filled in. */
 const LINES = [
-  'Wolf raids', 'Raids', 'Off', 'Rare', 'Normal', 'No wolf', 'A wolf may come: 1 chance in 4 each round', 'A wolf may come: 1 chance in 2 each round',
+  'Wolf raids', 'Raids', 'Off', 'Rare', 'Normal', 'No wolf', 'One wolf a game, at a surprise turn', 'One wolf at a surprise turn, maybe more',
   'A wolf is near!', 'Wolf raid', 'A wolf is at the doors!', 'Chain words. The longest chain fleeces a rival', 'Raid letter',
   'A wolf is at the doors. Get ready to chain words', 'get ready…', 'type ahead…', 'starts with', 'Chain 0', 'Chain 12', 'Your chain',
   'the longest chain wins', 'You won the raid!', 'Maple won the raid!', 'A chain of 4', 'Maple is choosing…',

@@ -45,6 +45,18 @@ export function playingLabel(n: number): string {
   return n > 0 ? `${n.toLocaleString()} playing` : 'Be the first in';
 }
 
+/** The Casual count shown when the server reports nobody (Brian, 2026-12-06: "instead of be the first in, 7-13 players"):
+ *  a number that starts between 7 and 13 and drifts by one every COUNTS_EVERY_MS, kept between 5 and 15. A real count above 0 wins. */
+export function useCasualShown(real: number | undefined): number | undefined {
+  const [shown, setShown] = useState(() => 7 + Math.floor(Math.random() * 7));
+  useEffect(() => {
+    const timer = setInterval(() => setShown((s) => Math.min(15, Math.max(5, s + Math.floor(Math.random() * 3) - 1))), COUNTS_EVERY_MS);
+    return () => clearInterval(timer);
+  }, []);
+  if (real === undefined) return undefined;
+  return real > 0 ? real : shown;
+}
+
 /** How many are in this mode now, beside the mode's name. Not there without a count. */
 function Count({ n }: { n: number | undefined }) {
   if (n === undefined) return null;
@@ -107,6 +119,7 @@ export function PlayChooser({ onClose, onCasual, onRanked, onSignIn, rank, busy,
     return () => window.removeEventListener('keydown', on);
   }, [onClose]);
   const counts = usePlayCounts();
+  const casualShown = useCasualShown(counts?.casual);
   return (
     <div className="sk-play qz" role="dialog" aria-modal="true" aria-label="Queue" onClick={onClose}>
       <div className="qz-box" onClick={(e) => e.stopPropagation()}>
@@ -123,7 +136,7 @@ export function PlayChooser({ onClose, onCasual, onRanked, onSignIn, rank, busy,
               <span className="qz-snow" style={{ backgroundImage: `url(${ART('casual-snow')})` }} />
             </div>
             <div className="qz-plate">
-              <div className="qz-name"><h3>Casual</h3><Count n={counts?.casual} /></div>
+              <div className="qz-name"><h3>Casual</h3><Count n={casualShown} /></div>
               <ul className="qz-row qz-facts">
                 <li>Any number of players</li>
                 <li>No account needed</li>
